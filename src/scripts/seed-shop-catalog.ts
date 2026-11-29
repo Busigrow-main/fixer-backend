@@ -72,8 +72,9 @@ function buildParts() {
       partNumber,
       alternatePartNumbers: [],
       partType: { type: universal ? 'Universal' : index % 3 === 0 ? 'OEM' : 'OEM-Equivalent' },
-      price: 450 + (index % 18) * 125,
-      mrp: 650 + (index % 18) * 150,
+      // SparePart prices are stored in paise (see spare-part.schema.ts): ₹450 → 45000
+      price: (450 + (index % 18) * 125) * 100,
+      mrp: (650 + (index % 18) * 150) * 100,
       stock: 10 + (index % 40),
       isInStock: true,
       tags: [type.name, category[1], brand.name],
