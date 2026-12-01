@@ -41,6 +41,9 @@ export class TechnicianEngineService {
   ): Promise<AvailabilityStatus | null> {
     let next = availabilityForJobEvent(event);
     if (!next) return null;
+    const staffStatus = await this.syncStaffAvailability(technicianId);
+    if (staffStatus !== null) return staffStatus;
+
     if (isPreArrivalJobEvent(event)) {
       // Staff stay AVAILABLE while holding future slots — needs the technician's type.
       const tech = await this.techniciansService.findOne(technicianId);
@@ -56,6 +59,10 @@ export class TechnicianEngineService {
       availabilityStatus: next,
     });
     return next;
+  }
+
+  syncStaffAvailability(technicianId: string) {
+    return this.techniciansService.syncStaffAvailability(technicianId);
   }
 
   async markOnJob(technicianId: string) {
@@ -180,10 +187,13 @@ export class TechnicianEngineService {
     const event = jobEventForStatusStep(nextStatus);
     if (!event) return;
 
+    const staffStatus = await this.syncStaffAvailability(technicianId);
+
     if (event === 'JOB_COMPLETED' || event === 'JOB_PAYMENT_COLLECTED') {
       await this.techniciansService.recountCompletedJobs(technicianId);
     }
 
+    if (staffStatus !== null) return;
     await this.applyJobEvent(technicianId, event);
   }
 }

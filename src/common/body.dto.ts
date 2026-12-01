@@ -69,7 +69,10 @@ export class AssignTechnicianDto {
   })
   scheduledEnd?: string;
 
-  @ApiPropertyOptional({ description: 'Assign even if the technician is busy in that slot' })
+  @ApiPropertyOptional({
+    description:
+      'Override soft warnings such as off duty or outside working hours; busy slots are automatically moved by whole hours',
+  })
   override?: boolean;
 
   @ApiPropertyOptional({ description: 'Required when override is true' })
@@ -83,7 +86,10 @@ export class BookingSlotDto {
   @ApiProperty({ example: '2026-11-24T08:30:00.000Z' })
   scheduledEnd: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description:
+      'Override soft warnings such as off duty or outside working hours; busy slots are automatically moved by whole hours',
+  })
   override?: boolean;
 
   @ApiPropertyOptional()

@@ -58,6 +58,7 @@ import {
   isWithinWorkingHours,
   describeSlotClash,
   isFixxerStaff,
+  nextAvailableHourlySlot,
   planOverrunShift,
   planPushAfter,
   SlotShift,
@@ -85,7 +86,7 @@ import {
 export type AssignSlotInput = {
   start?: string | Date;
   end?: string | Date;
-  /** Assign even though the technician is busy / off duty (needs audit.reason). */
+  /** Override non-overlap soft warnings (requires audit.reason); overlaps auto-shift the slot. */
   override?: boolean;
 };
 
@@ -253,16 +254,29 @@ export class BookingsService {
   /**
    * When a booking stops occupying its technician (cancelled, rescheduled,
    * unassigned, reassigned) hand them back to the AVAILABLE pool — unless they
-   * still hold another open job. Otherwise they stay ON_JOB and every later
-   * assign fails.
+   * still hold another active job (for staff, only a live job counts).
    */
   private async releaseTechnicianIfIdle(
     booking: { _id?: unknown; technicianId?: unknown },
     reason: 'CANCELLED' | 'RELEASED',
   ): Promise<void> {
     if (!this.technicianEngine || !booking?.technicianId) return;
-    const technicianId = String(booking.technicianId);
-    if (await this.technicianHasOtherActiveJob(technicianId, String(booking._id))) {
+    const rawTechnicianId = booking.technicianId;
+    const technicianId =
+      typeof rawTechnicianId === 'string' ||
+      rawTechnicianId instanceof Types.ObjectId
+        ? rawTechnicianId.toString()
+        : null;
+    if (!technicianId) return;
+    const staffStatus =
+      await this.technicianEngine.syncStaffAvailability(technicianId);
+    if (staffStatus !== null) return;
+    if (
+      await this.technicianHasOtherActiveJob(
+        technicianId,
+        String(booking._id),
+      )
+    ) {
       return;
     }
     if (reason === 'CANCELLED') {
@@ -1355,6 +1369,12 @@ export class BookingsService {
       );
     }
 
+    if (existing.technicianId && this.technicianEngine) {
+      await this.technicianEngine.syncStaffAvailability(
+        String(existing.technicianId),
+      );
+    }
+
     if (reservesTechnician && this.technicianEngine) {
       await this.technicianEngine.markOnJob(String(existing.technicianId));
     }
@@ -1439,9 +1459,9 @@ export class BookingsService {
 
   /**
    * Admin assign. Partners: unchanged (must be AVAILABLE, accept in the app).
-   * Fixxer staff: a slot is required; a clash returns 409 SLOT_CONFLICT with free
-   * alternatives unless `slot.override` is set with a reason. Staff jobs are accepted on
-   * assignment and the booking stays ASSIGNED until the technician is on the way.
+   * Fixxer staff: a slot is required; overlaps move the slot forward by whole hours.
+   * Non-overlap soft clashes may be overridden with an audit reason.
+   * Staff jobs are accepted on assignment and stay ASSIGNED until the technician is on the way.
    */
   async assignTechnician(
     id: string,
@@ -1484,6 +1504,8 @@ export class BookingsService {
       throw err;
     }
 
+    const requestedStaffSlot = staffSlot;
+    let autoShiftedHours = 0;
     const keepCode =
       sameTechnician && !!existing.fixxerCodeCiphertext;
     const issued = keepCode ? null : this.prepareAssignmentCode();
@@ -1522,6 +1544,25 @@ export class BookingsService {
     const eligibility = staffSlot ? await this.eligibilityOf(existing) : undefined;
     const updatedBooking = staffSlot
       ? await this.schedule().withTechnicianLock(technicianId, async (session) => {
+          const requested = requestedStaffSlot!;
+          const jobs = await this.schedule().jobsForTechnicianDay(
+            technicianId,
+            requested.start,
+            session,
+          );
+          const plan = nextAvailableHourlySlot(requested, jobs, id);
+          if (!plan) {
+            slotCheck = await this.schedule().checkSlot(
+              technicianId,
+              requested,
+              id,
+              session,
+              eligibility,
+            );
+            throw this.slotConflict(slotCheck);
+          }
+          staffSlot = plan.window;
+          autoShiftedHours = plan.shiftedHours;
           slotCheck = await this.schedule().checkSlot(
             technicianId,
             staffSlot!,
@@ -1529,9 +1570,12 @@ export class BookingsService {
             session,
             eligibility,
           );
-          if (slotCheckHasClash(slotCheck) && !slot?.override) {
-            throw this.slotConflict(slotCheck);
-          }
+          this.assertSlotCheck(slotCheck, !!slot?.override);
+          Object.assign($set, {
+            scheduledStart: staffSlot!.start,
+            scheduledEnd: staffSlot!.end,
+            expectedArrivalAt: staffSlot!.start,
+          });
           return this.bookingModel
             .findByIdAndUpdate(id, update, { returnDocument: 'after', session })
             .exec();
@@ -1602,9 +1646,14 @@ export class BookingsService {
       (existing.scheduledEnd ? new Date(existing.scheduledEnd).getTime() : null) !==
         (staffSlot ? staffSlot.end.getTime() : null);
     if (slotChanged) {
-      events.push(
-        this.scheduleEvent(existing, staffSlot, actorRole, audit, slotCheck),
-      );
+      const scheduleAudit = autoShiftedHours
+        ? {
+            ...audit,
+            actorRole,
+            reason: `Automatically moved ${autoShiftedHours} hour${autoShiftedHours === 1 ? '' : 's'} to avoid an overlap`,
+          }
+        : audit;
+      events.push(this.scheduleEvent(existing, staffSlot, actorRole, scheduleAudit, slotCheck));
     }
     await this.appendChangeHistory(id, events);
 
@@ -1633,13 +1682,15 @@ export class BookingsService {
       ]);
     }
 
-    return this.populateBookingDetail(id);
+    const detail = await this.populateBookingDetail(id);
+    return autoShiftedHours ? { ...detail, autoShiftedByHours: autoShiftedHours } : detail;
   }
 
   /**
    * Admin "change time" for a Fixxer-staff booking.
-   * - Not started (ASSIGNED): move the slot freely; same clash rules as assign (409
-   *   unless override with reason). Also completes acceptance — staff have no app.
+   * - Not started (ASSIGNED): move the slot freely; overlaps move this booking forward
+   *   by whole hours, while other soft clashes can be overridden with a reason.
+   *   Also completes acceptance.
    * - On the way / in progress: only the END can change (extend / shorten). Extending
    *   pushes that technician's later not-started jobs forward right away, cascading.
    */
@@ -1678,6 +1729,8 @@ export class BookingsService {
       if (err instanceof TechnicianEngineError) throw new BadRequestException(err.message);
       throw err;
     }
+    const requestedWindow = window;
+    let autoShiftedHours = 0;
     // Working hours are soft: running past 9 PM needs "anyway" + a reason.
     const hoursClash: SlotCheck | null =
       live && !isWithinWorkingHours(window)
@@ -1697,11 +1750,28 @@ export class BookingsService {
     let slotCheck: SlotCheck | null = hoursClash;
     let pushed: SlotShift[] = [];
     await this.schedule().withTechnicianLock(technicianId, async (session) => {
+      window = requestedWindow;
       if (!live) {
-        slotCheck = await this.schedule().checkSlot(technicianId, window, id, session, eligibility);
-        if (slotCheckHasClash(slotCheck) && !slot.override) {
+        const jobs = await this.schedule().jobsForTechnicianDay(
+          technicianId,
+          requestedWindow.start,
+          session,
+        );
+        const plan = nextAvailableHourlySlot(requestedWindow, jobs, id);
+        if (!plan) {
+          slotCheck = await this.schedule().checkSlot(
+            technicianId,
+            requestedWindow,
+            id,
+            session,
+            eligibility,
+          );
           throw this.slotConflict(slotCheck);
         }
+        window = plan.window;
+        autoShiftedHours = plan.shiftedHours;
+        slotCheck = await this.schedule().checkSlot(technicianId, window, id, session, eligibility);
+        this.assertSlotCheck(slotCheck, !!slot.override);
       }
       await this.bookingModel
         .updateOne(
@@ -1733,17 +1803,30 @@ export class BookingsService {
       }
     });
 
+    const scheduleAudit = autoShiftedHours
+      ? {
+          ...audit,
+          actorRole: (audit?.actorRole || 'ADMIN') as BookingAuditContext['actorRole'],
+          reason: `Automatically moved ${autoShiftedHours} hour${autoShiftedHours === 1 ? '' : 's'} to avoid an overlap`,
+        }
+      : audit;
     await this.appendChangeHistory(id, [
       this.scheduleEvent(
         existing,
         window,
         (audit?.actorRole || 'ADMIN') as BookingAuditContext['actorRole'],
-        audit,
+        scheduleAudit,
         slotCheck,
       ),
     ]);
     const detail = await this.populateBookingDetail(id);
-    return pushed.length ? { ...detail, pushedBookings: pushed.length } : detail;
+    return pushed.length || autoShiftedHours
+      ? {
+          ...detail,
+          ...(pushed.length ? { pushedBookings: pushed.length } : {}),
+          ...(autoShiftedHours ? { autoShiftedByHours: autoShiftedHours } : {}),
+        }
+      : detail;
   }
 
   /**
@@ -1897,6 +1980,12 @@ export class BookingsService {
       nextFreeStart: check.nextFreeStart,
       freeTechnicians: check.freeTechnicians,
     });
+  }
+
+  private assertSlotCheck(check: SlotCheck, allowSoftOverride: boolean): void {
+    if (check.conflicts.length > 0 || (slotCheckHasClash(check) && !allowSoftOverride)) {
+      throw this.slotConflict(check);
+    }
   }
 
   private scheduleEvent(

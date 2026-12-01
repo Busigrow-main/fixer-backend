@@ -64,6 +64,7 @@ describe('BookingsService – State Machine', () => {
     }),
     applyJobEvent: jest.fn(),
     applyStatusStepAvailability: jest.fn(),
+    syncStaffAvailability: jest.fn().mockResolvedValue(null),
   };
 
   beforeAll(async () => {
@@ -360,6 +361,21 @@ describe('BookingsService – State Machine', () => {
     const techModel = () => module.get(getModelToken(Technician.name)) as Model<any>;
     const availability = async (id: Types.ObjectId) =>
       (await techModel().findById(id).lean().exec())!.availabilityStatus;
+
+    it('synchronizes staff availability after a booking starts', async () => {
+      const tech = await createEligibleTech({ employmentType: 'FIXXER_STAFF' });
+      const booking = await createBooking({
+        status: 'ASSIGNED',
+        technicianId: tech._id,
+      });
+      mockTechnicianEngine.syncStaffAvailability.mockClear();
+
+      await service.updateStatus(booking._id.toString(), 'IN_PROGRESS');
+
+      expect(mockTechnicianEngine.syncStaffAvailability).toHaveBeenCalledWith(
+        tech._id.toString(),
+      );
+    });
 
     it('admin cancel frees the technician so they can be assigned to the next job', async () => {
       const tech = await createEligibleTech();

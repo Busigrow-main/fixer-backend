@@ -109,11 +109,25 @@ export class CustomerServiceHistoryService {
         .lean()
         .exec(),
     ]);
-    const bookingIds = bookings.map(
+
+    // Paginated booking IDs for the bookings list (page-scoped).
+    const pageBookingIds = bookings.map(
       (booking: any) => booking._id as Types.ObjectId,
     );
 
-    if (!bookingIds.length) {
+    // ALL booking IDs for the customer, used to build the complete unified
+    // timeline independent of booking pagination. Queries only the _id field
+    // to keep this lightweight.
+    const allBookingIdDocs = await this.bookingModel
+      .find(userIdFilter)
+      .select('_id')
+      .lean()
+      .exec();
+    const allBookingIds = allBookingIdDocs.map(
+      (doc: any) => doc._id as Types.ObjectId,
+    );
+
+    if (!allBookingIds.length) {
       return {
         customer,
         pagination: {
@@ -137,8 +151,8 @@ export class CustomerServiceHistoryService {
         this.applianceModel
           .find({
             $or: [
-              { bookingIds: { $in: bookingIds } },
-              { primaryBookingId: { $in: bookingIds } },
+              { bookingIds: { $in: allBookingIds } },
+              { primaryBookingId: { $in: allBookingIds } },
               {
                 serialNumber: {
                   $in: bookings
@@ -151,7 +165,7 @@ export class CustomerServiceHistoryService {
           .lean()
           .exec(),
         this.visitModel
-          .find({ bookingId: { $in: bookingIds } })
+          .find({ bookingId: { $in: allBookingIds } })
           .sort({ bookingId: 1, visitOrder: 1, _id: 1 })
           .populate({ path: 'technicianId', select: 'name phone' })
           .populate({
@@ -161,22 +175,22 @@ export class CustomerServiceHistoryService {
           .lean()
           .exec(),
         this.partTransactionModel
-          .find({ bookingId: { $in: bookingIds } })
+          .find({ bookingId: { $in: allBookingIds } })
           .sort({ createdAt: 1, _id: 1 })
           .populate({ path: 'sparePartId', select: 'name sku partNumber' })
           .lean()
           .exec(),
         this.feedbackModel
-          .find({ bookingId: { $in: bookingIds } })
+          .find({ bookingId: { $in: allBookingIds } })
           .lean()
           .exec(),
         this.warrantyModel
-          .find({ bookingId: { $in: bookingIds } })
+          .find({ bookingId: { $in: allBookingIds } })
           .sort({ startDate: -1, _id: -1 })
           .lean()
           .exec(),
         this.followUpModel
-          .find({ bookingId: { $in: bookingIds } })
+          .find({ bookingId: { $in: allBookingIds } })
           .sort({ createdAt: 1, _id: 1 })
           .lean()
           .exec(),
@@ -301,7 +315,7 @@ export class CustomerServiceHistoryService {
       createdAt: appliance.createdAt,
       bookingIds: (appliance.bookingIds || [])
         .filter((id: any) =>
-          bookingIds.some((ownedId) => String(ownedId) === String(id)),
+          pageBookingIds.some((ownedId) => String(ownedId) === String(id)),
         )
         .map(String),
       serviceBookingIds: bookingRows
@@ -363,9 +377,17 @@ export class CustomerServiceHistoryService {
       data: any;
     }> = [];
 
+    // Index feedback by ID for follow-up enrichment.
+    const feedbackById = new Map<string, any>();
+    for (const feedback of feedbackRows as any[]) {
+      feedbackById.set(String(feedback._id), feedback);
+    }
+
     for (const booking of bookingRows) {
       const bookingDate = booking.createdAt ? new Date(booking.createdAt) : null;
       if (bookingDate) {
+        const serviceName = this.extractServiceName(booking.serviceId);
+        const productDetails = booking.productDetails || {};
         events.push({
           type: 'booking',
           timestamp: bookingDate,
@@ -374,12 +396,20 @@ export class CustomerServiceHistoryService {
             id: String(booking._id),
             status: booking.status,
             serviceType: booking.serviceType,
-            estimatedAmount: booking.estimatedAmount,
+            serviceName,
+            estimatedAmount: booking.estimatedAmount || null,
             hasInvoice: Boolean(booking.invoiceData),
+            applianceSerial: productDetails.serialNumber || null,
+            applianceBrand: productDetails.brand || null,
+            applianceModel: productDetails.modelNumber || null,
+            bookingReference: String(booking._id),
           },
         });
       }
       if (booking.jobClosedAt) {
+        const technicianName = this.extractTechnicianName(booking.technicianId);
+        const jobDetails = booking.jobDetails || {};
+        const completionData = booking.completionData || {};
         events.push({
           type: 'job_completion',
           timestamp: new Date(booking.jobClosedAt),
@@ -387,7 +417,14 @@ export class CustomerServiceHistoryService {
           data: {
             id: String(booking._id),
             jobClosed: booking.jobClosed,
-            paidAt: booking.paidAt,
+            paidAt: booking.paidAt || null,
+            technicianName,
+            jobDescription: jobDetails.jobDescription || null,
+            diagnosis: jobDetails.diagnosis || null,
+            workDone: jobDetails.workDone || null,
+            labourCharge: completionData.labourCharge || null,
+            partsCharge: completionData.partsCharge || null,
+            remarks: completionData.remarks || null,
           },
         });
       }
@@ -398,7 +435,8 @@ export class CustomerServiceHistoryService {
           bookingId: String(booking._id),
           data: {
             id: String(booking._id),
-            cancellationReason: booking.cancellationReason,
+            cancellationReason: booking.cancellationReason || null,
+            cancelledBy: booking.cancelledBy || null,
           },
         });
       }
@@ -409,11 +447,12 @@ export class CustomerServiceHistoryService {
           bookingId: String(booking._id),
           data: {
             id: String(booking._id),
-            paymentMethod: booking.jobPaymentMethod,
+            paymentMethod: booking.jobPaymentMethod || null,
           },
         });
       }
       if (booking.invoiceData && booking.invoiceData.generatedAt) {
+        const invoiceData = booking.invoiceData;
         events.push({
           type: 'invoice',
           timestamp: new Date(booking.invoiceData.generatedAt),
@@ -421,10 +460,16 @@ export class CustomerServiceHistoryService {
           data: {
             id: String(booking._id),
             invoiceNumber: booking.invoiceNumber || null,
-            totalAmount: booking.invoiceData.totalAmount || 0,
-            taxAmount: booking.invoiceData.taxAmount || 0,
-            technicianNet: booking.invoiceData.technicianNet || 0,
-            fixxerNet: booking.invoiceData.fixxerNet || 0,
+            totalAmount: invoiceData.totalAmount || 0,
+            taxAmount: invoiceData.taxAmount || 0,
+            technicianNet: invoiceData.technicianNet || 0,
+            fixxerNet: invoiceData.fixxerNet || 0,
+            serviceTotal: invoiceData.serviceTotal || null,
+            partsTotal: invoiceData.partsTotal || null,
+            taxableValue: invoiceData.taxableValue || null,
+            priceMode: invoiceData.priceMode || null,
+            supplyType: invoiceData.supplyType || null,
+            url: invoiceData.url || null,
           },
         });
       }
@@ -433,6 +478,7 @@ export class CustomerServiceHistoryService {
     for (const visit of visits) {
       const visitDate = visit.createdAt ? new Date(visit.createdAt) : null;
       if (visitDate) {
+        const technicianName = this.extractTechnicianName(visit.technicianId);
         events.push({
           type: 'visit',
           timestamp: visitDate,
@@ -440,7 +486,13 @@ export class CustomerServiceHistoryService {
           data: {
             id: String(visit._id),
             visitOrder: visit.visitOrder,
-            technicianId: visit.technicianId,
+            technicianId: typeof visit.technicianId === 'object' ? visit.technicianId?._id : visit.technicianId,
+            technicianName,
+            timeIn: visit.timeIn || null,
+            timeOut: visit.timeOut || null,
+            scheduledDate: visit.scheduledDate || null,
+            jobDescription: visit.jobDescription || null,
+            status: visit.status,
             partsUsedCount: (visit.partsUsed || []).length,
           },
         });
@@ -450,6 +502,7 @@ export class CustomerServiceHistoryService {
     for (const transaction of partTransactions) {
       const txDate = transaction.createdAt ? new Date(transaction.createdAt) : null;
       if (txDate) {
+        const partInfo = this.extractPartInfo(transaction.sparePartId);
         events.push({
           type: 'part_transaction',
           timestamp: txDate,
@@ -458,7 +511,15 @@ export class CustomerServiceHistoryService {
             id: String(transaction._id),
             type: transaction.type,
             quantity: transaction.quantity,
-            condition: (transaction as any).returnCondition,
+            condition: transaction.returnCondition || null,
+            partName: partInfo?.name || null,
+            partSku: partInfo?.sku || null,
+            visitId: String(transaction.visitId),
+            technicianId:
+              typeof transaction.technicianId === 'object'
+                ? transaction.technicianId?._id
+                : transaction.technicianId,
+            technicianName: this.extractTechnicianName(transaction.technicianId),
           },
         });
       }
@@ -474,6 +535,13 @@ export class CustomerServiceHistoryService {
           data: {
             id: String(warranty._id),
             status: warranty.status,
+            warrantyType: warranty.warrantyType || null,
+            category: warranty.type || null,
+            description: warranty.description || null,
+            startDate: warranty.startDate || null,
+            endDate: warranty.endDate || null,
+            partName: warranty.partName || null,
+            serialNumber: warranty.serialNumber || null,
           },
         });
       }
@@ -489,6 +557,8 @@ export class CustomerServiceHistoryService {
           data: {
             id: String(feedback._id),
             rating: feedback.rating,
+            comment: feedback.comment || null,
+            resolved: feedback.resolved || null,
           },
         });
       }
@@ -497,6 +567,7 @@ export class CustomerServiceHistoryService {
     for (const followUp of followUpRows) {
       const fuDate = followUp.createdAt ? new Date(followUp.createdAt) : null;
       if (fuDate) {
+        const linkedFeedback = feedbackById.get(String(followUp.feedbackId));
         events.push({
           type: 'follow_up',
           timestamp: fuDate,
@@ -505,9 +576,12 @@ export class CustomerServiceHistoryService {
             id: String(followUp._id),
             status: followUp.status,
             ownerId: followUp.ownerId,
-            dueDate: followUp.dueDate,
-            resolution: followUp.resolution,
-            resolvedAt: followUp.resolvedAt,
+            dueDate: followUp.dueDate || null,
+            resolution: followUp.resolution || null,
+            resolvedAt: followUp.resolvedAt || null,
+            feedbackId: String(followUp.feedbackId),
+            feedbackRating: linkedFeedback?.rating || null,
+            feedbackComment: linkedFeedback?.comment || null,
           },
         });
       }
@@ -515,6 +589,49 @@ export class CustomerServiceHistoryService {
 
     events.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
     return events;
+  }
+
+  /**
+   * Safely extracts a technician name from a populated or raw ObjectId value.
+   * After .lean() + populate, technicianId may be an object { _id, name, phone }
+   * or a raw string/ObjectId. Returns null when no name is available.
+   */
+  private extractTechnicianName(technicianId: any): string | null {
+    if (!technicianId) return null;
+    if (typeof technicianId === 'object' && technicianId.name) {
+      return String(technicianId.name);
+    }
+    return null;
+  }
+
+  /**
+   * Safely extracts a service name from a populated or raw ObjectId value.
+   * After .lean() + populate, serviceId may be an object { _id, name, slug }
+   * or a raw string/ObjectId. Returns null when no name is available.
+   */
+  private extractServiceName(serviceId: any): string | null {
+    if (!serviceId) return null;
+    if (typeof serviceId === 'object') {
+      if (serviceId.name) return String(serviceId.name);
+      if (serviceId.slug) return String(serviceId.slug);
+    }
+    return null;
+  }
+
+  /**
+   * Safely extracts part name and SKU from a populated sparePartId value.
+   * After .lean() + populate, sparePartId may be an object { _id, name, sku, partNumber }
+   * or a raw string/ObjectId.
+   */
+  private extractPartInfo(sparePartId: any): { name?: string; sku?: string } | null {
+    if (!sparePartId) return null;
+    if (typeof sparePartId === 'object') {
+      return {
+        name: sparePartId.name || sparePartId.partNumber || null,
+        sku: sparePartId.sku || null,
+      };
+    }
+    return null;
   }
 
   /**

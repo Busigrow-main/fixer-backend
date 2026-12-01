@@ -11,6 +11,7 @@ import {
   isWithinWorkingHours,
   freeSlots,
   isFixxerStaff,
+  nextAvailableHourlySlot,
   nextFreeStart,
   planOverrunShift,
   planPushAfter,
@@ -115,6 +116,44 @@ describe('technician schedule (pure)', () => {
     });
   });
 
+  describe('automatic hourly placement', () => {
+    it('moves an overlapping new slot forward one hour without moving the existing job', () => {
+      const requested = { start: ist(D, '10:00'), end: ist(D, '11:00') };
+      const existing = job('b1', '10:00', '11:00');
+
+      expect(nextAvailableHourlySlot(requested, [existing])).toEqual({
+        window: { start: ist(D, '11:00'), end: ist(D, '12:00') },
+        shiftedHours: 1,
+      });
+      expect(existing.start).toEqual(ist(D, '10:00'));
+    });
+
+    it('keeps moving by whole hours until the requested duration is free', () => {
+      const requested = { start: ist(D, '10:00'), end: ist(D, '11:00') };
+
+      expect(nextAvailableHourlySlot(requested, [job('b1', '10:30', '11:30')])).toEqual({
+        window: { start: ist(D, '12:00'), end: ist(D, '13:00') },
+        shiftedHours: 2,
+      });
+    });
+
+    it('does not shift back-to-back slots and returns null when the same day is full', () => {
+      expect(
+        nextAvailableHourlySlot(
+          { start: ist(D, '11:00'), end: ist(D, '12:00') },
+          [job('b1', '10:00', '11:00')],
+        )?.shiftedHours,
+      ).toBe(0);
+
+      expect(
+        nextAvailableHourlySlot(
+          { start: ist(D, '23:00'), end: new Date(ist(D, '23:00').getTime() + 60 * 60_000) },
+          [{ ...job('b1', '23:00', '23:59'), end: new Date(ist(D, '23:00').getTime() + 60 * 60_000) }],
+        ),
+      ).toBeNull();
+    });
+  });
+
   describe('overrun shift', () => {
     it('does nothing while the job is within its slot', () => {
       const r = planOverrunShift([job('b1', '08:00', '10:00', 'IN_PROGRESS'), job('b2', '10:00', '12:00')], ist(D, '09:59'));
@@ -180,6 +219,21 @@ describe('technician schedule (pure)', () => {
       expect(r.shifts.map((s) => [s.bookingId, s.to.start])).toEqual([
         ['b2', ist(D, '12:00')],
         ['b3', ist(D, '14:00')],
+      ]);
+    });
+
+    it('puts the edited source before another job with the same start time', () => {
+      const r = planPushAfter(
+        [job('b2', '10:00', '12:00'), job('b1', '10:00', '13:00', 'IN_PROGRESS')],
+        'b1',
+        ist(D, '09:00'),
+      );
+      expect(r.shifts).toEqual([
+        {
+          bookingId: 'b2',
+          from: { start: ist(D, '10:00'), end: ist(D, '12:00') },
+          to: { start: ist(D, '13:00'), end: ist(D, '15:00') },
+        },
       ]);
     });
 

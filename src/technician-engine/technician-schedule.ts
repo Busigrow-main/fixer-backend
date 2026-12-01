@@ -7,7 +7,8 @@
  *   a hard limit for the automatic overrun shift. Duration is always admin-entered.
  * - No slots in the past (15-minute grace so "starting now" works).
  * - No travel gap: a job ending 12:00 and one starting 12:00 do not clash.
- * - A clash is a warning — the admin may still assign (override).
+ * - A new or edited slot that overlaps an existing job moves forward in 1-hour steps.
+ *   Off-duty and outside-hours warnings may be overridden.
  * - Overrun: when a job is past its end and not closed, later not-started jobs of that
  *   technician move forward in 1-hour steps, cascading. Jobs already EN_ROUTE /
  *   IN_PROGRESS are never moved. A move that would end after 21:00 is not made (overflow).
@@ -194,6 +195,30 @@ export function nextFreeStart(
   return candidate + need <= endOfDay ? new Date(candidate) : null;
 }
 
+/**
+ * Find the first same-day slot that does not overlap another held slot, moving the
+ * requested start forward in whole-hour increments. Existing bookings never move.
+ */
+export function nextAvailableHourlySlot(
+  window: SlotWindow,
+  jobs: readonly ScheduledJob[],
+  excludeBookingId?: string,
+): { window: SlotWindow; shiftedHours: number } | null {
+  const duration = window.end.getTime() - window.start.getTime();
+  const dayEnd = workdayBounds(window.start).start.getTime() + 16 * 60 * MINUTE;
+
+  for (let shiftedHours = 0; ; shiftedHours += 1) {
+    const start = window.start.getTime() + shiftedHours * SHIFT_MS;
+    const end = start + duration;
+    if (end > dayEnd) return null;
+
+    const candidate = { start: new Date(start), end: new Date(end) };
+    if (!slotConflicts(candidate, jobs, excludeBookingId).length) {
+      return { window: candidate, shiftedHours };
+    }
+  }
+}
+
 /** Smallest whole number of 1-hour steps that moves `from` strictly/at-least past `to`. */
 function stepsToReach(from: number, to: number, strict: boolean): number {
   const diff = to - from;
@@ -243,7 +268,11 @@ function cascade(
   const nowMs = now.getTime();
   const sorted = [...jobs]
     .filter((j) => holdsSlot(j.status))
-    .sort((a, b) => a.start.getTime() - b.start.getTime());
+    .sort(
+      (a, b) =>
+        a.start.getTime() - b.start.getTime() ||
+        Number(b.bookingId === sourceBookingId) - Number(a.bookingId === sourceBookingId),
+    );
 
   const shifts: SlotShift[] = [];
   const overflow: string[] = [];
