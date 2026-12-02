@@ -391,6 +391,24 @@ export class VisitsService {
       )
       .exec();
 
+    if (!options.session) {
+      const booking = await this.bookingModel
+        .findById(visit.bookingId)
+        .select('status jobClosed')
+        .lean()
+        .exec();
+      const isFinished =
+        booking?.jobClosed ||
+        ['COMPLETED', 'PAYMENT_COLLECTED'].includes(
+          String(booking?.status || '').toUpperCase(),
+        );
+      if (isFinished) {
+        await this.warrantiesService.registerPartsForBooking(
+          String(visit.bookingId),
+        );
+      }
+    }
+
     return usage;
   }
 

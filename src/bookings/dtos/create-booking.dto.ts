@@ -8,6 +8,17 @@ export class BookingAddressDto {
   text: string;
 }
 
+export class BookingProductDetailsDto {
+  @ApiPropertyOptional()
+  brand?: string;
+
+  @ApiPropertyOptional()
+  modelNumber?: string;
+
+  @ApiPropertyOptional()
+  serialNumber?: string;
+}
+
 export class CreateBookingDto {
   @ApiProperty()
   serviceId: string;
@@ -24,9 +35,18 @@ export class CreateBookingDto {
   @ApiPropertyOptional({ example: 'Not cooling' })
   description?: string;
 
+  @ApiPropertyOptional({ type: BookingProductDetailsDto })
+  productDetails?: BookingProductDetailsDto;
+
   @ApiPropertyOptional()
   contactName?: string;
 
   @ApiPropertyOptional()
   contactEmail?: string;
+
+  @ApiPropertyOptional({ example: '2026-12-05', description: 'Preferred visit date (YYYY-MM-DD)' })
+  preferredVisitDate?: string;
+
+  @ApiPropertyOptional({ enum: ['MORNING', 'AFTERNOON', 'EVENING'] })
+  preferredVisitSlot?: 'MORNING' | 'AFTERNOON' | 'EVENING';
 }

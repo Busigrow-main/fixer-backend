@@ -2,7 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { getModelToken, MongooseModule } from '@nestjs/mongoose';
 import { Test, TestingModule } from '@nestjs/testing';
 import { MongoMemoryServer } from 'mongodb-memory-server';
-import { Model, Types } from 'mongoose';
+import { Model, Schema, Types } from 'mongoose';
 import { Booking, BookingDocument, BookingSchema } from './schemas/booking.schema';
 import { BookingsService } from './bookings.service';
 
@@ -44,6 +44,9 @@ describe('BookingsService quality review', () => {
 
     service = module.get(BookingsService);
     bookingModel = module.get(getModelToken(Booking.name));
+    for (const modelName of ['User', 'Service', 'Technician']) {
+      bookingModel.db.model(modelName, new Schema({}, { strict: false }));
+    }
     await bookingModel.init();
   });
 
@@ -142,29 +145,34 @@ describe('BookingsService quality review', () => {
     expect(original?.paidAt?.toISOString()).toBe(paidSnapshot.paidAt);
   });
 
-  it('queues finished jobs with PENDING review status for the awaiting-review filter', async () => {
+  it('removes approved jobs from the real awaiting-review query and persists review history', async () => {
     await service.markAwaitingQualityReview(bookingId);
-    const awaiting = await bookingModel
-      .find({
-        $and: [
-          {
-            $or: [
-              { jobClosed: true },
-              { status: { $in: ['COMPLETED', 'PAYMENT_COLLECTED'] } },
-            ],
-          },
-          {
-            $or: [
-              { reviewStatus: 'PENDING' },
-              { reviewStatus: { $exists: false } },
-              { reviewStatus: null },
-            ],
-          },
-        ],
-      })
-      .exec();
-    expect(awaiting).toHaveLength(1);
-    expect(String(awaiting[0]._id)).toBe(bookingId);
+    const beforeApproval = await service.findAllForAdmin(
+      1,
+      20,
+      'AWAITING_REVIEW',
+    );
+    expect(beforeApproval.total).toBe(1);
+    expect(String(beforeApproval.data[0]._id)).toBe(bookingId);
+
+    await service.submitQualityReview(
+      bookingId,
+      String(reviewerId),
+      'APPROVED',
+      'Quality checks passed',
+    );
+
+    const afterApproval = await service.findAllForAdmin(
+      1,
+      20,
+      'AWAITING_REVIEW',
+    );
+    const savedBooking = await bookingModel.findById(bookingId).lean().exec();
+    expect(afterApproval.total).toBe(0);
+    expect(afterApproval.data).toHaveLength(0);
+    expect(savedBooking?.reviewStatus).toBe('APPROVED');
+    expect(savedBooking?.reviewHistory).toHaveLength(1);
+    expect(savedBooking?.reviewHistory?.[0].status).toBe('APPROVED');
   });
 
   it('requires remarks for needs-follow-up', async () => {

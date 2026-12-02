@@ -584,7 +584,12 @@ export class BookingsService {
           : v,
       );
 
-      await this.syncInvoicePartsFromVisits(booking, visitsPlain);
+      const refreshedInvoice = await this.syncInvoicePartsFromVisits(
+        booking,
+        visitsPlain,
+      );
+      booking.invoiceData = refreshedInvoice.invoiceData;
+      booking.estimatedAmount = refreshedInvoice.estimatedAmount;
 
       const upcomingVisit =
         pickUpcomingVisitSchedule(visitsPlain);
@@ -616,8 +621,22 @@ export class BookingsService {
       const pricing =
         buildCustomerPricingSummary(booking);
 
+      const customerBooking = { ...booking };
+      delete customerBooking.adminNotes;
+      delete customerBooking.changeHistory;
+      delete customerBooking.reviewHistory;
+      delete customerBooking.reviewedBy;
+      delete customerBooking.reviewedAt;
+      delete customerBooking.reviewRemarks;
+      if (customerBooking.invoiceData) {
+        customerBooking.invoiceData = { ...customerBooking.invoiceData };
+        delete customerBooking.invoiceData.manualOverride;
+        delete customerBooking.invoiceData.technicianNet;
+        delete customerBooking.invoiceData.fixxerNet;
+      }
+
       const row = stripFixxerCodeSecrets({
-        ...booking,
+        ...customerBooking,
         // Keep raw id for debugging; customer UI should prefer `technician`.
         technicianId:
           technician ||
@@ -652,7 +671,7 @@ export class BookingsService {
 
   private async syncInvoicePartsFromVisits(booking: any, _visits: any[]) {
     // Rebuild invoice (parts + exclusive GST on top) via the shared generator.
-    await this.generateInvoiceData(String(booking._id), { returnDetail: false });
+    return this.generateInvoiceData(String(booking._id), { returnDetail: false });
   }
 
   async findAllForAdmin(

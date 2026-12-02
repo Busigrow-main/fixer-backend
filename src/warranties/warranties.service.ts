@@ -231,6 +231,7 @@ export class WarrantiesService {
         const warranty = warrantyByUsage.get(String(usage._id));
         let warrantyStatus: 'ACTIVE' | 'EXPIRED' | 'CLAIMED' | 'NONE' = 'NONE';
         let covered = false;
+        let warrantyEnd = warranty?.endDate;
         if (warranty) {
           warrantyStatus = warranty.status as any;
           if (
@@ -243,9 +244,11 @@ export class WarrantiesService {
             warrantyStatus = 'EXPIRED';
           }
         } else if (usage.warrantyMonths && usage.installedAt) {
-          const end = new Date(usage.installedAt);
-          end.setMonth(end.getMonth() + Number(usage.warrantyMonths));
-          if (end >= now) {
+          warrantyEnd = new Date(usage.installedAt);
+          warrantyEnd.setMonth(
+            warrantyEnd.getMonth() + Number(usage.warrantyMonths),
+          );
+          if (warrantyEnd >= now) {
             warrantyStatus = 'ACTIVE';
             covered = true;
           } else {
@@ -272,7 +275,7 @@ export class WarrantiesService {
           cost: usage.cost,
           installedAt: usage.installedAt,
           warrantyMonths: usage.warrantyMonths,
-          warrantyEnd: warranty?.endDate,
+          warrantyEnd,
           warrantyStatus,
           covered,
           warrantyCovered: !!usage.warrantyCovered,

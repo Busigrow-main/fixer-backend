@@ -219,7 +219,7 @@ export function buildCustomerPricingSummary(booking: {
 
   const hasExtras = partsTotal > 0 || additionalChargesTotal > 0;
   const billDiffersFromQuote =
-    Math.abs(totalAmount - estimatedAmount) > 0.009;
+    Math.abs(serviceTotal - estimatedAmount) > 0.009;
   const isFinal =
     booking.isBilled === true ||
     booking.jobClosed === true ||
