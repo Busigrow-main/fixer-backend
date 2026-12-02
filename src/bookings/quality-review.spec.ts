@@ -153,7 +153,7 @@ describe('BookingsService quality review', () => {
       'AWAITING_REVIEW',
     );
     expect(beforeApproval.total).toBe(1);
-    expect(String(beforeApproval.data[0]._id)).toBe(bookingId);
+    expect(String((beforeApproval.data[0] as { _id?: unknown })._id)).toBe(bookingId);
 
     await service.submitQualityReview(
       bookingId,

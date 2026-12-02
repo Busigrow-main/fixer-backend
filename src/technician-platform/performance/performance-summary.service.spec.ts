@@ -66,6 +66,8 @@ describe('PerformanceSummaryService', () => {
     feedbackModel = moduleRef.get(getModelToken(Feedback.name));
     visitModel = moduleRef.get(getModelToken(Visit.name));
     settlementItemModel = moduleRef.get(getModelToken(SettlementItem.name));
+    // The concurrency test relies on the unique businessDate index; wait for it to exist.
+    await summaryModel.init();
   });
 
   beforeEach(async () => {

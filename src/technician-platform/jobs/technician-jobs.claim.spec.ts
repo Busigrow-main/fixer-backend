@@ -77,6 +77,7 @@ describe('TechnicianJobsService claim + available (mocked)', () => {
       findOne: jest.fn().mockResolvedValue(tech),
       update: jest.fn(),
       releaseFromJob: jest.fn().mockResolvedValue(true),
+      syncStaffAvailability: jest.fn().mockResolvedValue(null), // partner technician: not staff
     };
     const jobDispatch: any = {
       expireIfNeeded: jest.fn().mockResolvedValue(false),

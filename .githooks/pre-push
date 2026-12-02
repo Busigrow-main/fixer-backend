@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Runs the CI gate locally (minus the full build) so a red push never leaves this machine.
+# GitHub enforces the same checks on main; `git push --no-verify` only skips this local copy.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+echo "→ pre-push: typecheck, lint, tests, push-gate checks"
+npm run --silent typecheck
+npm run --silent lint:check
+npm test --silent -- --silent
+bash scripts/quality-checks.sh all origin/main

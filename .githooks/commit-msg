@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+exec bash "$(git rev-parse --show-toplevel)/scripts/quality-checks.sh" commit-msg "$1"

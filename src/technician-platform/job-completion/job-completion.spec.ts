@@ -46,6 +46,7 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
     }),
     update: jest.fn().mockResolvedValue({}),
     releaseFromJob: jest.fn().mockResolvedValue(true),
+    syncStaffAvailability: jest.fn().mockResolvedValue(null), // partner technician: not staff
     recountCompletedJobs: jest.fn().mockResolvedValue(4),
   };
   const mockVisits = {

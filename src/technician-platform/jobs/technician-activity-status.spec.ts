@@ -101,6 +101,7 @@ describe('Technician activity + job status flow', () => {
         Promise.resolve({ ...tech, ...patch }),
       ),
       releaseFromJob: jest.fn().mockResolvedValue(true),
+      syncStaffAvailability: jest.fn().mockResolvedValue(null), // partner technician: not staff
       hasActiveJob: jest.fn().mockResolvedValue(false),
       recountCompletedJobs: jest.fn().mockResolvedValue(5),
     };

@@ -1,0 +1,64 @@
+# Push gate for main. Branch protection requires the "checks" job, so main only gets
+# commits that pass — and only those get auto-deployed to the server.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # diff-based checks need history
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20 # same as the EC2 server
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+
+      - name: Pick the commit to diff against
+        run: |
+          base="${{ github.event.pull_request.base.sha || github.event.before }}"
+          if [[ -z $base || $base =~ ^0+$ ]] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            base=$(git rev-parse HEAD~1)
+          fi
+          echo "BASE=$base" >> "$GITHUB_ENV"
+
+      # Every check runs even if an earlier one failed, so one run shows every problem.
+      - name: No secrets or .env files
+        if: ${{ !cancelled() }}
+        run: bash scripts/quality-checks.sh secrets "$BASE"
+      - name: Commit message format
+        if: ${{ !cancelled() }}
+        run: bash scripts/quality-checks.sh commits "$BASE"
+      - name: Prettier on changed files
+        if: ${{ !cancelled() }}
+        run: bash scripts/quality-checks.sh format "$BASE"
+      - name: Tests for changed logic (advisory)
+        if: ${{ !cancelled() }}
+        run: bash scripts/quality-checks.sh tests-hint "$BASE"
+      - name: Typecheck (including specs)
+        if: ${{ !cancelled() }}
+        run: npm run typecheck
+      - name: Lint (no new errors; old ones frozen in eslint-suppressions.json)
+        if: ${{ !cancelled() }}
+        run: npm run lint:check
+      - name: Tests
+        if: ${{ !cancelled() }}
+        run: npm test -- --ci
+      - name: Production build
+        if: ${{ !cancelled() }}
+        run: npm run build
+      - name: Bash syntax of deploy scripts
+        if: ${{ !cancelled() }}
+        run: for f in deploy/*.sh scripts/*.sh; do bash -n "$f"; done
