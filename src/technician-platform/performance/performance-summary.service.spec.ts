@@ -3,10 +3,26 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { Model, Types } from 'mongoose';
 
-import { Booking, BookingDocument, BookingSchema } from '../../bookings/schemas/booking.schema';
-import { Feedback, FeedbackDocument, FeedbackSchema } from '../../feedback/schemas/feedback.schema';
-import { Visit, VisitDocument, VisitSchema } from '../../visits/schemas/visit.schema';
-import { Earning, EarningDocument, EarningSchema } from '../schemas/earning.schema';
+import {
+  Booking,
+  BookingDocument,
+  BookingSchema,
+} from '../../bookings/schemas/booking.schema';
+import {
+  Feedback,
+  FeedbackDocument,
+  FeedbackSchema,
+} from '../../feedback/schemas/feedback.schema';
+import {
+  Visit,
+  VisitDocument,
+  VisitSchema,
+} from '../../visits/schemas/visit.schema';
+import {
+  Earning,
+  EarningDocument,
+  EarningSchema,
+} from '../schemas/earning.schema';
 import {
   Settlement,
   SettlementDocument,
@@ -14,7 +30,11 @@ import {
   SettlementSchema,
   SettlementStatus,
 } from '../settlements/schemas/settlement.schema';
-import { SettlementItem, SettlementItemDocument, SettlementItemSchema } from '../settlements/schemas/settlement-item.schema';
+import {
+  SettlementItem,
+  SettlementItemDocument,
+  SettlementItemSchema,
+} from '../settlements/schemas/settlement-item.schema';
 import { PerformanceSummaryService } from './performance-summary.service';
 import {
   PerformanceSummaryGenerationStatus,
@@ -240,17 +260,23 @@ describe('PerformanceSummaryService', () => {
   });
 
   it('is idempotent and does not create duplicate summaries', async () => {
-    await bookingModel.create(bookingData({
-      status: 'IN_PROGRESS',
-      createdAt: new Date('2026-11-11T10:00:00.000Z'),
-    }));
+    await bookingModel.create(
+      bookingData({
+        status: 'IN_PROGRESS',
+        createdAt: new Date('2026-11-11T10:00:00.000Z'),
+      }),
+    );
 
     const first = await service.generateForDate('2026-11-11');
     const second = await service.generateForDate('2026-11-11');
 
     expect(String(second._id)).toBe(String(first._id));
-    expect(await summaryModel.countDocuments({ businessDate: '2026-11-11' })).toBe(1);
-    expect(second.generationStatus).toBe(PerformanceSummaryGenerationStatus.COMPLETED);
+    expect(
+      await summaryModel.countDocuments({ businessDate: '2026-11-11' }),
+    ).toBe(1);
+    expect(second.generationStatus).toBe(
+      PerformanceSummaryGenerationStatus.COMPLETED,
+    );
   });
 
   it('calculates the revised metric cohorts from explicit event sources and leaves legacy parts-wait flags unavailable', async () => {
@@ -259,63 +285,79 @@ describe('PerformanceSummaryService', () => {
     const subCategoryId = new Types.ObjectId();
     const start = new Date('2026-11-10T18:30:00.000Z');
     const createdAt = new Date('2026-11-10T19:30:00.000Z');
-    const parent = await bookingModel.create(bookingData({
-      serviceId,
-      subCategoryId,
-      serviceType: 'REPAIR',
-      status: 'COMPLETED',
-      productDetails: { serialNumber: 'UNIT-1' },
-      jobClosed: true,
-      jobClosedAt: new Date('2026-11-10T17:00:00.000Z'),
-      createdAt: new Date('2026-11-09T10:00:00.000Z'),
-    }));
-    const repeated = await bookingModel.create(bookingData({
-      technicianId,
-      serviceId,
-      subCategoryId,
-      serviceType: 'REPAIR',
-      status: 'COMPLETED',
-      productDetails: { serialNumber: 'UNIT-1' },
-      parentId: parent._id,
-      jobClosed: true,
-      jobClosedAt: new Date('2026-11-11T04:00:00.000Z'),
-      acceptedAt: new Date('2026-11-10T20:00:00.000Z'),
-      createdAt,
-      firstAssignedAt: new Date('2026-11-10T21:30:00.000Z'),
-      firstAssignedTechnicianId: technicianId,
-    }));
-    const unlinkedRepeatCandidate = await bookingModel.create(bookingData({
-      technicianId,
-      serviceId,
-      subCategoryId,
-      serviceType: 'REPAIR',
-      status: 'COMPLETED',
-      productDetails: { serialNumber: 'UNIT-1' },
-      jobClosed: true,
-      jobClosedAt: new Date('2026-11-11T05:00:00.000Z'),
-      acceptedAt: new Date('2026-11-10T20:00:00.000Z'),
-      createdAt,
-    }));
-    const openWithEvents = await bookingModel.create(bookingData({
-      technicianId,
-      serviceType: 'REPAIR',
-      status: 'IN_PROGRESS',
-      createdAt,
-      partsWaitEvents: [
-        { event: 'WAIT_STARTED', at: new Date('2026-11-10T20:00:00.000Z') },
-        { event: 'PARTS_AVAILABLE', at: new Date('2026-11-11T01:00:00.000Z') },
-        { event: 'WAIT_STARTED', at: new Date('2026-11-11T02:00:00.000Z') },
-        { event: 'PARTS_AVAILABLE', at: new Date('2026-11-11T03:00:00.000Z') },
-      ],
-    }));
-    await bookingModel.create(bookingData({
-      technicianId,
-      serviceType: 'REPAIR',
-      status: 'IN_PROGRESS',
-      opsPartsWait: true,
-      createdAt,
-      partsWaitEvents: [],
-    }));
+    const parent = await bookingModel.create(
+      bookingData({
+        serviceId,
+        subCategoryId,
+        serviceType: 'REPAIR',
+        status: 'COMPLETED',
+        productDetails: { serialNumber: 'UNIT-1' },
+        jobClosed: true,
+        jobClosedAt: new Date('2026-11-10T17:00:00.000Z'),
+        createdAt: new Date('2026-11-09T10:00:00.000Z'),
+      }),
+    );
+    const repeated = await bookingModel.create(
+      bookingData({
+        technicianId,
+        serviceId,
+        subCategoryId,
+        serviceType: 'REPAIR',
+        status: 'COMPLETED',
+        productDetails: { serialNumber: 'UNIT-1' },
+        parentId: parent._id,
+        jobClosed: true,
+        jobClosedAt: new Date('2026-11-11T04:00:00.000Z'),
+        acceptedAt: new Date('2026-11-10T20:00:00.000Z'),
+        createdAt,
+        firstAssignedAt: new Date('2026-11-10T21:30:00.000Z'),
+        firstAssignedTechnicianId: technicianId,
+      }),
+    );
+    const unlinkedRepeatCandidate = await bookingModel.create(
+      bookingData({
+        technicianId,
+        serviceId,
+        subCategoryId,
+        serviceType: 'REPAIR',
+        status: 'COMPLETED',
+        productDetails: { serialNumber: 'UNIT-1' },
+        jobClosed: true,
+        jobClosedAt: new Date('2026-11-11T05:00:00.000Z'),
+        acceptedAt: new Date('2026-11-10T20:00:00.000Z'),
+        createdAt,
+      }),
+    );
+    const openWithEvents = await bookingModel.create(
+      bookingData({
+        technicianId,
+        serviceType: 'REPAIR',
+        status: 'IN_PROGRESS',
+        createdAt,
+        partsWaitEvents: [
+          { event: 'WAIT_STARTED', at: new Date('2026-11-10T20:00:00.000Z') },
+          {
+            event: 'PARTS_AVAILABLE',
+            at: new Date('2026-11-11T01:00:00.000Z'),
+          },
+          { event: 'WAIT_STARTED', at: new Date('2026-11-11T02:00:00.000Z') },
+          {
+            event: 'PARTS_AVAILABLE',
+            at: new Date('2026-11-11T03:00:00.000Z'),
+          },
+        ],
+      }),
+    );
+    await bookingModel.create(
+      bookingData({
+        technicianId,
+        serviceType: 'REPAIR',
+        status: 'IN_PROGRESS',
+        opsPartsWait: true,
+        createdAt,
+        partsWaitEvents: [],
+      }),
+    );
     const visit = await visitModel.create({
       bookingId: repeated._id,
       technicianId,
@@ -333,14 +375,16 @@ describe('PerformanceSummaryService', () => {
       createdAt: new Date('2026-11-12T06:00:00.000Z'),
     } as any);
     // Feedback in-window for a job that closed outside the reporting day — excluded.
-    const closedEarlier = await bookingModel.create(bookingData({
-      technicianId,
-      serviceType: 'INSTALLATION',
-      status: 'COMPLETED',
-      jobClosed: true,
-      jobClosedAt: new Date('2026-11-09T12:00:00.000Z'),
-      createdAt: new Date('2026-11-08T10:00:00.000Z'),
-    }));
+    const closedEarlier = await bookingModel.create(
+      bookingData({
+        technicianId,
+        serviceType: 'INSTALLATION',
+        status: 'COMPLETED',
+        jobClosed: true,
+        jobClosedAt: new Date('2026-11-09T12:00:00.000Z'),
+        createdAt: new Date('2026-11-08T10:00:00.000Z'),
+      }),
+    );
     await feedbackModel.create({
       bookingId: closedEarlier._id,
       userId: new Types.ObjectId(),
@@ -367,7 +411,9 @@ describe('PerformanceSummaryService', () => {
     expect(summary.averageFeedbackRating).toBe(5);
     expect(summary.feedbackRatingCount).toBe(1);
 
-    const filtered = await service.getByDate('2026-11-11', { technicianId: String(technicianId) });
+    const filtered = await service.getByDate('2026-11-11', {
+      technicianId: String(technicianId),
+    });
     expect(filtered.assignmentDelayJobs).toBe(1);
     expect(filtered.totalJobs).toBeGreaterThan(0);
     expect(String(openWithEvents._id)).not.toBe(String(repeated._id));
@@ -388,9 +434,13 @@ describe('PerformanceSummaryService', () => {
 
     const summary = await service.generateForDate('2026-11-11');
 
-    expect(summary.generationStatus).toBe(PerformanceSummaryGenerationStatus.COMPLETED);
+    expect(summary.generationStatus).toBe(
+      PerformanceSummaryGenerationStatus.COMPLETED,
+    );
     expect(summary.completionRate).toBe(0);
-    await expect(summaryModel.findOne({ businessDate: '2026-11-11' }).lean()).resolves.toMatchObject({
+    await expect(
+      summaryModel.findOne({ businessDate: '2026-11-11' }).lean(),
+    ).resolves.toMatchObject({
       generationStatus: PerformanceSummaryGenerationStatus.COMPLETED,
       totalJobs: 0,
     });
@@ -409,30 +459,42 @@ describe('PerformanceSummaryService', () => {
 
     const summary = await service.generateForDate('2026-11-11');
 
-    expect(summary.generationStatus).toBe(PerformanceSummaryGenerationStatus.COMPLETED);
-    expect(await summaryModel.countDocuments({ businessDate: '2026-11-11' })).toBe(1);
+    expect(summary.generationStatus).toBe(
+      PerformanceSummaryGenerationStatus.COMPLETED,
+    );
+    expect(
+      await summaryModel.countDocuments({ businessDate: '2026-11-11' }),
+    ).toBe(1);
   });
 
   it('uses one summary document when workers generate the same date concurrently', async () => {
-    await bookingModel.create(bookingData({
-      status: 'IN_PROGRESS',
-      createdAt: new Date('2026-11-11T10:00:00.000Z'),
-    }));
+    await bookingModel.create(
+      bookingData({
+        status: 'IN_PROGRESS',
+        createdAt: new Date('2026-11-11T10:00:00.000Z'),
+      }),
+    );
 
     const results = await Promise.all([
       service.generateForDate('2026-11-11'),
       service.generateForDate('2026-11-11'),
     ]);
 
-    expect(await summaryModel.countDocuments({ businessDate: '2026-11-11' })).toBe(1);
     expect(
-      results.some((result) =>
-        result.generationStatus === PerformanceSummaryGenerationStatus.COMPLETED,
+      await summaryModel.countDocuments({ businessDate: '2026-11-11' }),
+    ).toBe(1);
+    expect(
+      results.some(
+        (result) =>
+          result.generationStatus ===
+          PerformanceSummaryGenerationStatus.COMPLETED,
       ),
     ).toBe(true);
-    expect(await summaryModel.countDocuments({
-      businessDate: '2026-11-11',
-      generationStatus: PerformanceSummaryGenerationStatus.COMPLETED,
-    })).toBe(1);
+    expect(
+      await summaryModel.countDocuments({
+        businessDate: '2026-11-11',
+        generationStatus: PerformanceSummaryGenerationStatus.COMPLETED,
+      }),
+    ).toBe(1);
   });
 });

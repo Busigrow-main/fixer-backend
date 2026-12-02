@@ -4,7 +4,11 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import { Model, Types } from 'mongoose';
 import { getModelToken } from '@nestjs/mongoose';
 
-import { Earning, EarningDocument, EarningSchema } from '../schemas/earning.schema';
+import {
+  Earning,
+  EarningDocument,
+  EarningSchema,
+} from '../schemas/earning.schema';
 import {
   Settlement,
   SettlementDocument,
@@ -110,8 +114,16 @@ describe('SettlementsService', () => {
     });
 
     await Promise.all([
-      service.prepareTechnician(technicianId.toString(), '2026-11-10', new Date('2026-11-10T18:30:00.000Z')),
-      service.prepareTechnician(technicianId.toString(), '2026-11-10', new Date('2026-11-10T18:30:00.000Z')),
+      service.prepareTechnician(
+        technicianId.toString(),
+        '2026-11-10',
+        new Date('2026-11-10T18:30:00.000Z'),
+      ),
+      service.prepareTechnician(
+        technicianId.toString(),
+        '2026-11-10',
+        new Date('2026-11-10T18:30:00.000Z'),
+      ),
     ]);
 
     expect(await settlementModel.countDocuments()).toBe(1);
@@ -162,11 +174,18 @@ describe('SettlementsService', () => {
       claimStatus: SettlementItemClaimStatus.FINALIZED,
     });
 
-    const prepared = (await service.prepareAll(undefined, '2026-11-10')).settlements[0];
+    const prepared = (await service.prepareAll(undefined, '2026-11-10'))
+      .settlements[0];
     const result = await service.getById(prepared!._id.toString());
-    expect(result.items.map((item) => String(item.earningId))).toEqual([String(older._id)]);
+    expect(result.items.map((item) => String(item.earningId))).toEqual([
+      String(older._id),
+    ]);
     expect(result.totalEarnings).toBe(100);
-    expect(result.items.some((item) => String(item.earningId) === String(future._id))).toBe(false);
+    expect(
+      result.items.some(
+        (item) => String(item.earningId) === String(future._id),
+      ),
+    ).toBe(false);
   });
 
   it('recovers stale claimed items after a partial preparation failure', async () => {
@@ -205,15 +224,21 @@ describe('SettlementsService', () => {
       new Date('2026-11-10T18:30:00.000Z'),
     );
 
-    expect(await settlementItemModel.countDocuments({
-      settlementId: settlement._id,
-      claimStatus: SettlementItemClaimStatus.FINALIZED,
-    })).toBe(1);
-    expect(await settlementItemModel.countDocuments({
-      settlementId: settlement._id,
-      claimStatus: SettlementItemClaimStatus.RELEASED,
-    })).toBe(0);
-    await expect(settlementModel.findById(settlement._id).lean()).resolves.toMatchObject({
+    expect(
+      await settlementItemModel.countDocuments({
+        settlementId: settlement._id,
+        claimStatus: SettlementItemClaimStatus.FINALIZED,
+      }),
+    ).toBe(1);
+    expect(
+      await settlementItemModel.countDocuments({
+        settlementId: settlement._id,
+        claimStatus: SettlementItemClaimStatus.RELEASED,
+      }),
+    ).toBe(0);
+    await expect(
+      settlementModel.findById(settlement._id).lean(),
+    ).resolves.toMatchObject({
       status: SettlementStatus.PREPARED,
       totalEarnings: 750,
     });
@@ -253,8 +278,12 @@ describe('SettlementsService', () => {
       new Date('2026-11-10T18:30:00.000Z'),
     );
 
-    expect(await settlementItemModel.countDocuments({ earningId: earning._id })).toBe(1);
-    await expect(settlementModel.findById(settlement._id).lean()).resolves.toMatchObject({
+    expect(
+      await settlementItemModel.countDocuments({ earningId: earning._id }),
+    ).toBe(1);
+    await expect(
+      settlementModel.findById(settlement._id).lean(),
+    ).resolves.toMatchObject({
       status: SettlementStatus.PREPARED,
       totalEarnings: 600,
     });
@@ -270,44 +299,79 @@ describe('SettlementsService', () => {
       paymentMethod: 'ONLINE',
       earnedAt: new Date('2026-11-10T10:00:00.000Z'),
     });
-    const prepared = (await service.prepareAll(undefined, '2026-11-10')).settlements[0];
+    const prepared = (await service.prepareAll(undefined, '2026-11-10'))
+      .settlements[0];
 
-    await expect(service.recordPayment(prepared!._id.toString(), {
-      paymentReference: 'UTR-1',
-      successful: true,
-    }, { userId: adminId })).rejects.toThrow();
+    await expect(
+      service.recordPayment(
+        prepared!._id.toString(),
+        {
+          paymentReference: 'UTR-1',
+          successful: true,
+        },
+        { userId: adminId },
+      ),
+    ).rejects.toThrow();
 
-    const approved = await service.approve(prepared!._id.toString(), { userId: adminId });
+    const approved = await service.approve(prepared!._id.toString(), {
+      userId: adminId,
+    });
     expect(approved.status).toBe(SettlementStatus.APPROVED);
-    await service.markPayable(prepared!._id.toString(), {}, { userId: adminId });
-    await expect(service.recordPayment(prepared!._id.toString(), {
-      successful: false,
-      failureReason: 'Bank transfer not found',
-    }, { userId: adminId })).resolves.toMatchObject({
+    await service.markPayable(
+      prepared!._id.toString(),
+      {},
+      { userId: adminId },
+    );
+    await expect(
+      service.recordPayment(
+        prepared!._id.toString(),
+        {
+          successful: false,
+          failureReason: 'Bank transfer not found',
+        },
+        { userId: adminId },
+      ),
+    ).resolves.toMatchObject({
       status: SettlementStatus.PAYABLE,
       paymentStatus: SettlementPaymentStatus.FAILED,
     });
 
-    const paid = await service.recordPayment(prepared!._id.toString(), {
-      paymentReference: 'UTR-1',
-      paymentMethod: 'BANK_TRANSFER',
-      successful: true,
-    }, { userId: adminId });
+    const paid = await service.recordPayment(
+      prepared!._id.toString(),
+      {
+        paymentReference: 'UTR-1',
+        paymentMethod: 'BANK_TRANSFER',
+        successful: true,
+      },
+      { userId: adminId },
+    );
     expect(paid.status).toBe(SettlementStatus.PAID);
     expect(paid.paymentStatus).toBe(SettlementPaymentStatus.SUCCESS);
 
-    const reconciled = await service.reconcile(prepared!._id.toString(), {
-      status: SettlementReconciliationStatus.MATCHED,
-      notes: 'Bank statement matched',
-    }, { userId: adminId });
-    expect(reconciled.reconciliationStatus).toBe(SettlementReconciliationStatus.MATCHED);
+    const reconciled = await service.reconcile(
+      prepared!._id.toString(),
+      {
+        status: SettlementReconciliationStatus.MATCHED,
+        notes: 'Bank statement matched',
+      },
+      { userId: adminId },
+    );
+    expect(reconciled.reconciliationStatus).toBe(
+      SettlementReconciliationStatus.MATCHED,
+    );
     expect(reconciled.status).toBe(SettlementStatus.RECONCILED);
     expect(reconciled.paymentReference).toBe('UTR-1');
-    await expect(service.recordPayment(prepared!._id.toString(), {
-      paymentReference: 'UTR-1',
-      paymentMethod: 'BANK_TRANSFER',
-      successful: true,
-    }, { userId: adminId })).resolves.toMatchObject({ status: SettlementStatus.RECONCILED });
+    await expect(
+      service.recordPayment(
+        prepared!._id.toString(),
+        {
+          paymentReference: 'UTR-1',
+          paymentMethod: 'BANK_TRANSFER',
+          successful: true,
+        },
+        { userId: adminId },
+      ),
+    ).resolves.toMatchObject({ status: SettlementStatus.RECONCILED });
   });
 
   it('applies an adjustment once when the same idempotency key is retried', async () => {
@@ -320,7 +384,8 @@ describe('SettlementsService', () => {
       paymentMethod: 'ONLINE',
       earnedAt: new Date('2026-11-10T10:00:00.000Z'),
     });
-    const prepared = (await service.prepareAll(undefined, '2026-11-10')).settlements[0];
+    const prepared = (await service.prepareAll(undefined, '2026-11-10'))
+      .settlements[0];
     await service.approve(prepared!._id.toString(), { userId: adminId });
     const adjustment = {
       idempotencyKey: '72dd0f52-98cb-4733-aa3e-5547ac4238fb',
@@ -328,15 +393,31 @@ describe('SettlementsService', () => {
       reason: 'Corrected overstatement',
     };
 
-    const first = await service.addAdjustment(prepared!._id.toString(), adjustment, { userId: adminId });
-    const retry = await service.addAdjustment(prepared!._id.toString(), adjustment, { userId: adminId });
+    const first = await service.addAdjustment(
+      prepared!._id.toString(),
+      adjustment,
+      { userId: adminId },
+    );
+    const retry = await service.addAdjustment(
+      prepared!._id.toString(),
+      adjustment,
+      { userId: adminId },
+    );
     expect(first.adjustments).toBe(-25);
     expect(retry.adjustments).toBe(-25);
     expect(retry.adjustmentEntries).toHaveLength(1);
-    await expect(service.addAdjustment(prepared!._id.toString(), {
-      ...adjustment,
-      amount: -30,
-    }, { userId: adminId })).rejects.toThrow('Adjustment idempotency key was already used for a different adjustment');
+    await expect(
+      service.addAdjustment(
+        prepared!._id.toString(),
+        {
+          ...adjustment,
+          amount: -30,
+        },
+        { userId: adminId },
+      ),
+    ).rejects.toThrow(
+      'Adjustment idempotency key was already used for a different adjustment',
+    );
   });
 
   it('keeps rejected and cancelled settlement earnings finalized', async () => {
@@ -359,26 +440,40 @@ describe('SettlementsService', () => {
         earnedAt: new Date('2026-11-10T10:00:00.000Z'),
       },
     ]);
-    const rejected = (await service.prepareAll(undefined, '2026-11-10')).settlements.find((row: any) => String(row?.technicianId) === String(rejectedTechnicianId));
-    await service.reject(rejected!._id.toString(), 'Incorrect amount', { userId: adminId });
+    const rejected = (
+      await service.prepareAll(undefined, '2026-11-10')
+    ).settlements.find(
+      (row: any) => String(row?.technicianId) === String(rejectedTechnicianId),
+    );
+    await service.reject(rejected!._id.toString(), 'Incorrect amount', {
+      userId: adminId,
+    });
     const cancelled = await service.prepareTechnician(
       cancelledTechnicianId.toString(),
       '2026-11-10',
       new Date('2026-11-10T18:30:00.000Z'),
     );
-    await service.cancel(cancelled!._id.toString(), 'Duplicate batch', { userId: adminId });
+    await service.cancel(cancelled!._id.toString(), 'Duplicate batch', {
+      userId: adminId,
+    });
 
-    expect(await settlementItemModel.countDocuments({
-      claimStatus: SettlementItemClaimStatus.FINALIZED,
-    })).toBe(2);
-    await expect(service.prepareTechnician(
-      rejectedTechnicianId.toString(),
-      '2026-11-10',
-      new Date('2026-11-10T18:30:00.000Z'),
-    )).resolves.toMatchObject({ status: SettlementStatus.REJECTED });
+    expect(
+      await settlementItemModel.countDocuments({
+        claimStatus: SettlementItemClaimStatus.FINALIZED,
+      }),
+    ).toBe(2);
+    await expect(
+      service.prepareTechnician(
+        rejectedTechnicianId.toString(),
+        '2026-11-10',
+        new Date('2026-11-10T18:30:00.000Z'),
+      ),
+    ).resolves.toMatchObject({ status: SettlementStatus.REJECTED });
   });
 
   it('restricts settlement operations to administrators', () => {
-    expect(Reflect.getMetadata(ROLES_KEY, SettlementsController)).toEqual(['ADMIN']);
+    expect(Reflect.getMetadata(ROLES_KEY, SettlementsController)).toEqual([
+      'ADMIN',
+    ]);
   });
 });

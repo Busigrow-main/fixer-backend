@@ -4,11 +4,21 @@ import { MongooseModule, getModelToken } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { JobCompletionService } from './job-completion.service';
 import { BookingsService } from '../../bookings/bookings.service';
-import { Booking, BookingSchema, BookingDocument } from '../../bookings/schemas/booking.schema';
+import {
+  Booking,
+  BookingSchema,
+  BookingDocument,
+} from '../../bookings/schemas/booking.schema';
 import { Service, ServiceSchema } from '../../services/schemas/service.schema';
 import { User, UserSchema } from '../../users/schemas/user.schema';
-import { Technician, TechnicianSchema } from '../../technicians/schemas/technician.schema';
-import { SparePartUsage, SparePartUsageSchema } from '../../visits/schemas/spare-part-usage.schema';
+import {
+  Technician,
+  TechnicianSchema,
+} from '../../technicians/schemas/technician.schema';
+import {
+  SparePartUsage,
+  SparePartUsageSchema,
+} from '../../visits/schemas/spare-part-usage.schema';
 import { EarningsService } from '../earnings/earnings.service';
 import { VisitsService } from '../../visits/visits.service';
 import { WarrantiesService } from '../../warranties/warranties.service';
@@ -53,7 +63,13 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
     findByBooking: jest.fn().mockResolvedValue([]),
     updateStatus: jest.fn(),
   };
-  const mockWarranties = { create: jest.fn().mockResolvedValue({}), findByBooking: jest.fn().mockResolvedValue([]), registerPartsForBooking: jest.fn(), listInstalledParts: jest.fn().mockResolvedValue([]), listOriginalPartsForClaim: jest.fn().mockResolvedValue([]) };
+  const mockWarranties = {
+    create: jest.fn().mockResolvedValue({}),
+    findByBooking: jest.fn().mockResolvedValue([]),
+    registerPartsForBooking: jest.fn(),
+    listInstalledParts: jest.fn().mockResolvedValue([]),
+    listOriginalPartsForClaim: jest.fn().mockResolvedValue([]),
+  };
   const mockDispatch = { broadcastJob: jest.fn() };
   const mockNotification = { notify: jest.fn() };
 
@@ -81,8 +97,17 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
         { provide: WarrantiesService, useValue: mockWarranties },
         { provide: JobDispatchService, useValue: mockDispatch },
         { provide: NotificationDispatchService, useValue: mockNotification },
-        { provide: CustomerAppliancesService, useValue: { syncFromBooking: jest.fn(), linkBookingByPhone: jest.fn() } },
-        { provide: ServiceablePincodesService, useValue: { isServiceable: jest.fn().mockResolvedValue(true) } },
+        {
+          provide: CustomerAppliancesService,
+          useValue: {
+            syncFromBooking: jest.fn(),
+            linkBookingByPhone: jest.fn(),
+          },
+        },
+        {
+          provide: ServiceablePincodesService,
+          useValue: { isServiceable: jest.fn().mockResolvedValue(true) },
+        },
       ],
     }).compile();
 
@@ -124,7 +149,14 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
       icon: 'i',
       image: 'i',
       description: 'd',
-      subCategories: [{ _id: new Types.ObjectId(), name: 'Sub', price: '₹500', priceNumeric: 50000 }],
+      subCategories: [
+        {
+          _id: new Types.ObjectId(),
+          name: 'Sub',
+          price: '₹500',
+          priceNumeric: 50000,
+        },
+      ],
     });
   });
 
@@ -168,10 +200,14 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
       status: 'IN_PROGRESS',
     });
 
-    const result = await completionService.submitCompletion(booking._id.toString(), techId, {
-      remarks: 'All good',
-      images: [],
-    });
+    const result = await completionService.submitCompletion(
+      booking._id.toString(),
+      techId,
+      {
+        remarks: 'All good',
+        images: [],
+      },
+    );
 
     // Invoice should be computed from catalog (₹500); service bills add 18% GST on top.
     expect(result.invoiceData.serviceTotal).toBe(500);
@@ -202,7 +238,13 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
         _id: new Types.ObjectId(),
         status: 'COMPLETED',
         partsUsed: [
-          { _id: new Types.ObjectId(), sourcedBy: 'INVENTORY', isThirdParty: false, cost: 1000, quantity: 1 },
+          {
+            _id: new Types.ObjectId(),
+            sourcedBy: 'INVENTORY',
+            isThirdParty: false,
+            cost: 1000,
+            quantity: 1,
+          },
           {
             _id: new Types.ObjectId(),
             sourcedBy: 'SELF',
@@ -217,7 +259,11 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
       },
     ]);
 
-    await completionService.recordPayment(booking._id.toString(), techId, 'CASH');
+    await completionService.recordPayment(
+      booking._id.toString(),
+      techId,
+      'CASH',
+    );
 
     const labourCall = mockEarnings.recordEarning.mock.calls.find(
       (c) => c[0].type === 'LABOUR',
@@ -226,7 +272,8 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
       (c) => c[0].type === 'PARTS' && c[0].description?.includes('commission'),
     );
     const selfPartsCall = mockEarnings.recordEarning.mock.calls.find(
-      (c) => c[0].type === 'PARTS' && c[0].description?.includes('Self-sourced'),
+      (c) =>
+        c[0].type === 'PARTS' && c[0].description?.includes('Self-sourced'),
     );
     const feeCall = mockEarnings.recordEarning.mock.calls.find(
       (c) => c[0].type === 'SELF_PART_FEE',
@@ -254,7 +301,11 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
       invoiceData: { serviceTotal: 500, partsTotal: 0, totalAmount: 500 },
     });
 
-    await completionService.recordPayment(booking._id.toString(), techId, 'UPI');
+    await completionService.recordPayment(
+      booking._id.toString(),
+      techId,
+      'UPI',
+    );
 
     expect(
       mockEarnings.recordEarning.mock.calls.filter((c) =>
@@ -276,7 +327,10 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
       otpRequired: true,
     });
 
-    const sent = await completionService.generateOtp(booking._id.toString(), techId);
+    const sent = await completionService.generateOtp(
+      booking._id.toString(),
+      techId,
+    );
     const stored = await bookingModel.findById(booking._id).lean().exec();
     expect(stored!.completionOtpHash).toBeTruthy();
     expect(stored!.completionOtpHash).not.toBe(sent.devOtp);
@@ -290,7 +344,9 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
     expect(verified.completionOtpVerified).toBe(true);
     expect(verified.status).toBe('IN_PROGRESS');
     expect(verified.fixxerCodeCiphertext).toBeUndefined();
-    const wrong = sent.devOtp!.replace(/.$/, (digit) => (digit === '0' ? '1' : '0'));
+    const wrong = sent.devOtp!.replace(/.$/, (digit) =>
+      digit === '0' ? '1' : '0',
+    );
     await expect(
       completionService.verifyOtp(booking._id.toString(), techId, wrong),
     ).rejects.toThrow('Invalid OTP');
@@ -315,11 +371,15 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
     await expect(
       completionService.closeJob(booking._id.toString(), techId),
     ).rejects.toThrow('does not match');
-    const wrong = issued.code.replace(/.$/, (digit) => (digit === '0' ? '1' : '0'));
+    const wrong = issued.code.replace(/.$/, (digit) =>
+      digit === '0' ? '1' : '0',
+    );
     await expect(
       completionService.closeJob(booking._id.toString(), techId, wrong),
     ).rejects.toThrow('does not match');
-    expect((await bookingModel.findById(booking._id).lean().exec())!.jobClosed).not.toBe(true);
+    expect(
+      (await bookingModel.findById(booking._id).lean().exec())!.jobClosed,
+    ).not.toBe(true);
 
     const closed = await completionService.closeJob(
       booking._id.toString(),

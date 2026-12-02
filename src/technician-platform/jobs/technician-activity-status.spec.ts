@@ -14,10 +14,12 @@ describe('Technician activity + job status flow', () => {
   const technicianId = new Types.ObjectId().toString();
   const jobId = new Types.ObjectId().toString();
 
-  function buildJobsService(overrides: {
-    booking?: Record<string, unknown>;
-    tech?: Record<string, unknown>;
-  } = {}) {
+  function buildJobsService(
+    overrides: {
+      booking?: Record<string, unknown>;
+      tech?: Record<string, unknown>;
+    } = {},
+  ) {
     const tech = {
       _id: technicianId,
       isActive: true,
@@ -82,7 +84,9 @@ describe('Technician activity + job status flow', () => {
 
     const bookingsService: any = {
       findOne: jest.fn(),
-      updateStatus: jest.fn().mockResolvedValue({ ...booking, status: 'IN_PROGRESS' }),
+      updateStatus: jest
+        .fn()
+        .mockResolvedValue({ ...booking, status: 'IN_PROGRESS' }),
       prepareAssignmentCode: jest.fn().mockReturnValue({
         code: '123456',
         fields: {
@@ -97,9 +101,11 @@ describe('Technician activity + job status flow', () => {
 
     const techniciansService: any = {
       findOne: jest.fn().mockResolvedValue(tech),
-      update: jest.fn().mockImplementation((_id: string, patch: any) =>
-        Promise.resolve({ ...tech, ...patch }),
-      ),
+      update: jest
+        .fn()
+        .mockImplementation((_id: string, patch: any) =>
+          Promise.resolve({ ...tech, ...patch }),
+        ),
       releaseFromJob: jest.fn().mockResolvedValue(true),
       syncStaffAvailability: jest.fn().mockResolvedValue(null), // partner technician: not staff
       hasActiveJob: jest.fn().mockResolvedValue(false),
@@ -173,9 +179,9 @@ describe('Technician activity + job status flow', () => {
       const { service } = buildJobsService({
         booking: { assignmentStatus: 'ACCEPTED' },
       });
-      await expect(service.acceptJob(technicianId, jobId)).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
+      await expect(
+        service.acceptJob(technicianId, jobId),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
 
     it('rejectJob clears technician, restores AVAILABLE, and rebroadcasts', async () => {
@@ -198,7 +204,9 @@ describe('Technician activity + job status flow', () => {
         }),
         expect.any(Object),
       );
-      expect(techniciansService.releaseFromJob).toHaveBeenCalledWith(technicianId);
+      expect(techniciansService.releaseFromJob).toHaveBeenCalledWith(
+        technicianId,
+      );
       expect(jobDispatch.broadcastJob).toHaveBeenCalledWith(jobId);
     });
   });
@@ -223,9 +231,11 @@ describe('Technician activity + job status flow', () => {
     });
 
     it('sets availabilityStatus ON_JOB when moving to IN_PROGRESS', async () => {
-      const { service, techniciansService, bookingsService } = buildJobsService({
-        booking: { assignmentStatus: 'ACCEPTED', status: 'EN_ROUTE' },
-      });
+      const { service, techniciansService, bookingsService } = buildJobsService(
+        {
+          booking: { assignmentStatus: 'ACCEPTED', status: 'EN_ROUTE' },
+        },
+      );
 
       await service.updateStatus(technicianId, jobId, 'IN_PROGRESS');
 
@@ -249,8 +259,12 @@ describe('Technician activity + job status flow', () => {
 
       await service.updateStatus(technicianId, jobId, 'PAYMENT_COLLECTED');
 
-      expect(techniciansService.recountCompletedJobs).toHaveBeenCalledWith(technicianId);
-      expect(techniciansService.releaseFromJob).toHaveBeenCalledWith(technicianId);
+      expect(techniciansService.recountCompletedJobs).toHaveBeenCalledWith(
+        technicianId,
+      );
+      expect(techniciansService.releaseFromJob).toHaveBeenCalledWith(
+        technicianId,
+      );
     });
   });
 
@@ -296,7 +310,9 @@ describe('Technician activity + job status flow', () => {
           return this;
         },
       };
-      const { service, techniciansService, bookingModel } = buildJobsService({});
+      const { service, techniciansService, bookingModel } = buildJobsService(
+        {},
+      );
       bookingModel.findOneAndUpdate = jest.fn().mockReturnValue({
         populate: jest.fn().mockReturnValue({
           populate: jest.fn().mockReturnValue({
@@ -328,9 +344,11 @@ describe('Technician activity + job status flow', () => {
   describe('technician availability switch', () => {
     function buildProfile(hasActiveJob: boolean) {
       const techniciansService: any = {
-        update: jest.fn().mockImplementation((_id: string, patch: any) =>
-          Promise.resolve(patch),
-        ),
+        update: jest
+          .fn()
+          .mockImplementation((_id: string, patch: any) =>
+            Promise.resolve(patch),
+          ),
         hasActiveJob: jest.fn().mockResolvedValue(hasActiveJob),
       };
       const engine = new TechnicianEngineService(techniciansService);
@@ -343,7 +361,9 @@ describe('Technician activity + job status flow', () => {
 
       await profile.updateAvailability(technicianId, 'AVAILABLE');
 
-      expect(techniciansService.hasActiveJob).toHaveBeenCalledWith(technicianId);
+      expect(techniciansService.hasActiveJob).toHaveBeenCalledWith(
+        technicianId,
+      );
       expect(techniciansService.update).toHaveBeenCalledWith(technicianId, {
         availabilityStatus: 'AVAILABLE',
       });
@@ -352,9 +372,9 @@ describe('Technician activity + job status flow', () => {
     it('blocks going AVAILABLE while on an open job (prevents double booking)', async () => {
       const { profile, techniciansService } = buildProfile(true);
 
-      await expect(profile.updateAvailability(technicianId, 'AVAILABLE')).rejects.toThrow(
-        /Finish your current job/,
-      );
+      await expect(
+        profile.updateAvailability(technicianId, 'AVAILABLE'),
+      ).rejects.toThrow(/Finish your current job/);
       expect(techniciansService.update).not.toHaveBeenCalled();
     });
 
@@ -372,17 +392,17 @@ describe('Technician activity + job status flow', () => {
     it('does not let a technician set ON_JOB by hand', async () => {
       const { profile, techniciansService } = buildProfile(false);
 
-      await expect(profile.updateAvailability(technicianId, 'ON_JOB')).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
+      await expect(
+        profile.updateAvailability(technicianId, 'ON_JOB'),
+      ).rejects.toBeInstanceOf(BadRequestException);
       expect(techniciansService.update).not.toHaveBeenCalled();
     });
 
     it('rejects unknown availability values', async () => {
       const { profile } = buildProfile(false);
-      await expect(profile.updateAvailability(technicianId, 'ONLINE')).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
+      await expect(
+        profile.updateAvailability(technicianId, 'ONLINE'),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
   });
 
@@ -395,7 +415,9 @@ describe('Technician activity + job status flow', () => {
 
       await service.rejectJob(technicianId, jobId, 'Off duty');
 
-      expect(techniciansService.releaseFromJob).toHaveBeenCalledWith(technicianId);
+      expect(techniciansService.releaseFromJob).toHaveBeenCalledWith(
+        technicianId,
+      );
       expect(techniciansService.update).not.toHaveBeenCalledWith(
         technicianId,
         expect.objectContaining({ availabilityStatus: 'AVAILABLE' }),

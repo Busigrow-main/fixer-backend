@@ -43,7 +43,9 @@ describe('TechnicianJobsService claim + available (mocked)', () => {
       findOneAndUpdate: jest.fn().mockReturnValue({
         populate: jest.fn().mockReturnValue({
           populate: jest.fn().mockReturnValue({
-            exec: jest.fn().mockResolvedValue(overrides.findOneAndUpdateResult ?? null),
+            exec: jest
+              .fn()
+              .mockResolvedValue(overrides.findOneAndUpdateResult ?? null),
           }),
         }),
       }),
@@ -96,7 +98,14 @@ describe('TechnicianJobsService claim + available (mocked)', () => {
       bookingModel,
     );
 
-    return { service, bookingModel, jobDispatch, techniciansService, tech, booking };
+    return {
+      service,
+      bookingModel,
+      jobDispatch,
+      techniciansService,
+      tech,
+      booking,
+    };
   }
 
   it('listAvailableJobs returns open jobs matching pincode + category', async () => {
@@ -121,9 +130,10 @@ describe('TechnicianJobsService claim + available (mocked)', () => {
         return this;
       },
     };
-    const { service, bookingModel, jobDispatch, techniciansService } = buildService({
-      findOneAndUpdateResult: claimed,
-    });
+    const { service, bookingModel, jobDispatch, techniciansService } =
+      buildService({
+        findOneAndUpdateResult: claimed,
+      });
 
     const result = await service.claimJob(technicianId, bookingId);
     expect(result.status).toBe('ASSIGNED');
@@ -144,9 +154,9 @@ describe('TechnicianJobsService claim + available (mocked)', () => {
 
   it('claimJob throws ConflictException when another tech already claimed', async () => {
     const { service } = buildService({ findOneAndUpdateResult: null });
-    await expect(service.claimJob(technicianId, bookingId)).rejects.toBeInstanceOf(
-      ConflictException,
-    );
+    await expect(
+      service.claimJob(technicianId, bookingId),
+    ).rejects.toBeInstanceOf(ConflictException);
   });
 
   it('rejectJob rebroadcasts the job and restores AVAILABLE', async () => {
@@ -155,9 +165,10 @@ describe('TechnicianJobsService claim + available (mocked)', () => {
       technicianId: technicianId,
       assignmentStatus: 'PENDING_ACCEPTANCE',
     };
-    const { service, jobDispatch, bookingModel, techniciansService } = buildService({
-      booking,
-    });
+    const { service, jobDispatch, bookingModel, techniciansService } =
+      buildService({
+        booking,
+      });
     bookingModel.findById = jest.fn().mockReturnValue({
       exec: jest.fn().mockResolvedValue(booking),
     });
@@ -173,6 +184,8 @@ describe('TechnicianJobsService claim + available (mocked)', () => {
     expect(update.$unset.fixxerCodeAuthTag).toBe(1);
     expect(update.$unset.fixxerCodeVerifiedAt).toBe(1);
     expect(update.$set.technicianId).toBeNull();
-    expect(techniciansService.releaseFromJob).toHaveBeenCalledWith(technicianId);
+    expect(techniciansService.releaseFromJob).toHaveBeenCalledWith(
+      technicianId,
+    );
   });
 });

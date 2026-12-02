@@ -3,7 +3,11 @@ import { getModelToken, MongooseModule } from '@nestjs/mongoose';
 import { Test, TestingModule } from '@nestjs/testing';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { Model, Schema, Types } from 'mongoose';
-import { Booking, BookingDocument, BookingSchema } from './schemas/booking.schema';
+import {
+  Booking,
+  BookingDocument,
+  BookingSchema,
+} from './schemas/booking.schema';
 import { BookingsService } from './bookings.service';
 
 describe('BookingsService quality review', () => {
@@ -153,7 +157,9 @@ describe('BookingsService quality review', () => {
       'AWAITING_REVIEW',
     );
     expect(beforeApproval.total).toBe(1);
-    expect(String((beforeApproval.data[0] as { _id?: unknown })._id)).toBe(bookingId);
+    expect(String((beforeApproval.data[0] as { _id?: unknown })._id)).toBe(
+      bookingId,
+    );
 
     await service.submitQualityReview(
       bookingId,
@@ -177,7 +183,11 @@ describe('BookingsService quality review', () => {
 
   it('requires remarks for needs-follow-up', async () => {
     await expect(
-      service.submitQualityReview(bookingId, String(reviewerId), 'NEEDS_FOLLOW_UP'),
+      service.submitQualityReview(
+        bookingId,
+        String(reviewerId),
+        'NEEDS_FOLLOW_UP',
+      ),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 });
