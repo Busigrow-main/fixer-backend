@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Put, Param } from '@nestjs/common';
+import { Controller, Get, Post, Body, Put, Param, Req } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { VisitsService } from './visits.service';
 import { AuthGuard } from '@nestjs/passport';
@@ -30,7 +30,10 @@ export class VisitsController {
   }
 
   @Post(':id/parts')
-  addSparePart(@Param('id') id: string, @Body() partData: any) {
-    return this.visitsService.addSparePartToVisit(id, partData);
+  addSparePart(@Param('id') id: string, @Body() partData: any, @Req() req: any) {
+    return this.visitsService.addSparePartToVisit(id, partData, {
+      actorRole: 'ADMIN',
+      actorId: req.user?.userId || req.user?.sub,
+    });
   }
 }

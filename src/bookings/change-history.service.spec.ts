@@ -93,6 +93,48 @@ describe('BookingsService change history', () => {
     expect(history.data[0].reason).toBe('Correction');
   });
 
+  it('writes one technicianId and one status event per assign', async () => {
+    const techId = String(new Types.ObjectId());
+    const svc = service as any;
+    // Partner path; stub everything that isn't history.
+    svc.technicianModel = { findById: () => ({ exec: async () => ({ _id: techId, isActive: true, employmentType: 'PARTNER' }) }) };
+    svc.assertTechnicianFreeFor = async () => undefined;
+    svc.prepareAssignmentCode = () => null;
+    svc.notificationDispatch = { notify: async () => undefined };
+    svc.technicianEngine = undefined;
+
+    await service.assignTechnician(bookingId, techId, {
+      actorRole: 'ADMIN',
+      actorId: String(new Types.ObjectId()),
+    });
+
+    const history = await service.getChangeHistory(bookingId);
+    const fields = history.data.map((e: any) => e.field).sort();
+    expect(fields).toEqual(['status', 'technicianId']);
+  });
+
+  it('logs additionalCharges only when the charge list changes', async () => {
+    (service as any).generateInvoiceData = async () => null;
+    const admin = { actorRole: 'ADMIN' as const, actorId: String(new Types.ObjectId()) };
+
+    await service.updateInvoiceManual(bookingId, { additionalCharges: [] }, admin);
+    expect((await service.getChangeHistory(bookingId)).total).toBe(0);
+
+    await service.updateInvoiceManual(
+      bookingId,
+      { additionalCharges: [{ label: 'Gas refill', amount: 150 }] },
+      admin,
+    );
+    await service.updateInvoiceManual(
+      bookingId,
+      { additionalCharges: [{ label: 'Gas refill', amount: 150 }] },
+      admin,
+    );
+    const history = await service.getChangeHistory(bookingId);
+    expect(history.total).toBe(1);
+    expect(history.data[0].field).toBe('invoice.additionalCharges');
+  });
+
   it('records service property changes with previous and next values', async () => {
     await service.updateServiceProperties(
       bookingId,
