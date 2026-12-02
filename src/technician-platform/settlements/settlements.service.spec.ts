@@ -51,6 +51,8 @@ describe('SettlementsService', () => {
     earningModel = moduleRef.get(getModelToken(Earning.name));
     settlementModel = moduleRef.get(getModelToken(Settlement.name));
     settlementItemModel = moduleRef.get(getModelToken(SettlementItem.name));
+    // Concurrency tests rely on the unique indexes; wait for them to exist.
+    await Promise.all([settlementModel.init(), settlementItemModel.init()]);
   });
 
   afterEach(async () => {
