@@ -206,6 +206,28 @@ describe('BookingsService – Pricing', () => {
     ).rejects.toThrow(/subCategoryId/);
   });
 
+  it('should persist the customer booking details submitted after login', async () => {
+    const booking = await service.create(
+      {
+        serviceId: testService._id.toString(),
+        subCategoryId: testService.subCategories[0]._id.toString(),
+        contactPhone: '9999999999',
+        productDetails: { brand: 'LG' },
+        addressData: { zip: '110001', text: '12 MG Road' },
+        description: 'Not cooling',
+        preferredVisitDate: '2099-12-31',
+        preferredVisitSlot: 'MORNING',
+      },
+      new Types.ObjectId().toString(),
+    );
+
+    expect(booking.productDetails.brand).toBe('LG');
+    expect(booking.addressData.text).toBe('12 MG Road');
+    expect(booking.description).toBe('Not cooling');
+    expect(booking.preferredVisitDate).toBe('2099-12-31');
+    expect(booking.preferredVisitSlot).toBe('MORNING');
+  });
+
   it('should set serviceTotal=0 for WARRANTY_CHECK bookings', async () => {
     const subCat = testService.subCategories[0];
     const booking = await bookingModel.create({
@@ -300,6 +322,66 @@ describe('BookingsService – Pricing', () => {
     expect(list[0].upcomingVisit).toBeTruthy();
   });
 
+  it('should expose an admin-updated customer total without exposing admin-only fields', async () => {
+    const techModel = module.get(getModelToken(Technician.name)) as Model<any>;
+    const userId = new Types.ObjectId();
+    const tech = await techModel.create({
+      name: 'Customer Technician',
+      phone: '9000033333',
+      skills: ['ac'],
+    });
+    await bookingModel.create({
+      userId,
+      serviceId: testService._id,
+      subCategoryId: testService.subCategories[0]._id,
+      technicianId: tech._id,
+      contactPhone: '9999999999',
+      addressData: { zip: '110001', text: 'Customer address' },
+      status: 'ASSIGNED',
+      estimatedAmount: 499,
+      adminNotes: ['Internal admin note'],
+      reviewRemarks: 'Internal quality review',
+      reviewHistory: [{
+        status: 'APPROVED',
+        by: new Types.ObjectId(),
+        at: new Date(),
+      }],
+      changeHistory: [{
+        at: new Date(),
+        actorRole: 'ADMIN',
+        field: 'invoice.serviceTotal',
+        previous: 499,
+        next: 700,
+        reason: 'Internal adjustment reason',
+      }],
+      invoiceData: {
+        serviceTotal: 700,
+        manualOverride: true,
+        technicianNet: 300,
+        fixxerNet: 400,
+      },
+    });
+
+    mockVisits.findByBooking.mockResolvedValueOnce([]);
+
+    const [row] = await service.findAllByUser(userId.toString());
+
+    expect(row.technician.name).toBe('Customer Technician');
+    expect(row.pricing).toMatchObject({
+      displayLabel: 'Current total',
+      estimatedAmount: 499,
+      serviceTotal: 700,
+      totalAmount: 826,
+    });
+    expect(row.adminNotes).toBeUndefined();
+    expect(row.reviewRemarks).toBeUndefined();
+    expect(row.reviewHistory).toBeUndefined();
+    expect(row.changeHistory).toBeUndefined();
+    expect(row.invoiceData.manualOverride).toBeUndefined();
+    expect(row.invoiceData.technicianNet).toBeUndefined();
+    expect(row.invoiceData.fixxerNet).toBeUndefined();
+  });
+
   it('findAllByUser: pending booking without technician uses preferred schedule', async () => {
     const userId = new Types.ObjectId();
     const subCat = testService.subCategories[0];
@@ -350,7 +432,7 @@ describe('BookingsService – Pricing', () => {
       estimatedAmount: 499,
     });
 
-    mockVisits.findByBooking.mockResolvedValueOnce([
+    mockVisits.findByBooking.mockResolvedValue([
       {
         partsUsed: [
           { isThirdParty: true, partName: 'Capacitor', cost: 200, quantity: 1 },
@@ -363,7 +445,9 @@ describe('BookingsService – Pricing', () => {
     expect(row.pricing).toMatchObject({
       displayLabel: 'Current total',
       hasExtras: true,
-      totalAmount: 749,
+      serviceTotal: 1199,
+      partsTotal: 200,
+      totalAmount: 1709.82,
       estimatedAmount: 499,
     });
   });

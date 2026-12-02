@@ -31,6 +31,7 @@ describe('VisitsService inventory quantity', () => {
     resolveInventoryWarrantyMonths: jest.fn().mockReturnValue(0),
     assertSerialAvailable: jest.fn(async (s: string) => s.trim().toUpperCase()),
     applyReplacementCoverage: jest.fn(),
+    registerPartsForBooking: jest.fn().mockResolvedValue([]),
   };
 
   beforeAll(async () => {
@@ -76,6 +77,7 @@ describe('VisitsService inventory quantity', () => {
     await bookingModel.deleteMany({});
     await transactionModel.deleteMany({});
     warranties.resolveInventoryWarrantyMonths.mockReturnValue(0);
+    warranties.registerPartsForBooking.mockClear();
   });
 
   async function seedPart(stock = 60) {
@@ -627,6 +629,40 @@ describe('VisitsService inventory quantity', () => {
     await service.updateStatus(String(visit._id), { status: 'COMPLETED' });
     const still = await sparePartModel.findById(spare._id).lean();
     expect(still!.stock).toBe(59);
+  });
+
+  it('registers part warranties when parts are added to an already completed booking', async () => {
+    const booking = await bookingModel.create({
+      userId: new Types.ObjectId(),
+      serviceId: new Types.ObjectId(),
+      subCategoryId: new Types.ObjectId(),
+      technicianId: new Types.ObjectId(),
+      contactPhone: '9999999999',
+      addressData: { zip: '110001', text: 'Completed booking' },
+      status: 'COMPLETED',
+      jobClosed: true,
+    });
+    const visit = await visitModel.create({
+      bookingId: booking._id,
+      technicianId: booking.technicianId,
+      visitOrder: 1,
+      status: 'COMPLETED',
+      jobDescription: 'Completed visit',
+    });
+    const spare = await seedPart();
+
+    await service.addSparePartToVisit(String(visit._id), {
+      isThirdParty: false,
+      sparePartId: String(spare._id),
+      quantity: 1,
+      serialNumber: 'LATE-ADDED-UNIT',
+      warrantyMonths: 6,
+      installedAt: new Date(),
+    });
+
+    expect(warranties.registerPartsForBooking).toHaveBeenCalledWith(
+      String(booking._id),
+    );
   });
 
   it('defaults a missing quantity to 1', async () => {
