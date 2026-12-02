@@ -402,15 +402,15 @@
     "semantic_hash": "e21aa7c0f79e077712adedb07eb822c2"
   },
   "src/bookings/bookings.pricing.spec.ts": {
-    "mtime": 1794034588.7392612,
-    "seen": 1795686214.6208608,
-    "ast_hash": "86783f086e3f912d78427dc522423116",
-    "semantic_hash": "86783f086e3f912d78427dc522423116"
+    "mtime": 1796208434.5632844,
+    "seen": 1796208441.025384,
+    "ast_hash": "5b410180c544313cc7a79b3a36bf2058",
+    "semantic_hash": ""
   },
   "src/bookings/bookings.service.ts": {
-    "mtime": 1796206876.1503515,
-    "seen": 1796206884.471241,
-    "ast_hash": "f6a9df893585b9bdeea30082bfc95d81",
+    "mtime": 1796208434.5637174,
+    "seen": 1796208441.025385,
+    "ast_hash": "0d46e0acab6fb56a7f27026c095512b0",
     "semantic_hash": ""
   },
   "src/bookings/bookings.state-machine.spec.ts": {
@@ -426,22 +426,22 @@
     "semantic_hash": ""
   },
   "src/bookings/customer-booking.helpers.spec.ts": {
-    "mtime": 1793694257.1546326,
-    "seen": 1795686214.620933,
-    "ast_hash": "28be30e2fdc5407b80b1f886b0b758a2",
-    "semantic_hash": "28be30e2fdc5407b80b1f886b0b758a2"
+    "mtime": 1796208434.564186,
+    "seen": 1796208441.025388,
+    "ast_hash": "680aa3fb5eef8a12db60cffd7e01e669",
+    "semantic_hash": ""
   },
   "src/bookings/customer-booking.helpers.ts": {
-    "mtime": 1793694209.396776,
-    "seen": 1795686214.6209521,
-    "ast_hash": "79bf3a2a1206cdd80026e33f1ff68f30",
-    "semantic_hash": "79bf3a2a1206cdd80026e33f1ff68f30"
+    "mtime": 1796208434.564531,
+    "seen": 1796208441.025388,
+    "ast_hash": "e842cc1d6e229804c7e67c4bfcc1da7d",
+    "semantic_hash": ""
   },
   "src/bookings/dtos/create-booking.dto.ts": {
-    "mtime": 1795415436.9509087,
-    "seen": 1795686214.62097,
-    "ast_hash": "edb94d8b21deb15ed41cc56d9d673638",
-    "semantic_hash": "edb94d8b21deb15ed41cc56d9d673638"
+    "mtime": 1796208434.5648384,
+    "seen": 1796208441.025389,
+    "ast_hash": "741e0a704280258fadb0ac3e4b533d8f",
+    "semantic_hash": ""
   },
   "src/bookings/email-preview.controller.ts": {
     "mtime": 1792844664.507039,
@@ -480,10 +480,10 @@
     "semantic_hash": "89456b30e22c731507710a91b1361beb"
   },
   "src/bookings/quality-review.spec.ts": {
-    "mtime": 1794298273.5604582,
-    "seen": 1795686214.621105,
-    "ast_hash": "41cc74f4ab3d723bc9628d5df8ea988a",
-    "semantic_hash": "41cc74f4ab3d723bc9628d5df8ea988a"
+    "mtime": 1796208434.5652032,
+    "seen": 1796208441.025394,
+    "ast_hash": "2bba93c263944013e75b0caeb641c7a1",
+    "semantic_hash": ""
   },
   "src/bookings/schemas/booking.schema.ts": {
     "mtime": 1795687251.9779592,
@@ -1930,15 +1930,15 @@
     "semantic_hash": ""
   },
   "src/visits/visits.service.spec.ts": {
-    "mtime": 1795687368.855936,
-    "seen": 1795687505.299062,
-    "ast_hash": "ecd74ea7f787b38f0b9e7e4b478f3e9c",
+    "mtime": 1796208434.565813,
+    "seen": 1796208441.025571,
+    "ast_hash": "66201b349bf2f4b81176bcc42c1e296e",
     "semantic_hash": ""
   },
   "src/visits/visits.service.ts": {
-    "mtime": 1795687406.4093628,
-    "seen": 1795687505.299062,
-    "ast_hash": "875b319c0d8d66b95c4734adc14ffbb0",
+    "mtime": 1796208434.5664487,
+    "seen": 1796208441.025572,
+    "ast_hash": "1a8cbbb96728eb9b28e02726ad8b61b6",
     "semantic_hash": ""
   },
   "src/warranties/schemas/warranty.schema.ts": {
@@ -1954,16 +1954,16 @@
     "semantic_hash": "4d940e636c21fc657047c637623c8ce4"
   },
   "src/warranties/warranties.service.spec.ts": {
-    "mtime": 1795081273.8237324,
-    "seen": 1795686214.625846,
-    "ast_hash": "150be8cdb6b792b3484a027426eb8c4c",
-    "semantic_hash": "150be8cdb6b792b3484a027426eb8c4c"
+    "mtime": 1796208434.567024,
+    "seen": 1796208441.025574,
+    "ast_hash": "93a57ed3e938abc036794a9718f9dfa5",
+    "semantic_hash": ""
   },
   "src/warranties/warranties.service.ts": {
-    "mtime": 1795081273.823857,
-    "seen": 1795686214.625864,
-    "ast_hash": "b17dcbe006623ac8b29f82946c3b2d6f",
-    "semantic_hash": "b17dcbe006623ac8b29f82946c3b2d6f"
+    "mtime": 1796208434.5673687,
+    "seen": 1796208441.025575,
+    "ast_hash": "4b7cde95f8c4a0cd8b580377baccac3f",
+    "semantic_hash": ""
   },
   "test/app.e2e-spec.ts": {
     "mtime": 1792848579.1960516,
