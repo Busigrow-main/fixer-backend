@@ -408,8 +408,8 @@
     "semantic_hash": "86783f086e3f912d78427dc522423116"
   },
   "src/bookings/bookings.service.ts": {
-    "mtime": 1796206215.8987024,
-    "seen": 1796206313.861326,
+    "mtime": 1796206395.522382,
+    "seen": 1796206690.286606,
     "ast_hash": "99b3949c8cd1826ec1169108cc28bd6a",
     "semantic_hash": ""
   },
@@ -420,10 +420,10 @@
     "semantic_hash": ""
   },
   "src/bookings/change-history.service.spec.ts": {
-    "mtime": 1794329468.6442158,
-    "seen": 1795686214.620915,
-    "ast_hash": "18c8d9561421ff53bfd94a969a4cbb7e",
-    "semantic_hash": "18c8d9561421ff53bfd94a969a4cbb7e"
+    "mtime": 1796206387.1936517,
+    "seen": 1796206690.286607,
+    "ast_hash": "78c6f4a44779c74dded44b308f07606f",
+    "semantic_hash": ""
   },
   "src/bookings/customer-booking.helpers.spec.ts": {
     "mtime": 1793694257.1546326,
@@ -2144,6 +2144,12 @@
     "mtime": 1795940553.600719,
     "seen": 1795940558.348206,
     "ast_hash": "7a0ebed137a8b2989c04660c191a1759",
+    "semantic_hash": ""
+  },
+  "src/visits/visits.controller.spec.ts": {
+    "mtime": 1796206402.478171,
+    "seen": 1796206690.28679,
+    "ast_hash": "40e805ce93abf67a628b22e3a96b36fe",
     "semantic_hash": ""
   },
   "package-lock.json": {
