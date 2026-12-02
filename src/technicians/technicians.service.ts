@@ -3,7 +3,12 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { EMPLOYMENT_TYPES, Technician, TechnicianDocument } from './schemas/technician.schema';
 import { Booking, BookingDocument } from '../bookings/schemas/booking.schema';
-import { activeJobQuery } from '../technician-engine/technician-engine';
+import {
+  activeJobQuery,
+  liveJobQuery,
+  LIVE_JOB_STATUSES,
+} from '../technician-engine/technician-engine';
+import type { AvailabilityStatus } from '../technician-engine/technician-engine.types';
 import {
   VerificationDocument,
   VerificationDocumentDocument,
@@ -24,7 +29,30 @@ export class TechniciansService {
   }
 
   async findAll(): Promise<Technician[]> {
-    return this.technicianModel.find().exec();
+    const technicians = await this.technicianModel.find().exec();
+    const staff = technicians.filter(
+      (technician) => technician.employmentType === 'FIXXER_STAFF',
+    );
+    if (!staff.length) return technicians;
+
+    const liveTechnicianIds = await this.bookingModel
+      .distinct('technicianId', {
+        ...liveJobQuery(),
+        technicianId: { $in: staff.map((technician) => technician._id) },
+      })
+      .exec();
+    const liveTechnicianIdSet = new Set(liveTechnicianIds.map(String));
+
+    for (const technician of staff) {
+      if (technician.availabilityStatus !== 'UNAVAILABLE') {
+        const hasLiveJob = liveTechnicianIdSet.has(
+          String(technician._id),
+        );
+        technician.availabilityStatus = hasLiveJob ? 'ON_JOB' : 'AVAILABLE';
+      }
+    }
+
+    return technicians;
   }
 
   /**
@@ -75,6 +103,19 @@ export class TechniciansService {
       .sort({ createdAt: -1 })
       .exec();
 
+    if (
+      technician.employmentType === 'FIXXER_STAFF' &&
+      technician.availabilityStatus !== 'UNAVAILABLE'
+    ) {
+      const hasLiveJob = jobs.some(
+        (job) =>
+          (LIVE_JOB_STATUSES as readonly string[]).includes(
+            String(job.status || '').toUpperCase(),
+          ) && String(job.assignmentStatus || '').toUpperCase() !== 'DECLINED',
+      );
+      technician.availabilityStatus = hasLiveJob ? 'ON_JOB' : 'AVAILABLE';
+    }
+
     return {
       technician,
       jobs,
@@ -115,6 +156,33 @@ export class TechniciansService {
       filter._id = { $ne: new Types.ObjectId(excludeBookingId) };
     }
     return !!(await this.bookingModel.exists(filter).exec());
+  }
+
+  async syncStaffAvailability(
+    technicianId: string,
+  ): Promise<AvailabilityStatus | null> {
+    const technician = await this.findOne(technicianId);
+    if (technician.employmentType !== 'FIXXER_STAFF') return null;
+    if (technician.availabilityStatus === 'UNAVAILABLE') return 'UNAVAILABLE';
+
+    const hasLiveJob = !!(await this.bookingModel
+      .exists({
+        ...liveJobQuery(),
+        technicianId: new Types.ObjectId(technicianId),
+      })
+      .exec());
+    const nextStatus: AvailabilityStatus = hasLiveJob ? 'ON_JOB' : 'AVAILABLE';
+
+    if (technician.availabilityStatus !== nextStatus) {
+      await this.technicianModel
+        .updateOne(
+          { _id: technicianId },
+          { $set: { availabilityStatus: nextStatus } },
+        )
+        .exec();
+    }
+
+    return nextStatus;
   }
 
   /**

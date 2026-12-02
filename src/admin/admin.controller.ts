@@ -322,6 +322,16 @@ export class AdminController {
     @Body() body: AssignTechnicianDto,
     @Req() req: any,
   ) {
+    // A Fixxer staff slot needs both start and end. Reject partial slot input early
+    // with a clear message instead of letting requireStaffSlot throw on undefined fields.
+    const hasStart = !!body.scheduledStart;
+    const hasEnd = !!body.scheduledEnd;
+    if (hasStart !== hasEnd) {
+      throw new BadRequestException(
+        'Provide both slot start (scheduledStart) and slot end (scheduledEnd) to schedule a Fixxer technician',
+      );
+    }
+
     return this.bookingsService.assignTechnician(
       id,
       body.technicianId,

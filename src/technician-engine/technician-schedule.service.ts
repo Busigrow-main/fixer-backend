@@ -13,7 +13,7 @@ import {
   SlotWindow,
   freeSlots,
   isWithinWorkingHours,
-  nextFreeStart,
+  nextAvailableHourlySlot,
   planOverrunShift,
   serviceDayKey,
   slotConflicts,
@@ -158,13 +158,14 @@ export class TechnicianScheduleService {
     const technicianUnavailable = tech?.availabilityStatus === 'UNAVAILABLE';
     const outsideWorkingHours = !isWithinWorkingHours(window);
     const clash = conflicts.length > 0 || technicianUnavailable;
+    const nextAvailable = conflicts.length && !technicianUnavailable
+      ? nextAvailableHourlySlot(window, jobs, excludeBookingId)
+      : null;
     return {
       conflicts,
       technicianUnavailable,
       outsideWorkingHours,
-      nextFreeStart: clash && !technicianUnavailable
-        ? nextFreeStart(window, jobs, excludeBookingId)
-        : null,
+      nextFreeStart: nextAvailable?.window.start ?? null,
       freeTechnicians: clash
         ? await this.freeStaffFor(window, technicianId, excludeBookingId, eligibility)
         : [],
