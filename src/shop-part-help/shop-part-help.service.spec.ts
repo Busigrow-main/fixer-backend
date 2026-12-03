@@ -106,6 +106,14 @@ describe('ShopPartHelpService', () => {
       suggestedSparePartId: String(part._id), quotedPrice: 250, isAvailable: true,
       adminResponse: 'Part identified and available',
     });
+    const quotedRequests = await service.findAllForUser(String(userId));
+    expect(quotedRequests[0]).toMatchObject({
+      status: 'QUOTED',
+      quotedPrice: 250,
+      isAvailable: true,
+      adminResponse: 'Part identified and available',
+      suggestedSparePartId: { name: part.name, sku: part.sku },
+    });
 
     const [created, simultaneous] = await Promise.all([
       service.accept(String(request._id), String(userId)),

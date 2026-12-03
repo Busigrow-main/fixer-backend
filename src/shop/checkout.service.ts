@@ -13,6 +13,39 @@ import {
   paiseToRupees,
 } from './shop-pricing';
 
+function allocateDiscount(discount: number, amounts: number[]) {
+  const amountsInCents = amounts.map((amount) =>
+    Math.max(0, Math.round((Number(amount) || 0) * 100)),
+  );
+  const totalInCents = amountsInCents.reduce((sum, amount) => sum + amount, 0);
+  const discountInCents = Math.min(
+    totalInCents,
+    Math.max(0, Math.round((Number(discount) || 0) * 100)),
+  );
+  if (!totalInCents || !discountInCents) return amounts.map(() => 0);
+
+  const allocated = amountsInCents.map((amount) =>
+    Math.floor((discountInCents * amount) / totalInCents),
+  );
+  let remainder =
+    discountInCents - allocated.reduce((sum, amount) => sum + amount, 0);
+  const remainderOrder = amountsInCents
+    .map((amount, index) => ({
+      index,
+      remainder: (discountInCents * amount) % totalInCents,
+    }))
+    .sort((left, right) => right.remainder - left.remainder);
+
+  for (const row of remainderOrder) {
+    if (!remainder) break;
+    if (allocated[row.index] >= amountsInCents[row.index]) continue;
+    allocated[row.index] += 1;
+    remainder -= 1;
+  }
+
+  return allocated.map((amount) => amount / 100);
+}
+
 @Injectable()
 export class CheckoutService {
   private readonly checkoutLocks = new Map<string, Promise<unknown>>();
@@ -105,6 +138,13 @@ export class CheckoutService {
     const applianceLines = quote.items.filter(
       (item) => item.productType === 'appliance',
     );
+    const itemDiscounts = allocateDiscount(
+      quote.discount,
+      quote.items.map((item) => item.lineTotal),
+    );
+    const discountByItem = new Map(
+      quote.items.map((item, index) => [item.itemId, itemDiscounts[index]]),
+    );
 
     if (partLines.length) {
       const extraInstall = partLines.filter((item) => item.installationCharge > 0);
@@ -121,7 +161,12 @@ export class CheckoutService {
         {
           paymentMethod: 'COD',
           stockAlreadyReserved: true,
-          discount: quote.discount,
+          discount: money(
+            partLines.reduce(
+              (sum, item) => sum + (discountByItem.get(item.itemId) || 0),
+              0,
+            ),
+          ),
           invoiceLines: [
             ...partLines.map((item) => ({
               description: item.name,
@@ -158,7 +203,11 @@ export class CheckoutService {
           unitPrice: item.installationCharge,
         });
       }
-      if (!partLines.length && quote.deliveryCharge) {
+      if (
+        !partLines.length &&
+        applianceLines[0]?.itemId === item.itemId &&
+        quote.deliveryCharge
+      ) {
         extraLines.push({
           description: 'Delivery',
           quantity: 1,
@@ -181,7 +230,7 @@ export class CheckoutService {
         {
           paymentMethod: 'COD',
           stockAlreadyReserved: true,
-          discount: !partLines.length ? quote.discount : 0,
+          discount: discountByItem.get(item.itemId) || 0,
           invoiceLines: [
             {
               description: item.name,

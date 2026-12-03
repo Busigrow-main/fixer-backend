@@ -149,9 +149,10 @@ describe('PartOrdersService Shop compatibility', () => {
       sku: 'SP-TEST-3', slug: 'part-test-3', name: 'Test part 3',
       applianceTypeSlug: 'refrigerator', price: 12500, stock: 10, isInStock: true,
     });
+    const userId = new Types.ObjectId();
     const order = await service.create({
       contactData, items: [{ partId: String(part._id), quantity: 1 }],
-    }, new Types.ObjectId().toString());
+    }, String(userId));
     await service.upsertBill(String((order as any)._id), {
       lineItems: [{ description: 'Test part 3', quantity: 1, unitPrice: 125 }],
     });
@@ -159,12 +160,27 @@ describe('PartOrdersService Shop compatibility', () => {
     expect(paid.paymentStatus).toBe('PAID');
     expect(paid.isBilled).toBe(true);
     expect(paid.status).toBe('PROCESSING');
+    const paidCustomerOrder = await service.findOneForUser(String(order._id), String(userId));
+    expect(paidCustomerOrder).toMatchObject({
+      status: 'PROCESSING',
+      paymentStatus: 'PAID',
+      invoiceAvailable: false,
+    });
+    expect((await service.findAllByUser(String(userId)))[0].status).toBe('PROCESSING');
 
     const tracked = await service.attachTracking(String((order as any)._id), {
       courierName: 'Courier', trackingNumber: 'TRACK-1',
     });
     expect(tracked.status).toBe('DISPATCHED');
     expect(tracked.courierTracking?.trackingNumber).toBe('TRACK-1');
+    expect(await service.findTrackingForUser(String(order._id), String(userId))).toMatchObject({
+      status: 'DISPATCHED',
+      courierTracking: { courierName: 'Courier', trackingNumber: 'TRACK-1' },
+    });
+    expect(await service.findOneForUser(String(order._id), String(userId))).toMatchObject({
+      status: 'DISPATCHED',
+      courierTracking: { courierName: 'Courier', trackingNumber: 'TRACK-1' },
+    });
   });
 
   it('ignores a client-supplied price and rejects a zero-stock part', async () => {

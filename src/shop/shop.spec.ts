@@ -36,6 +36,7 @@ describe('Fixxer shop APIs', () => {
   let userId: string;
   let otherUserId: string;
   let fridge: ApplianceDocument;
+  let ac: ApplianceDocument;
   let part: SparePartDocument;
 
   beforeAll(async () => {
@@ -154,7 +155,7 @@ describe('Fixxer shop APIs', () => {
       customerRating: { average: 4.5, count: 18 },
     });
 
-    await applianceModel.create({
+    ac = await applianceModel.create({
       slug: 'voltas-ac',
       name: 'Voltas 1.5 Ton',
       brand: 'Voltas',
@@ -284,6 +285,53 @@ describe('Fixxer shop APIs', () => {
     );
   });
 
+  it('loads AC catalog and detail images, then adds it with included installation pricing', async () => {
+    const catalog = await appliancesService.findCatalog({
+      type: 'ac',
+      page: 1,
+      limit: 12,
+    });
+    expect(catalog.products).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ slug: 'voltas-ac', images: ['https://img.example/ac.jpg'] }),
+      ]),
+    );
+
+    const detail = await appliancesService.findBySlug('voltas-ac');
+    expect(detail.product).toMatchObject({
+      id: String(ac._id),
+      images: ['https://img.example/ac.jpg'],
+      installationIncluded: true,
+    });
+
+    const options = await installationService.getOptions(
+      String(ac._id),
+      '800001',
+      'appliance',
+    );
+    expect(options).toMatchObject({
+      serviceable: true,
+      options: [{ id: 'included', charge: 0, included: true }],
+    });
+
+    const added = await cartService.addItem(userId, {
+      productType: 'appliance',
+      productId: String(ac._id),
+      quantity: 1,
+      installationOptionId: options.options[0].id,
+      pincode: '800001',
+    });
+    expect(added.items).toHaveLength(1);
+    expect(added.items[0]).toMatchObject({
+      productType: 'appliance',
+      productId: String(ac._id),
+      installationOptionId: 'included',
+      installationCharge: 0,
+    });
+    expect(added.installationCharge).toBe(0);
+    expect(added.total).toBe(32990);
+  });
+
   it('adds, updates, coupons, and clears a cart', async () => {
     const added = await cartService.addItem(userId, {
       productType: 'part',
@@ -354,6 +402,76 @@ describe('Fixxer shop APIs', () => {
     const tracking = await partOrdersService.findTrackingForUser(orderId, userId);
     expect(tracking.status).toBe('PENDING');
     expect(tracking.courierTracking).toBeNull();
+  });
+
+  it('allocates a live coupon across mixed-cart orders and reconciles customer invoices', async () => {
+    await cartService.addItem(userId, {
+      productType: 'part',
+      productId: String(part._id),
+      quantity: 1,
+    });
+    await cartService.addItem(userId, {
+      productType: 'appliance',
+      productId: String(ac._id),
+      quantity: 1,
+      installationOptionId: 'included',
+      pincode: '800001',
+    });
+    await cartService.applyCoupon(userId, 'SHOP10');
+
+    const quote = await checkoutService.quote(userId, '800001');
+    const placed = await checkoutService.checkout(userId, {
+      pincode: '800001',
+      paymentMethod: 'COD',
+      contactData: {
+        name: 'Asha',
+        phone: '9876543210',
+        address: 'Patna',
+      },
+    });
+
+    expect(placed.totals).toMatchObject({
+      itemsSubtotal: 34240,
+      installationCharge: 499,
+      discount: 3424,
+      total: 31315,
+    });
+    expect(placed.orders).toHaveLength(2);
+
+    const customerOrders = await partOrdersService.findAllByUser(userId);
+    expect(customerOrders).toHaveLength(2);
+    const orderModel = module.get<Model<PartOrder>>(
+      getModelToken(PartOrder.name),
+    );
+    const persistedOrders = await orderModel
+      .find({ userId: new Types.ObjectId(userId) })
+      .exec();
+    expect(persistedOrders.map((order) => order.orderType).sort()).toEqual([
+      'appliance',
+      'part',
+    ]);
+    expect(
+      persistedOrders.reduce(
+        (sum, order) => sum + Number(order.invoiceData?.totalAmount || 0),
+        0,
+      ),
+    ).toBe(quote.total);
+    expect(
+      persistedOrders.reduce(
+        (sum, order) => sum + Number(order.invoiceData?.discount || 0),
+        0,
+      ),
+    ).toBe(quote.discount);
+    for (const order of persistedOrders) {
+      const invoice = order.invoiceData;
+      expect(invoice).toBeDefined();
+      if (!invoice) continue;
+      const lineTotal = invoice.lineItems.reduce(
+        (sum, line) => sum + Number(line.amount || 0),
+        0,
+      );
+      expect(invoice.totalAmount).toBe(lineTotal - invoice.discount);
+    }
   });
 
   it('rejects cart quantity above stock and does not quote the oversold total', async () => {

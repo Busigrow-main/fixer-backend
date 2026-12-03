@@ -39,6 +39,7 @@ describe('BookingsService – concurrent staff assignment', () => {
   let bookingModel: Model<BookingDocument>;
   let technicianModel: Model<TechnicianDocument>;
   let serviceModel: Model<ServiceDocument>;
+  let technicianSchedule: TechnicianScheduleService;
   const originalFixxerCodeKey = process.env.FIXXER_CODE_KEY;
 
   beforeAll(async () => {
@@ -100,6 +101,7 @@ describe('BookingsService – concurrent staff assignment', () => {
     bookingModel = moduleRef.get(getModelToken(Booking.name));
     technicianModel = moduleRef.get(getModelToken(Technician.name));
     serviceModel = moduleRef.get(getModelToken(Service.name));
+    technicianSchedule = moduleRef.get(TechnicianScheduleService);
   });
 
   afterAll(async () => {
@@ -193,6 +195,84 @@ describe('BookingsService – concurrent staff assignment', () => {
     ]);
     expect(assigned[0].scheduledEnd?.getTime()).toBe(assigned[1].scheduledStart?.getTime());
     expect(persisted.every((booking) => String(booking.technicianId) === String(technician._id))).toBe(true);
+  });
+
+  it('warns and refuses off-duty staff slots until the technician is back on duty', async () => {
+    const subCategoryId = new Types.ObjectId();
+    const service = await serviceModel.create({
+      slug: `off-duty-test-${new Types.ObjectId().toString()}`,
+      name: 'Off-duty test',
+      title: 'Off-duty test',
+      startingPrice: '₹100',
+      icon: 'test',
+      image: 'test',
+      description: 'Test service',
+      subCategories: [
+        {
+          _id: subCategoryId,
+          name: 'Test',
+          price: '₹100',
+          priceNumeric: 10000,
+        },
+      ],
+    });
+    const technician = await technicianModel.create({
+      name: 'Off-duty test technician',
+      phone: `test-${new Types.ObjectId().toString()}`,
+      employmentType: 'FIXXER_STAFF',
+      isActive: true,
+      availabilityStatus: 'UNAVAILABLE',
+    });
+    const booking = await bookingModel.create({
+      userId: new Types.ObjectId(),
+      serviceId: service._id,
+      subCategoryId,
+      contactPhone: '9999999999',
+      addressData: { zip: '800001', text: 'Isolated test address' },
+      status: 'PENDING',
+    });
+    const day = serviceDayKey(new Date(Date.now() + 48 * 60 * 60 * 1000));
+    const start = new Date(`${day}T10:00:00+05:30`);
+    const slot = { start, end: new Date(start.getTime() + 60 * 60 * 1000) };
+
+    const preview = await technicianSchedule.checkSlot(
+      technician._id.toString(),
+      slot,
+      booking._id.toString(),
+    );
+    expect(preview.technicianUnavailable).toBe(true);
+
+    const conflict = await bookingsService
+      .assignTechnician(
+        booking._id.toString(),
+        technician._id.toString(),
+        { actorRole: 'ADMIN' },
+        slot,
+      )
+      .catch((error: unknown) => error as { status?: number; response?: unknown });
+    expect(conflict).toMatchObject({
+      status: 409,
+      response: expect.objectContaining({
+        code: 'SLOT_CONFLICT',
+        technicianUnavailable: true,
+      }),
+    });
+    const unchangedBooking = await bookingModel.findById(booking._id).lean().exec();
+    expect(unchangedBooking?.status).toBe('PENDING');
+    expect(unchangedBooking?.technicianId).toBeFalsy();
+
+    await technicianModel.updateOne(
+      { _id: technician._id },
+      { $set: { availabilityStatus: 'AVAILABLE' } },
+    );
+    await expect(
+      bookingsService.assignTechnician(
+        booking._id.toString(),
+        technician._id.toString(),
+        { actorRole: 'ADMIN' },
+        slot,
+      ),
+    ).resolves.toBeDefined();
   });
 
   it('allows the same technician to be assigned another non-overlapping slot', async () => {
