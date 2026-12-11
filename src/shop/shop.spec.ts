@@ -322,6 +322,7 @@ describe('Fixxer shop APIs', () => {
     expect(quote.items[0].unitPrice).toBe(28990);
     expect(quote.installationCharge).toBe(499);
     expect(quote.total).toBe(28990 + 499);
+    expect(quote.taxBreakdown.totalAmount).toBe(quote.total);
 
     await expect(checkoutService.quote(userId, '999999')).resolves.toMatchObject({
       serviceable: false,
@@ -340,6 +341,7 @@ describe('Fixxer shop APIs', () => {
     expect(placed.paymentMethod).toBe('COD');
     expect((placed.orders[0] as any).paymentMethod).toBe('COD');
     expect((placed.orders[0] as any).orderType).toBe('appliance');
+    expect((placed.orders[0] as any).invoiceData.totalAmount).toBe(quote.total);
 
     const cart = await cartService.getCart(userId);
     expect(cart.items).toHaveLength(0);
@@ -354,6 +356,165 @@ describe('Fixxer shop APIs', () => {
     const tracking = await partOrdersService.findTrackingForUser(orderId, userId);
     expect(tracking.status).toBe('PENDING');
     expect(tracking.courierTracking).toBeNull();
+  });
+
+  it('uses IGST when the configured delivery state differs from the supplier state', async () => {
+    const interstateAppliance = await applianceModel.create({
+      slug: 'interstate-ac',
+      name: 'Interstate test AC',
+      brand: 'Fixxer',
+      modelNumber: 'I1',
+      sku: 'INTER-AC-1',
+      price: 10000,
+      nlcPrice: 7000,
+      capacityTon: 1,
+      starRating: 5,
+      acType: 'split',
+      isInverter: true,
+      images: ['image'],
+      applianceCategory: 'ac',
+      inStock: true,
+      isActive: true,
+      installationIncluded: true,
+      gstRatePercent: 18,
+      hsnCode: '8415',
+    });
+    await module.get(getModelToken(ServiceablePincode.name)).create({
+      pincode: '400001',
+      city: 'Mumbai',
+      state: 'Maharashtra',
+      isActive: true,
+    });
+    await cartService.addItem(userId, {
+      productType: 'appliance',
+      productId: String(interstateAppliance._id),
+      quantity: 1,
+    });
+
+    const quote = await checkoutService.quote(userId, '400001');
+    const placed = await checkoutService.checkout(userId, {
+      pincode: '400001',
+      paymentMethod: 'COD',
+      contactData: { name: 'Asha', phone: '9876543210', address: 'Mumbai' },
+    });
+    const invoice = (placed.orders[0] as any).invoiceData;
+
+    expect(quote.supplyType).toBe('INTER');
+    expect(quote.taxBreakdown.igstAmount).toBe(1525.42);
+    expect(quote.total).toBe(10000);
+    expect(invoice.supplyType).toBe('INTER');
+    expect(invoice.placeOfSupply).toBe('Maharashtra');
+    expect(invoice.igstAmount).toBe(1525.42);
+    expect(invoice.totalAmount).toBe(quote.total);
+  });
+
+  it('allocates a mixed-cart discount across a part and multiple appliance invoices', async () => {
+    const pricedPart = await sparePartModel.create({
+      sku: 'SP-MIXED-100', slug: 'mixed-cart-part', name: 'Mixed cart part',
+      applianceTypeSlug: 'refrigerator', price: 10000, stock: 5, isInStock: true,
+      gstRatePercent: 18, hsnCode: '8532',
+    });
+    const firstAppliance = await applianceModel.create({
+      slug: 'mixed-ac-one', name: 'Mixed cart AC one', brand: 'Fixxer', modelNumber: 'A1', sku: 'MIX-AC-1',
+      price: 10000, nlcPrice: 7000, capacityTon: 1, starRating: 5, acType: 'split', isInverter: true,
+      images: ['image'], applianceCategory: 'ac', inStock: true, isActive: true, installationIncluded: true,
+      gstRatePercent: 18, hsnCode: '8415',
+    });
+    const secondAppliance = await applianceModel.create({
+      slug: 'mixed-ac-two', name: 'Mixed cart AC two', brand: 'Fixxer', modelNumber: 'A2', sku: 'MIX-AC-2',
+      price: 5000, nlcPrice: 3000, capacityTon: 1, starRating: 5, acType: 'split', isInverter: false,
+      images: ['image'], applianceCategory: 'ac', inStock: true, isActive: true, installationIncluded: true,
+      gstRatePercent: 18, hsnCode: '8415',
+    });
+    await cartService.addItem(userId, { productType: 'part', productId: String(pricedPart._id), quantity: 1 });
+    await cartService.addItem(userId, { productType: 'appliance', productId: String(firstAppliance._id), quantity: 1 });
+    await cartService.addItem(userId, { productType: 'appliance', productId: String(secondAppliance._id), quantity: 1 });
+    await cartService.applyCoupon(userId, 'shop10');
+
+    const quote = await checkoutService.quote(userId, '800001');
+    const placed = await checkoutService.checkout(userId, {
+      pincode: '800001',
+      paymentMethod: 'COD',
+      contactData: { name: 'Asha', phone: '9876543210', address: 'Patna' },
+    });
+
+    const orders = placed.orders as any[];
+    expect(quote.itemsSubtotal).toBe(15100);
+    expect(quote.discount).toBe(1510);
+    expect(quote.total).toBe(13590);
+    expect(quote.taxBreakdown.totalAmount).toBe(quote.total);
+    expect(orders).toHaveLength(3);
+    expect(orders.filter((order) => order.orderType === 'appliance')).toHaveLength(2);
+    expect(orders.reduce((sum, order) => sum + order.invoiceData.totalAmount, 0)).toBe(quote.total);
+    expect(orders.reduce((sum, order) => sum + order.invoiceData.discount, 0)).toBe(quote.discount);
+    expect(orders.find((order) => order.orderType === 'part')?.invoiceData.lineItems[0].amount).toBe(90);
+    expect(orders.filter((order) => order.orderType === 'appliance').map((order) => order.invoiceData.lineItems[0].amount)).toEqual([9000, 4500]);
+    expect(orders.filter((order) => order.orderType === 'appliance').map((order) => order.applianceItem.price)).toEqual([10000, 5000]);
+  });
+
+  it('allocates a delivery charge to only one of multiple appliance invoices', async () => {
+    const firstAppliance = await applianceModel.create({
+      slug: 'delivery-ac-one', name: 'Delivery AC one', brand: 'Fixxer', modelNumber: 'D1', sku: 'DEL-AC-1',
+      price: 10000, nlcPrice: 7000, capacityTon: 1, starRating: 5, acType: 'split', isInverter: true,
+      images: ['image'], applianceCategory: 'ac', inStock: true, isActive: true,
+      gstRatePercent: 18, hsnCode: '8415',
+    });
+    const secondAppliance = await applianceModel.create({
+      slug: 'delivery-ac-two', name: 'Delivery AC two', brand: 'Fixxer', modelNumber: 'D2', sku: 'DEL-AC-2',
+      price: 5000, nlcPrice: 3000, capacityTon: 1, starRating: 5, acType: 'split', isInverter: false,
+      images: ['image'], applianceCategory: 'ac', inStock: true, isActive: true,
+      gstRatePercent: 18, hsnCode: '8415',
+    });
+
+    const result = await (checkoutService as any).createOrders(
+      userId,
+      {
+        pincode: '800001',
+        paymentMethod: 'COD',
+        contactData: { name: 'Asha', phone: '9876543210', address: 'Patna' },
+      },
+      {
+        items: [
+          {
+            productType: 'appliance',
+            productId: String(firstAppliance._id),
+            slug: firstAppliance.slug,
+            name: firstAppliance.name,
+            quantity: 1,
+            unitPrice: 10000,
+            installationCharge: 0,
+            discountAmount: 0,
+            gstRatePercent: 18,
+            hsnCode: '8415',
+          },
+          {
+            productType: 'appliance',
+            productId: String(secondAppliance._id),
+            slug: secondAppliance.slug,
+            name: secondAppliance.name,
+            quantity: 1,
+            unitPrice: 5000,
+            installationCharge: 0,
+            discountAmount: 0,
+            gstRatePercent: 18,
+            hsnCode: '8415',
+          },
+        ],
+        itemsSubtotal: 15000,
+        installationCharge: 0,
+        deliveryCharge: 125,
+        discount: 0,
+        total: 15125,
+      },
+      [],
+    );
+
+    const orders = result.orders as any[];
+    expect(orders.reduce((sum, order) => sum + order.invoiceData.totalAmount, 0)).toBe(15125);
+    expect(
+      orders.flatMap((order) => order.invoiceData.lineItems)
+        .filter((line) => line.description === 'Delivery'),
+    ).toHaveLength(1);
   });
 
   it('rejects cart quantity above stock and does not quote the oversold total', async () => {

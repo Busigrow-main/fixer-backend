@@ -16,6 +16,12 @@ export class OrderItem {
 
   @Prop({ min: 0 })
   warrantyMonthsAtPurchase?: number;
+
+  @Prop({ min: 0, max: 100 })
+  gstRatePercentAtPurchase?: number;
+
+  @Prop({ trim: true, uppercase: true })
+  hsnCodeAtPurchase?: string;
 }
 
 export const OrderItemSchema = SchemaFactory.createForClass(OrderItem);
@@ -48,6 +54,12 @@ export class ApplianceOrderItem {
 
   @Prop({ min: 0 })
   compressorWarrantyYearsAtPurchase?: number;
+
+  @Prop({ min: 0, max: 100 })
+  gstRatePercentAtPurchase?: number;
+
+  @Prop({ trim: true, uppercase: true })
+  hsnCodeAtPurchase?: string;
 }
 
 export const ApplianceOrderItemSchema =
@@ -58,7 +70,7 @@ export class BillLineItem {
   @Prop({ required: true })
   description: string;
 
-  @Prop({ required: true, min: 1 })
+  @Prop({ required: true, min: 0.001 })
   quantity: number;
 
   @Prop({ required: true, min: 0 })
@@ -68,14 +80,51 @@ export class BillLineItem {
   @Prop({ required: true, min: 0 })
   amount: number;
 
+  /** Gross customer amount after any invoice discount allocation. */
+  @Prop({ min: 0 })
+  grossAmount?: number;
+
   @Prop({ min: 0 })
   taxableAmount?: number;
 
   @Prop({ min: 0 })
   taxAmount?: number;
 
+  @Prop({ min: 0, max: 100 })
+  taxPercent?: number;
+
+  @Prop({ min: 0 })
+  cgstAmount?: number;
+
+  @Prop({ min: 0 })
+  sgstAmount?: number;
+
+  @Prop({ min: 0 })
+  igstAmount?: number;
+
+  @Prop({ min: 0 })
+  grossAmountBeforeDiscount?: number;
+
+  @Prop({ min: 0 })
+  discountAmount?: number;
+
+  @Prop({ default: true })
+  discountEligible?: boolean;
+
   @Prop()
   hsn?: string;
+
+  @Prop({ type: String, enum: ['HSN', 'SAC'] })
+  classificationType?: 'HSN' | 'SAC';
+
+  @Prop({ type: String, enum: ['INTRA', 'INTER'] })
+  supplyType?: 'INTRA' | 'INTER';
+
+  @Prop({ type: String, enum: ['INCLUSIVE'], default: 'INCLUSIVE' })
+  priceMode?: 'INCLUSIVE';
+
+  @Prop()
+  taxConfigurationComplete?: boolean;
 }
 
 export const BillLineItemSchema =
@@ -116,8 +165,8 @@ export class OrderInvoiceData {
   @Prop({ default: 0 })
   subtotal: number;
 
-  @Prop({ default: 0 })
-  taxPercent: number;
+  @Prop({ min: 0, max: 100 })
+  taxPercent?: number;
 
   @Prop({ default: 0 })
   taxAmount: number;
@@ -146,8 +195,8 @@ export class OrderInvoiceData {
   @Prop()
   placeOfSupply?: string;
 
-  /** INTRA = CGST+SGST, INTER = IGST. Entered by admin. */
-  @Prop({ type: String, enum: ['INTRA', 'INTER'], default: 'INTRA' })
+  /** INTRA = CGST+SGST, INTER = IGST. */
+  @Prop({ type: String, enum: ['INTRA', 'INTER'] })
   supplyType?: 'INTRA' | 'INTER';
 
   @Prop({ type: InvoiceSoldBySchema })
@@ -161,6 +210,15 @@ export class OrderInvoiceData {
 
   @Prop()
   finalizedAt?: Date;
+
+  @Prop()
+  taxConfigurationComplete?: boolean;
+
+  @Prop({ type: [String], default: [] })
+  taxConfigurationIssues?: string[];
+
+  @Prop({ min: 1 })
+  calculationVersion?: number;
 }
 
 export const OrderInvoiceDataSchema =

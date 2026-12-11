@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
@@ -97,7 +98,11 @@ export class SettlementsService {
     private readonly earningModel: Model<EarningDocument>,
   ) {}
 
-  async prepareAll(anchorAt?: Date, requestedSettlementDate?: string) {
+  async prepareAll(
+    anchorAt?: Date,
+    requestedSettlementDate?: string,
+    preparedBy?: AuthenticatedAdmin,
+  ) {
     if (anchorAt && Number.isNaN(anchorAt.getTime())) {
       throw new BadRequestException('cutoffAt is invalid');
     }
@@ -119,6 +124,7 @@ export class SettlementsService {
           String(technicianId),
           settlementDate,
           window.cutoffAt,
+          preparedBy,
         ));
       } catch (error) {
         this.logger.error(
@@ -146,8 +152,12 @@ export class SettlementsService {
     technicianId: string,
     settlementDate = previousBusinessDate(new Date()),
     cutoffAt = windowForBusinessDate(settlementDate).cutoffAt,
+    preparedBy?: AuthenticatedAdmin,
   ) {
     const technicianObjectId = this.toObjectId(technicianId, 'technician ID');
+    const preparedById = preparedBy
+      ? this.toObjectId(preparedBy.userId, 'admin ID')
+      : undefined;
     const token = randomUUID();
     const leaseUntil = new Date(Date.now() + PREPARATION_LEASE_MS);
     let settlement: SettlementDocument | null;
@@ -166,8 +176,10 @@ export class SettlementsService {
             status: SettlementStatus.PREPARING,
             paymentStatus: SettlementPaymentStatus.NOT_INITIATED,
             reconciliationStatus: SettlementReconciliationStatus.PENDING,
+            ...(preparedById ? { preparedBy: preparedById } : {}),
             auditTrail: [{
               action: 'PREPARATION_STARTED',
+              ...(preparedById ? { performedBy: preparedById } : {}),
               performedAt: new Date(),
               metadata: { cutoffAt },
             }],
@@ -218,12 +230,14 @@ export class SettlementsService {
         $set: {
           status: SettlementStatus.PREPARING,
           cutoffAt,
+          ...(preparedById ? { preparedBy: preparedById } : {}),
           preparationToken: token,
           preparationLeaseUntil: leaseUntil,
         },
         $push: {
           auditTrail: {
             action: 'PREPARATION_STARTED',
+            ...(preparedById ? { performedBy: preparedById } : {}),
             performedAt: new Date(),
             metadata: { cutoffAt, recovery: true },
           },
@@ -372,10 +386,39 @@ export class SettlementsService {
 
   async approve(id: string, admin: AuthenticatedAdmin) {
     const adminId = this.toObjectId(admin.userId, 'admin ID');
-    return this.transition(id, SettlementStatus.PREPARED, {
-      $set: { status: SettlementStatus.APPROVED, approvedBy: adminId, approvedAt: new Date() },
-      $push: { auditTrail: { action: 'APPROVED', performedBy: adminId, performedAt: new Date() } },
-    });
+    const settlementId = this.toObjectId(id, 'settlement ID');
+    const now = new Date();
+    const result = await this.settlementModel.findOneAndUpdate(
+      {
+        _id: settlementId,
+        status: SettlementStatus.PREPARED,
+        preparedBy: { $ne: adminId },
+        'adjustmentEntries.performedBy': { $ne: adminId },
+      },
+      {
+        $set: { status: SettlementStatus.APPROVED, approvedBy: adminId, approvedAt: now },
+        $push: { auditTrail: { action: 'APPROVED', performedBy: adminId, performedAt: now } },
+      },
+      { new: true },
+    ).exec();
+    if (result) return result;
+
+    const existing = await this.settlementModel.findById(settlementId)
+      .select({ status: 1, preparedBy: 1, adjustmentEntries: 1 })
+      .lean().exec();
+    if (!existing) throw new NotFoundException('Settlement not found');
+    if (existing.status === SettlementStatus.PREPARED) {
+      const isPreparer = String(existing.preparedBy || '') === String(adminId);
+      const authoredAdjustment = (existing.adjustmentEntries || []).some(
+        (entry) => String(entry.performedBy) === String(adminId),
+      );
+      if (isPreparer || authoredAdjustment) {
+        throw new ForbiddenException('Settlement maker cannot approve their own settlement');
+      }
+    }
+    throw new ConflictException(
+      `Settlement must be ${SettlementStatus.PREPARED}, but is ${existing.status}`,
+    );
   }
 
   async markPayable(id: string, dto: MarkSettlementPayableDto, admin: AuthenticatedAdmin) {

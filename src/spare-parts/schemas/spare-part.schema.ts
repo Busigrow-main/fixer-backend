@@ -67,6 +67,20 @@ export class SparePart {
   @Prop({ required: true })
   price: number; // in paise
 
+  /** Customer selling-price GST configuration; unset until HSN/rate is verified. */
+  @Prop({ min: 0, max: 100 })
+  gstRatePercent?: number;
+
+  @Prop({ trim: true, uppercase: true })
+  hsnCode?: string;
+
+  /** Separate installation service configuration; never inferred from the part rate. */
+  @Prop({ min: 0, max: 100 })
+  installationGstRatePercent?: number;
+
+  @Prop({ trim: true, uppercase: true })
+  installationSacCode?: string;
+
   @Prop()
   mrp: number; // in paise
 

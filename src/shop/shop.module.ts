@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AppliancesModule } from '../appliances/appliances.module';
 import { AuthModule } from '../auth/auth.module';
+import { GstModule } from '../gst/gst.module';
 import { OffersModule } from '../offers/offers.module';
 import { PartOrdersModule } from '../part-orders/part-orders.module';
 import { ServiceablePincodesModule } from '../serviceable-pincodes/serviceable-pincodes.module';
@@ -25,6 +26,7 @@ import { WishlistService } from './wishlist.service';
 @Module({
   imports: [
     AuthModule,
+    GstModule,
     AppliancesModule,
     SparePartsModule,
     OffersModule,

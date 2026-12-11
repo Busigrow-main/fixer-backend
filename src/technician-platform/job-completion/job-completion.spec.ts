@@ -209,10 +209,13 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
       },
     );
 
-    // Invoice should be computed from catalog (₹500); service bills add 18% GST on top.
+    // The catalog amount is the GST-inclusive customer price.
     expect(result.invoiceData.serviceTotal).toBe(500);
-    // Labour is ₹500 before GST; service invoices add 18% GST (₹90).
-    expect(result.invoiceData.totalAmount).toBeCloseTo(590, 2);
+    expect(result.invoiceData.totalAmount).toBe(500);
+    expect(result.invoiceData.taxableValue).toBe(423.73);
+    expect(result.invoiceData.cgstAmount).toBe(38.14);
+    expect(result.invoiceData.sgstAmount).toBe(38.13);
+    expect(result.invoiceData.priceMode).toBe('INCLUSIVE');
   });
 
   it('recordPayment credits 100% labour, 10% inventory commission, and ₹100 self-part fees', async () => {
@@ -264,6 +267,12 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
       techId,
       'CASH',
     );
+    const paidBooking = await bookingModel.findById(booking._id).lean().exec();
+    expect(paidBooking?.invoiceData?.totalAmount).toBe(700);
+    expect(paidBooking?.invoiceData?.priceMode).toBe('INCLUSIVE');
+    expect(paidBooking?.invoiceData?.lineItems?.reduce((sum, line) => sum + (line.grossAmount || 0), 0)).toBe(700);
+    expect(paidBooking?.invoiceData?.taxConfigurationComplete).toBe(false);
+    expect(paidBooking?.paymentStatus).toBe('PAID_CASH');
 
     const labourCall = mockEarnings.recordEarning.mock.calls.find(
       (c) => c[0].type === 'LABOUR',

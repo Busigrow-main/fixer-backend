@@ -8,6 +8,11 @@ import { SparePart, SparePartDocument } from '../spare-parts/schemas/spare-part.
 import { Appliance, ApplianceDocument } from '../appliances/schemas/appliance.schema';
 import { USER_PUBLIC_POPULATE } from '../users/user-populate';
 import { sanitizeContact } from '../common/sanitize';
+import {
+  allocateGrossDiscount,
+  inclusiveInvoiceBreakdown,
+  resolveInvoiceSupplyType,
+} from '../common/inclusive-invoice';
 import { GstService } from '../gst/gst.service';
 import { breakdownInvoice } from '../gst/gst.engine';
 import type { GstPriceMode, GstSupplyType } from '../gst/gst.types';
@@ -16,8 +21,19 @@ export interface CreatePartOrderOptions {
   sourceHelpRequestId?: string;
   acceptedQuote?: { description: string; quantity: number; unitPrice: number };
   paymentMethod?: 'COD' | 'ONLINE';
-  invoiceLines?: { description: string; quantity: number; unitPrice: number }[];
+  invoiceLines?: {
+    description: string;
+    quantity: number;
+    unitPrice: number;
+    taxPercent?: number;
+    hsn?: string;
+    classificationType?: 'HSN' | 'SAC';
+    discountAmount?: number;
+    discountEligible?: boolean;
+  }[];
   discount?: number;
+  supplyType?: GstSupplyType;
+  placeOfSupply?: string;
   stockAlreadyReserved?: boolean;
 }
 
@@ -235,6 +251,8 @@ export class PartOrdersService {
         modelNumber: appliance.modelNumber,
         price: Number(appliance.price) || 0,
         quantity: submitted.quantity,
+        gstRatePercentAtPurchase: appliance.gstRatePercent,
+        hsnCodeAtPurchase: appliance.hsnCode,
         productWarrantyYearsAtPurchase: appliance.productWarrantyYears ?? 0,
         compressorWarrantyYearsAtPurchase: appliance.compressorWarrantyYears ?? 0,
       };
@@ -253,6 +271,9 @@ export class PartOrdersService {
             description: applianceItem.name,
             quantity: applianceItem.quantity,
             unitPrice: applianceItem.price,
+            taxPercent: appliance.gstRatePercent,
+            hsn: appliance.hsnCode,
+            classificationType: 'HSN',
           },
         ]),
       });
@@ -311,6 +332,8 @@ export class PartOrdersService {
           partId: part._id,
           quantity: item.quantity,
           priceAtPurchase: String(unitPrice),
+          gstRatePercentAtPurchase: part.gstRatePercent,
+          hsnCodeAtPurchase: part.hsnCode,
           warrantyMonthsAtPurchase: Math.max(0, Number(part.warrantyMonths) || 0),
         });
       }
@@ -330,6 +353,9 @@ export class PartOrdersService {
       description: partsById.get(String(items[index].partId))?.name || 'Spare part',
       quantity: item.quantity,
       unitPrice: Number(item.priceAtPurchase),
+      taxPercent: item.gstRatePercentAtPurchase,
+      hsn: item.hsnCodeAtPurchase,
+      classificationType: 'HSN' as const,
     }));
     const invoiceData = this.invoiceFromOptions(options, catalogLines);
 
@@ -445,7 +471,7 @@ export class PartOrdersService {
 
   private invoiceFromOptions(
     options: CreatePartOrderOptions,
-    fallbackLines: { description: string; quantity: number; unitPrice: number }[] = [],
+    fallbackLines: CreatePartOrderOptions['invoiceLines'] = [],
   ) {
     const lines = options.invoiceLines?.length
       ? options.invoiceLines
@@ -459,29 +485,46 @@ export class PartOrdersService {
           ]
         : fallbackLines;
     if (!lines.length) return undefined;
-    const totals = this.gstService.breakdown({
-      lineItems: lines.map((line) => ({
-        description: line.description,
-        quantity: line.quantity,
-        unitPrice: line.unitPrice,
-      })),
-      taxPercent: 0,
-      priceMode: 'INCLUSIVE',
-      supplyType: 'INTRA',
-    });
-    const discount = Math.max(0, Number(options.discount) || 0);
+    const requestedDiscount = Math.max(0, Number(options.discount) || 0);
+    const explicitDiscounts = lines.some((line: any) => line.discountAmount != null);
+    const discountShares = explicitDiscounts
+      ? lines.map((line: any) => Math.max(0, Number(line.discountAmount) || 0))
+      : allocateGrossDiscount(
+          requestedDiscount,
+          lines.map((line: any) => line.discountEligible === false ? 0 : Number(line.quantity) * Number(line.unitPrice)),
+        );
+    const lineInputs = lines.map((line: any, index: number) => ({
+      description: line.description,
+      quantity: line.quantity,
+      unitPrice: line.unitPrice,
+      taxPercent: line.taxPercent,
+      classificationCode: line.hsn,
+      classificationType: line.classificationType || 'HSN',
+      discountAmount: discountShares[index],
+      discountEligible: line.discountEligible !== false,
+      taxConfigRequired: Number(line.quantity) * Number(line.unitPrice) > 0,
+    }));
+    const supplyType = options.supplyType;
+    const totals = inclusiveInvoiceBreakdown(this.gstService, lineInputs, supplyType);
+    const discount = Math.round(
+      totals.lineItems.reduce((sum: number, line: any) => sum + Number(line.discountAmount || 0), 0) * 100,
+    ) / 100;
     return {
       lineItems: totals.lineItems,
       subtotal: totals.subtotal,
-      taxPercent: 0,
+      taxPercent: totals.taxPercent,
       taxAmount: totals.taxAmount,
       cgstAmount: totals.cgstAmount,
       sgstAmount: totals.sgstAmount,
       igstAmount: totals.igstAmount,
-      priceMode: 'INCLUSIVE' as const,
-      supplyType: 'INTRA' as const,
+      priceMode: totals.priceMode,
+      supplyType: totals.supplyType,
       discount,
-      totalAmount: Math.round(Math.max(0, totals.totalAmount - discount) * 100) / 100,
+      totalAmount: totals.totalAmount,
+      taxConfigurationComplete: totals.taxConfigurationComplete,
+      taxConfigurationIssues: totals.taxConfigurationIssues,
+      calculationVersion: 2,
+      placeOfSupply: options.placeOfSupply,
       generatedAt: new Date(),
     };
   }
@@ -492,6 +535,10 @@ export class PartOrdersService {
     description: string;
     quantity: number;
     unitPrice: number;
+    taxPercent?: number;
+    hsn?: string;
+    classificationType?: 'HSN' | 'SAC';
+    discountEligible?: boolean;
   }[] {
     if (order.orderType === 'appliance' && order.applianceItem) {
       const item = order.applianceItem;
@@ -503,20 +550,29 @@ export class PartOrdersService {
             : item.name,
           quantity: item.quantity ?? 1,
           unitPrice: item.price ?? 0,
+          taxPercent: item.gstRatePercentAtPurchase,
+          hsn: item.hsnCodeAtPurchase,
+          classificationType: 'HSN' as const,
+          discountEligible: true,
         },
       ];
     }
 
     return (order.items ?? []).map((row: any) => {
       const part = row.partId;
-      const pricePaise =
-        typeof part?.price === 'number' ? part.price : 0;
+      const snapshotPrice = Number(row.priceAtPurchase);
+      const pricePaise = typeof part?.price === 'number' ? part.price : 0;
 
       return {
         description: part?.name || 'Spare Part',
         quantity: row.quantity ?? 1,
-        unitPrice:
-          Math.round((pricePaise / 100) * 100) / 100,
+        unitPrice: Number.isFinite(snapshotPrice) && snapshotPrice >= 0
+          ? snapshotPrice
+          : Math.round((pricePaise / 100) * 100) / 100,
+        taxPercent: row.gstRatePercentAtPurchase ?? part?.gstRatePercent,
+        hsn: row.hsnCodeAtPurchase ?? part?.hsnCode,
+        classificationType: 'HSN' as const,
+        discountEligible: true,
       };
     });
   }
@@ -534,36 +590,84 @@ export class PartOrdersService {
       throw new NotFoundException('Order not found');
     }
 
+    if (
+      order.invoiceData?.finalizedAt ||
+      order.paymentStatus === 'PAID' ||
+      order.isBilled
+    ) {
+      throw new BadRequestException(
+        'Finalized or paid invoices cannot be edited; use an audited correction instead',
+      );
+    }
+
     if (!dto.lineItems?.length) {
       throw new BadRequestException(
         'At least one line item is required',
       );
     }
 
-    const taxPercent =
-      dto.taxPercent ?? order.invoiceData?.taxPercent ?? 0;
-    const priceMode: GstPriceMode =
-      dto.priceMode === 'EXCLUSIVE'
-        ? 'EXCLUSIVE'
-        : order.invoiceData?.priceMode === 'EXCLUSIVE'
-          ? 'EXCLUSIVE'
-          : 'INCLUSIVE';
-    const supplyType: GstSupplyType =
-      dto.supplyType === 'INTER' || order.invoiceData?.supplyType === 'INTER'
-        ? 'INTER'
-        : 'INTRA';
-
-    const gst = this.gstService.breakdown({
-      lineItems: dto.lineItems,
-      taxPercent,
-      priceMode,
-      supplyType: dto.supplyType ?? supplyType,
-    });
-
     const existingInvoice =
       order.invoiceData && typeof (order.invoiceData as any).toObject === 'function'
         ? (order.invoiceData as any).toObject()
         : { ...(order.invoiceData || {}) };
+
+    const oldLines = existingInvoice.lineItems || [];
+    const legacyInvoiceRateIsConfigured =
+      existingInvoice.taxConfigurationComplete === true ||
+      Number(existingInvoice.taxAmount) > 0;
+    const invoiceRate = dto.taxPercent ?? (
+      legacyInvoiceRateIsConfigured ? existingInvoice.taxPercent : undefined
+    );
+    const placeOfSupply =
+      dto.placeOfSupply !== undefined
+        ? String(dto.placeOfSupply).trim()
+        : String(existingInvoice.placeOfSupply || '').trim();
+    const supplyType: GstSupplyType | undefined =
+      dto.supplyType === 'INTER' || dto.supplyType === 'INTRA'
+        ? dto.supplyType
+        : existingInvoice.supplyType === 'INTER' || existingInvoice.supplyType === 'INTRA'
+          ? existingInvoice.supplyType
+          : undefined;
+    if (!placeOfSupply || !supplyType) {
+      throw new BadRequestException(
+        'Verified place of supply and supply type are required to calculate invoice GST',
+      );
+    }
+    const resolvedSupplyType = resolveInvoiceSupplyType(placeOfSupply);
+    if (resolvedSupplyType && resolvedSupplyType !== supplyType) {
+      throw new BadRequestException(
+        'Supply type does not match the configured place of supply',
+      );
+    }
+    const requestedDiscount = Math.max(0, Number(existingInvoice.discount) || 0);
+    const hasLineDiscount = dto.lineItems.some((line: any) => line.discountAmount != null);
+    const discountShares = hasLineDiscount
+      ? dto.lineItems.map((line: any) => Math.max(0, Number(line.discountAmount) || 0))
+      : allocateGrossDiscount(
+          requestedDiscount,
+          dto.lineItems.map((line: any, index: number) =>
+            line.discountEligible === false || oldLines[index]?.discountEligible === false
+              ? 0
+              : Number(line.quantity) * Number(line.unitPrice),
+          ),
+        );
+    const gst = inclusiveInvoiceBreakdown(
+      this.gstService,
+      dto.lineItems.map((line: any, index: number) => ({
+        description: line.description,
+        quantity: line.quantity,
+        unitPrice: line.unitPrice,
+        taxPercent: line.taxPercent ?? oldLines[index]?.taxPercent ?? invoiceRate,
+        classificationCode: line.hsn ?? oldLines[index]?.hsn,
+        classificationType: line.classificationType ?? oldLines[index]?.classificationType ?? 'HSN',
+        discountAmount: discountShares[index],
+        discountEligible: line.discountEligible ?? oldLines[index]?.discountEligible ?? true,
+      })),
+      supplyType,
+    );
+    const discount = Math.round(
+      gst.lineItems.reduce((sum: number, line: any) => sum + Number(line.discountAmount || 0), 0) * 100,
+    ) / 100;
 
     const updated = await this.partOrderModel
       .findByIdAndUpdate(
@@ -583,10 +687,7 @@ export class PartOrdersService {
             notes:
               dto.notes ??
               existingInvoice.notes,
-            placeOfSupply:
-              dto.placeOfSupply !== undefined
-                ? String(dto.placeOfSupply).trim()
-                : existingInvoice.placeOfSupply,
+            placeOfSupply,
             supplyType: gst.supplyType,
             soldBy:
               dto.soldBy !== undefined
@@ -612,6 +713,10 @@ export class PartOrdersService {
               new Date(),
             finalizedAt:
               existingInvoice.finalizedAt,
+            discount,
+            taxConfigurationComplete: gst.taxConfigurationComplete,
+            taxConfigurationIssues: gst.taxConfigurationIssues,
+            calculationVersion: 2,
           },
         },
         { returnDocument: 'after' },
@@ -638,6 +743,10 @@ export class PartOrdersService {
       throw new NotFoundException('Order not found');
     }
 
+    if (order.paymentStatus === 'PAID' || order.invoiceData?.finalizedAt || order.isBilled) {
+      return order;
+    }
+
     let invoiceData = order.invoiceData;
 
     if (!invoiceData?.lineItems?.length) {
@@ -649,24 +758,44 @@ export class PartOrdersService {
         );
       }
 
-      const computed = this.gstService.breakdown({
-        lineItems: defaults,
-        taxPercent: 0,
-        priceMode: 'INCLUSIVE',
-        supplyType: 'INTRA',
-      });
+      const supplyType: GstSupplyType | undefined =
+        order.invoiceData?.supplyType === 'INTER' || order.invoiceData?.supplyType === 'INTRA'
+          ? order.invoiceData.supplyType
+          : undefined;
+      const discountShares = allocateGrossDiscount(
+        Number((order.invoiceData as any)?.discount) || 0,
+        defaults.map((line) => line.discountEligible === false ? 0 : line.quantity * line.unitPrice),
+      );
+      const computed = inclusiveInvoiceBreakdown(
+        this.gstService,
+        defaults.map((line, index) => ({
+          description: line.description,
+          quantity: line.quantity,
+          unitPrice: line.unitPrice,
+          taxPercent: line.taxPercent,
+          classificationCode: line.hsn,
+          classificationType: line.classificationType,
+          discountAmount: discountShares[index],
+          discountEligible: line.discountEligible,
+        })),
+        supplyType,
+      );
 
       invoiceData = {
         lineItems: computed.lineItems as any,
         subtotal: computed.subtotal,
-        taxPercent: 0,
+        taxPercent: computed.taxPercent,
         taxAmount: computed.taxAmount,
         cgstAmount: computed.cgstAmount,
         sgstAmount: computed.sgstAmount,
         igstAmount: computed.igstAmount,
         totalAmount: computed.totalAmount,
         priceMode: 'INCLUSIVE',
-        supplyType: 'INTRA',
+        supplyType: computed.supplyType,
+        taxConfigurationComplete: computed.taxConfigurationComplete,
+        taxConfigurationIssues: computed.taxConfigurationIssues,
+        discount: discountShares.reduce((sum, value) => sum + value, 0),
+        calculationVersion: 2,
         generatedAt: new Date(),
       } as any;
     }
@@ -878,27 +1007,49 @@ export class PartOrdersService {
       throw new BadRequestException('A cancelled order cannot be marked delivered');
     }
 
+    const isFinalized = !!(
+      order.invoiceData?.finalizedAt ||
+      order.paymentStatus === 'PAID' ||
+      order.isBilled
+    );
+
     const current =
       order.invoiceData && typeof (order.invoiceData as any).toObject === 'function'
         ? (order.invoiceData as any).toObject()
         : { ...(order.invoiceData || {}) };
     let invoiceData = current;
-    if (!invoiceData?.lineItems?.length) {
+    if (!invoiceData?.lineItems?.length && !isFinalized) {
       const defaults = this.buildDefaultBillLines(order);
       if (!defaults.length) {
         throw new BadRequestException('Cannot post invoice: no line items on this order');
       }
-      const computed = this.gstService.breakdown({
-        lineItems: defaults,
-        taxPercent: invoiceData?.taxPercent ?? 0,
-        priceMode: invoiceData?.priceMode === 'EXCLUSIVE' ? 'EXCLUSIVE' : 'INCLUSIVE',
-        supplyType: invoiceData?.supplyType === 'INTER' ? 'INTER' : 'INTRA',
-      });
+      const supplyType: GstSupplyType | undefined =
+        invoiceData?.supplyType === 'INTER' || invoiceData?.supplyType === 'INTRA'
+          ? invoiceData.supplyType
+          : undefined;
+      const discountShares = allocateGrossDiscount(
+        Number(invoiceData?.discount) || 0,
+        defaults.map((line) => line.discountEligible === false ? 0 : line.quantity * line.unitPrice),
+      );
+      const computed = inclusiveInvoiceBreakdown(
+        this.gstService,
+        defaults.map((line, index) => ({
+          description: line.description,
+          quantity: line.quantity,
+          unitPrice: line.unitPrice,
+          taxPercent: line.taxPercent,
+          classificationCode: line.hsn,
+          classificationType: line.classificationType,
+          discountAmount: discountShares[index],
+          discountEligible: line.discountEligible,
+        })),
+        supplyType,
+      );
       invoiceData = {
         ...invoiceData,
         lineItems: computed.lineItems as any,
         subtotal: computed.subtotal,
-        taxPercent: invoiceData?.taxPercent ?? 0,
+        taxPercent: computed.taxPercent,
         taxAmount: computed.taxAmount,
         cgstAmount: computed.cgstAmount,
         sgstAmount: computed.sgstAmount,
@@ -909,6 +1060,10 @@ export class PartOrdersService {
         notes: invoiceData?.notes,
         placeOfSupply: invoiceData?.placeOfSupply,
         supplyType: computed.supplyType,
+        taxConfigurationComplete: computed.taxConfigurationComplete,
+        taxConfigurationIssues: computed.taxConfigurationIssues,
+        discount: discountShares.reduce((sum, value) => sum + value, 0),
+        calculationVersion: 2,
         soldBy: invoiceData?.soldBy,
       };
     }

@@ -31,6 +31,13 @@ export class ServiceablePincodesService {
     return !!result;
   }
 
+  async findActiveByPincode(pincode: string): Promise<ServiceablePincode | null> {
+    return this.serviceablePincodeModel
+      .findOne({ pincode: String(pincode || '').trim(), isActive: true })
+      .lean()
+      .exec();
+  }
+
   // Admin: add pincode
   async create(
     createDto: CreateServiceablePincodeDto,

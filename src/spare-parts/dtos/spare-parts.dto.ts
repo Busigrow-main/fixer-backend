@@ -50,6 +50,18 @@ export class CreateSparePartDto {
   @ApiProperty({ description: 'Price in paise', example: 125000 })
   price: number;
 
+  @ApiPropertyOptional({ description: 'Verified GST rate for customer selling price; omit until configured', example: 18 })
+  gstRatePercent?: number;
+
+  @ApiPropertyOptional({ description: 'Verified HSN for the part' })
+  hsnCode?: string;
+
+  @ApiPropertyOptional({ description: 'Verified GST rate for installation service' })
+  installationGstRatePercent?: number;
+
+  @ApiPropertyOptional({ description: 'Verified SAC for installation service' })
+  installationSacCode?: string;
+
   @ApiPropertyOptional({ description: 'MRP in paise', example: 150000 })
   mrp?: number;
 

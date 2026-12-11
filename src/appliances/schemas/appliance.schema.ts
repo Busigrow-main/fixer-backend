@@ -118,6 +118,20 @@ export class Appliance {
   @Prop({ required: true })
   price: number; // selling price (NLC × 1.18 + 1000)
 
+  /** Verified GST configuration for the customer selling price, not NLC. */
+  @Prop({ min: 0, max: 100 })
+  gstRatePercent?: number;
+
+  @Prop({ trim: true, uppercase: true })
+  hsnCode?: string;
+
+  /** Installation is a separately priced service and has its own tax configuration. */
+  @Prop({ min: 0, max: 100 })
+  installationGstRatePercent?: number;
+
+  @Prop({ trim: true, uppercase: true })
+  installationSacCode?: string;
+
   @Prop()
   originalPrice: number; // MRP for strikethrough
 

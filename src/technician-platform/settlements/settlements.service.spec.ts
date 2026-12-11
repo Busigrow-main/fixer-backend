@@ -420,6 +420,62 @@ describe('SettlementsService', () => {
     );
   });
 
+  it('forbids the settlement preparer from approving their own settlement', async () => {
+    const technicianId = new Types.ObjectId();
+    const makerId = new Types.ObjectId().toString();
+    await earningModel.create({
+      technicianId,
+      amount: 100,
+      type: 'BONUS',
+      paymentMethod: 'ONLINE',
+      earnedAt: new Date('2026-11-10T10:00:00.000Z'),
+    });
+
+    const prepared = (await service.prepareAll(
+      undefined,
+      '2026-11-10',
+      { userId: makerId },
+    )).settlements[0];
+
+    await expect(
+      service.approve(prepared!._id.toString(), { userId: makerId }),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(settlementModel.findById(prepared!._id).lean()).resolves.toMatchObject({
+      status: SettlementStatus.PREPARED,
+      preparedBy: new Types.ObjectId(makerId),
+    });
+  });
+
+  it('allows only one checker approval when approvals race', async () => {
+    const technicianId = new Types.ObjectId();
+    const makerId = new Types.ObjectId().toString();
+    const checkerId = new Types.ObjectId().toString();
+    await earningModel.create({
+      technicianId,
+      amount: 100,
+      type: 'BONUS',
+      paymentMethod: 'ONLINE',
+      earnedAt: new Date('2026-11-10T10:00:00.000Z'),
+    });
+
+    const prepared = (await service.prepareAll(
+      undefined,
+      '2026-11-10',
+      { userId: makerId },
+    )).settlements[0];
+    const approvals = await Promise.allSettled([
+      service.approve(prepared!._id.toString(), { userId: checkerId }),
+      service.approve(prepared!._id.toString(), { userId: checkerId }),
+    ]);
+
+    expect(approvals.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    await expect(settlementModel.findById(prepared!._id).lean()).resolves.toMatchObject({
+      status: SettlementStatus.APPROVED,
+      approvedBy: new Types.ObjectId(checkerId),
+      preparedBy: new Types.ObjectId(makerId),
+    });
+  });
+
   it('keeps rejected and cancelled settlement earnings finalized', async () => {
     const adminId = new Types.ObjectId().toString();
     const rejectedTechnicianId = new Types.ObjectId();

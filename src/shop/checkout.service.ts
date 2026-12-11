@@ -1,6 +1,12 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { CreatePartOrderDto } from '../part-orders/dtos/create-part-order.dto';
 import { PartOrdersService } from '../part-orders/part-orders.service';
+import { GstService } from '../gst/gst.service';
+import {
+  allocateGrossDiscount,
+  inclusiveInvoiceBreakdown,
+  resolveInvoiceSupplyType,
+} from '../common/inclusive-invoice';
 import { SparePartsService } from '../spare-parts/spare-parts.service';
 import { ServiceablePincodesService } from '../serviceable-pincodes/serviceable-pincodes.service';
 import { CartService } from './cart.service';
@@ -23,6 +29,7 @@ export class CheckoutService {
     private readonly partOrdersService: PartOrdersService,
     private readonly sparePartsService: SparePartsService,
     private readonly serviceablePincodesService: ServiceablePincodesService,
+    private readonly gstService: GstService,
   ) {}
 
   async quote(userId: string, pincode: string) {
@@ -121,17 +128,28 @@ export class CheckoutService {
         {
           paymentMethod: 'COD',
           stockAlreadyReserved: true,
-          discount: quote.discount,
+          discount: partLines.reduce((sum, item) => sum + item.discountAmount, 0),
+          supplyType: quote.supplyType,
+          placeOfSupply: quote.placeOfSupply,
           invoiceLines: [
             ...partLines.map((item) => ({
               description: item.name,
               quantity: item.quantity,
               unitPrice: item.unitPrice,
+              taxPercent: item.gstRatePercent,
+              hsn: item.hsnCode,
+              classificationType: 'HSN' as const,
+              discountAmount: item.discountAmount,
+              discountEligible: true,
             })),
             ...extraInstall.map((item) => ({
               description: `Installation · ${item.name}`,
               quantity: item.quantity,
               unitPrice: item.installationCharge,
+              taxPercent: item.installationGstRatePercent,
+              hsn: item.installationSacCode,
+              classificationType: 'SAC' as const,
+              discountEligible: false,
             })),
             ...(quote.deliveryCharge
               ? [
@@ -139,6 +157,8 @@ export class CheckoutService {
                     description: 'Delivery',
                     quantity: 1,
                     unitPrice: quote.deliveryCharge,
+                    classificationType: 'SAC' as const,
+                    discountEligible: false,
                   },
                 ]
               : []),
@@ -149,20 +169,25 @@ export class CheckoutService {
       orders.push(order);
     }
 
-    for (const item of applianceLines) {
+    for (const [index, item] of applianceLines.entries()) {
       const extraLines = [];
       if (item.installationCharge > 0) {
         extraLines.push({
           description: `Installation · ${item.name}`,
           quantity: item.quantity,
           unitPrice: item.installationCharge,
+          taxPercent: item.installationGstRatePercent,
+          hsn: item.installationSacCode,
+          classificationType: 'SAC' as const,
+          discountEligible: false,
         });
       }
-      if (!partLines.length && quote.deliveryCharge) {
+      if (!partLines.length && index === 0 && quote.deliveryCharge) {
         extraLines.push({
           description: 'Delivery',
           quantity: 1,
           unitPrice: quote.deliveryCharge,
+          classificationType: 'SAC' as const,
         });
       }
       const order = await this.partOrdersService.create(
@@ -181,12 +206,19 @@ export class CheckoutService {
         {
           paymentMethod: 'COD',
           stockAlreadyReserved: true,
-          discount: !partLines.length ? quote.discount : 0,
+          discount: item.discountAmount,
+          supplyType: quote.supplyType,
+          placeOfSupply: quote.placeOfSupply,
           invoiceLines: [
             {
               description: item.name,
               quantity: item.quantity,
               unitPrice: item.unitPrice,
+              taxPercent: item.gstRatePercent,
+              hsn: item.hsnCode,
+              classificationType: 'HSN' as const,
+              discountAmount: item.discountAmount,
+              discountEligible: true,
             },
             ...extraLines,
           ],
@@ -222,10 +254,21 @@ export class CheckoutService {
       throw new BadRequestException('Cart is empty');
     }
 
-    const serviceable = await this.serviceablePincodesService.isServiceable(pin);
+    const placeRecord =
+      typeof this.serviceablePincodesService.findActiveByPincode === 'function'
+        ? await this.serviceablePincodesService.findActiveByPincode(pin)
+        : null;
+    const serviceable = placeRecord
+      ? true
+      : await this.serviceablePincodesService.isServiceable(pin);
+    const placeOfSupply = placeRecord?.state?.trim() || undefined;
+    const supplyType = resolveInvoiceSupplyType(placeOfSupply);
     const issues: string[] = [];
     if (!serviceable) {
       issues.push('Delivery is not available for this pincode');
+    }
+    if (!supplyType) {
+      issues.push('GST supply type cannot be determined: supplier or customer state is missing');
     }
 
     const items = [];
@@ -262,6 +305,11 @@ export class CheckoutService {
         lineTotal: money(livePrice * billedQuantity),
         installationTotal: money(installation.charge * billedQuantity),
         inStock: stockOk,
+        gstRatePercent: product.doc.gstRatePercent,
+        hsnCode: product.doc.hsnCode,
+        installationGstRatePercent: installation.taxPercent,
+        installationSacCode: installation.sacCode,
+        discountAmount: 0,
       });
     }
 
@@ -284,6 +332,74 @@ export class CheckoutService {
       ),
     );
 
+    const allocatedDiscounts = allocateGrossDiscount(
+      discount,
+      items.map((item) => item.lineTotal),
+    );
+    items.forEach((item, index) => {
+      item.discountAmount = allocatedDiscounts[index] || 0;
+    });
+
+    const quoteLines: any[] = items.flatMap((item) => [
+      {
+        description: item.name,
+        quantity: item.billedQuantity,
+        unitPrice: item.unitPrice,
+        taxPercent: item.gstRatePercent,
+        classificationCode: item.hsnCode,
+        classificationType: 'HSN' as const,
+        discountAmount: item.discountAmount,
+        discountEligible: true,
+      },
+      ...(item.installationCharge > 0
+        ? [{
+            description: `Installation · ${item.name}`,
+            quantity: item.billedQuantity,
+            unitPrice: item.installationCharge,
+            taxPercent: item.installationGstRatePercent,
+            classificationCode: item.installationSacCode,
+            classificationType: 'SAC' as const,
+            discountEligible: false,
+          }]
+        : []),
+    ]);
+    if (deliveryCharge > 0) {
+      quoteLines.push({
+        description: 'Delivery',
+        quantity: 1,
+        unitPrice: deliveryCharge,
+        classificationType: 'SAC' as const,
+        discountEligible: false,
+      });
+    }
+    const computedTaxBreakdown = inclusiveInvoiceBreakdown(
+      this.gstService,
+      quoteLines,
+      supplyType,
+    );
+    const taxBreakdown = supplyType
+      ? computedTaxBreakdown
+      : {
+          ...computedTaxBreakdown,
+          supplyType: undefined,
+          cgstAmount: undefined,
+          sgstAmount: undefined,
+          igstAmount: undefined,
+          taxConfigurationComplete: false,
+          taxConfigurationIssues: [
+            ...computedTaxBreakdown.taxConfigurationIssues,
+            'Place of supply requires verified supplier/customer state configuration',
+          ],
+          lineItems: computedTaxBreakdown.lineItems.map((line) => ({
+            ...line,
+            supplyType: undefined,
+            cgstAmount: undefined,
+            sgstAmount: undefined,
+            igstAmount: undefined,
+            taxConfigurationComplete: false,
+          })),
+        };
+
     return {
       pincode: pin,
       serviceable,
@@ -297,6 +413,11 @@ export class CheckoutService {
       installationCharge,
       deliveryCharge,
       discount,
+      taxBreakdown,
+      taxConfigurationComplete: taxBreakdown.taxConfigurationComplete,
+      taxConfigurationIssues: taxBreakdown.taxConfigurationIssues,
+      placeOfSupply,
+      supplyType,
       total: money(
         Math.max(0, itemsSubtotal + installationCharge + deliveryCharge - discount),
       ),

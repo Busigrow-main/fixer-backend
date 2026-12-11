@@ -18,6 +18,7 @@ export type BookingMailInput = {
   total: number;
   totalLabel: string;
   partWarranties?: string[];
+  gstSummary?: string[];
 };
 
 function facts(input: BookingMailInput): string {
@@ -212,7 +213,8 @@ export function buildBillEmail(input: BookingMailInput) {
     'Final breakdown',
     ...input.lines.map((line) => `${line.label}${line.detail ? ` (${line.detail})` : ''}: ${formatInr(line.amount)}`),
     `${input.totalLabel}: ${formatInr(input.total)}`,
-    'Service amounts are pre-GST; GST is added on top.',
+    'Customer prices include GST. The total shown is the final amount payable.',
+    ...(input.gstSummary?.length ? ['GST breakdown', ...input.gstSummary] : []),
     '',
     'Labour for the same fault is covered for 60 days from completion.',
     ...(input.partWarranties?.length
@@ -232,8 +234,9 @@ export function buildBillEmail(input: BookingMailInput) {
       <div style="height:1px;background:#E8E8EA;margin:8px 0 18px;"></div>
       <div style="font-family:Arial,Helvetica,sans-serif;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:#C8102E;">Final breakdown</div>
       ${renderLedger(input.lines, input.totalLabel, input.total, {
-        gstNote: 'Service amounts are pre-GST; GST is added on top of the taxable value.',
+        gstNote: 'Price inclusive of GST. The displayed total is the final amount payable.',
       })}
+      ${input.gstSummary?.length ? `<div style="margin-top:12px;padding:12px 14px;background:#F7F7F8;border-radius:12px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.6;color:#64646B;">${input.gstSummary.map((line) => `<div>${escapeHtml(line)}</div>`).join('')}</div>` : ''}
       <p style="margin:22px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.6;color:#64646B;">
         Labour for the same fault is covered for 60 days from completion.
       </p>

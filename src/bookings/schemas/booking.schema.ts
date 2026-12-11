@@ -87,10 +87,80 @@ export class AdditionalCharge {
 
   @Prop({ required: true, default: 0 })
   amount: number;
+
+  /** Optional verified tax rate and SAC; the generator does not infer missing values. */
+  @Prop({ min: 0, max: 100 })
+  taxPercent?: number;
+
+  @Prop({ trim: true })
+  sacCode?: string;
 }
 
 export const AdditionalChargeSchema =
   SchemaFactory.createForClass(AdditionalCharge);
+
+@Schema({ _id: false })
+export class InvoiceLineSnapshot {
+  @Prop({ required: true })
+  description: string;
+
+  @Prop({ required: true, min: 0 })
+  quantity: number;
+
+  @Prop({ required: true, min: 0 })
+  unitPrice: number;
+
+  @Prop({ required: true, min: 0 })
+  grossAmount: number;
+
+  @Prop({ min: 0 })
+  amount?: number;
+
+  @Prop({ min: 0 })
+  grossAmountBeforeDiscount?: number;
+
+  @Prop({ min: 0 })
+  discountAmount?: number;
+
+  @Prop({ min: 0 })
+  taxableAmount?: number;
+
+  @Prop({ min: 0 })
+  taxPercent?: number;
+
+  @Prop({ min: 0 })
+  taxAmount?: number;
+
+  @Prop({ min: 0 })
+  cgstAmount?: number;
+
+  @Prop({ min: 0 })
+  sgstAmount?: number;
+
+  @Prop({ min: 0 })
+  igstAmount?: number;
+
+  @Prop({ trim: true })
+  classificationCode?: string;
+
+  @Prop({ type: String, enum: ['HSN', 'SAC'] })
+  classificationType?: 'HSN' | 'SAC';
+
+  @Prop({ type: String, enum: ['INTRA', 'INTER'] })
+  supplyType?: 'INTRA' | 'INTER';
+
+  @Prop({ type: String, enum: ['INCLUSIVE', 'EXCLUSIVE'] })
+  priceMode?: 'INCLUSIVE' | 'EXCLUSIVE';
+
+  @Prop()
+  taxConfigurationComplete?: boolean;
+
+  @Prop({ default: false })
+  warrantyCovered: boolean;
+}
+
+export const InvoiceLineSnapshotSchema =
+  SchemaFactory.createForClass(InvoiceLineSnapshot);
 
 @Schema({ _id: false })
 export class InvoiceData {
@@ -119,6 +189,8 @@ export class InvoiceData {
         warrantyCovered: Boolean,
         warrantyMonths: Number,
         serialNumber: String,
+        gstRatePercent: Number,
+        hsnCode: String,
       },
     ],
     default: [],
@@ -128,17 +200,23 @@ export class InvoiceData {
     quantity: number;
     cost: number;
     isThirdParty: boolean;
+    gstRatePercent?: number;
+    hsnCode?: string;
   }[];
+
+  @Prop({ type: [InvoiceLineSnapshotSchema], default: [] })
+  lineItems?: InvoiceLineSnapshot[];
 
   @Prop({ default: 0 })
   totalAmount: number;
 
-  /** Pre-GST taxable value (service bills are EXCLUSIVE — GST added on top). */
+  /** Sum of taxable values for configured inclusive invoice lines. */
   @Prop({ default: 0 })
   taxableValue: number;
 
-  @Prop({ default: 18 })
-  taxPercent: number;
+  /** Set only when all configured invoice lines use the same rate. */
+  @Prop({ min: 0, max: 100 })
+  taxPercent?: number;
 
   @Prop({ default: 0 })
   taxAmount: number;
@@ -152,16 +230,33 @@ export class InvoiceData {
   @Prop({ default: 0 })
   igstAmount: number;
 
-  /** Service bills default EXCLUSIVE; shop orders use INCLUSIVE. */
-  @Prop({ default: 'EXCLUSIVE' })
-  priceMode: string;
+  @Prop({ type: String, enum: ['INCLUSIVE', 'EXCLUSIVE'] })
+  priceMode?: 'INCLUSIVE' | 'EXCLUSIVE';
 
-  @Prop({ default: 'INTRA' })
-  supplyType: string;
+  @Prop({ type: String, enum: ['INTRA', 'INTER'] })
+  supplyType?: 'INTRA' | 'INTER';
 
-  /** SAC for the primary service line (998715 / 998713). */
+  @Prop({ trim: true })
+  placeOfSupply?: string;
+
+  /** Configured SAC snapshot for the primary repair service line. */
   @Prop()
   sacCode?: string;
+
+  @Prop()
+  taxConfigurationComplete?: boolean;
+
+  @Prop({ type: [String], default: [] })
+  taxConfigurationIssues?: string[];
+
+  @Prop({ min: 0, default: 0 })
+  discountAmount?: number;
+
+  @Prop({ min: 1 })
+  calculationVersion?: number;
+
+  @Prop({ type: Date })
+  finalizedAt?: Date;
 
   @Prop()
   generatedAt: Date;

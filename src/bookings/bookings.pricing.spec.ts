@@ -134,13 +134,13 @@ describe('BookingsService – Pricing', () => {
 
     const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
     expect(result.invoiceData.serviceTotal).toBe(1199); // 119900 paise = ₹1199
-    // Exclusive 18% — GST added on top of service charge.
-    expect(result.invoiceData.priceMode).toBe('EXCLUSIVE');
+    // Catalog service prices are the final gross amount paid by the customer.
+    expect(result.invoiceData.priceMode).toBe('INCLUSIVE');
     expect(result.invoiceData.taxPercent).toBe(18);
-    expect(result.invoiceData.sacCode).toBe('998713'); // ac-repair slug
-    expect(result.invoiceData.taxableValue).toBe(1199);
-    expect(result.invoiceData.taxAmount).toBeCloseTo(215.82, 2); // 1199 * 0.18
-    expect(result.invoiceData.totalAmount).toBeCloseTo(1414.82, 2);
+    expect(result.invoiceData.sacCode).toBe('998713'); // existing AC repair SAC mapping
+    expect(result.invoiceData.taxableValue).toBeCloseTo(1016.10, 2);
+    expect(result.invoiceData.taxAmount).toBeCloseTo(182.90, 2);
+    expect(result.invoiceData.totalAmount).toBe(1199);
     expect(result.invoiceData.cgstAmount + result.invoiceData.sgstAmount).toBeCloseTo(
       result.invoiceData.taxAmount,
       2,
@@ -371,7 +371,7 @@ describe('BookingsService – Pricing', () => {
       displayLabel: 'Current total',
       estimatedAmount: 499,
       serviceTotal: 700,
-      totalAmount: 826,
+      totalAmount: 700,
     });
     expect(row.adminNotes).toBeUndefined();
     expect(row.reviewRemarks).toBeUndefined();
@@ -447,7 +447,7 @@ describe('BookingsService – Pricing', () => {
       hasExtras: true,
       serviceTotal: 1199,
       partsTotal: 200,
-      totalAmount: 1709.82,
+      totalAmount: 1449,
       estimatedAmount: 499,
     });
   });

@@ -67,6 +67,125 @@ describe('PartOrdersService Shop compatibility', () => {
     expect(order.items[0].warrantyMonthsAtPurchase).toBe(12);
   });
 
+  it('keeps a configured ₹100 Shop part at ₹100 payable', async () => {
+    const part = await sparePartModel.create({
+      sku: 'SP-INCLUSIVE-100', slug: 'inclusive-part-100', name: 'Inclusive test part',
+      applianceTypeSlug: 'refrigerator', price: 10000, stock: 5, isInStock: true,
+      gstRatePercent: 18, hsnCode: '8532',
+    });
+
+    const order = await service.create({
+      orderType: 'part', contactData,
+      items: [{ partId: String(part._id), quantity: 1 }],
+    }, new Types.ObjectId().toString(), {
+      placeOfSupply: 'Bihar',
+      supplyType: 'INTRA',
+    });
+
+    expect((order.invoiceData?.lineItems?.[0] as any).toObject()).toMatchObject({
+      unitPrice: 100,
+      amount: 100,
+      grossAmount: 100,
+      taxableAmount: 84.75,
+      taxAmount: 15.25,
+      cgstAmount: 7.63,
+      sgstAmount: 7.62,
+      hsn: '8532',
+      priceMode: 'INCLUSIVE',
+    });
+    expect(order.invoiceData?.totalAmount).toBe(100);
+  });
+
+  it('extracts GST without inventing a split when an order has no place-of-supply data', async () => {
+    const part = await sparePartModel.create({
+      sku: 'SP-UNKNOWN-STATE', slug: 'unknown-state-part', name: 'Unknown state part',
+      applianceTypeSlug: 'refrigerator', price: 10000, stock: 5, isInStock: true,
+      gstRatePercent: 18, hsnCode: '8532',
+    });
+    const order = await service.create({
+      orderType: 'part', contactData,
+      items: [{ partId: String(part._id), quantity: 1 }],
+    }, new Types.ObjectId().toString());
+
+    expect(order.invoiceData?.totalAmount).toBe(100);
+    expect(order.invoiceData?.subtotal).toBe(84.75);
+    expect(order.invoiceData?.taxAmount).toBe(15.25);
+    expect(order.invoiceData?.cgstAmount).toBe(0);
+    expect(order.invoiceData?.sgstAmount).toBe(0);
+    expect(order.invoiceData?.igstAmount).toBe(0);
+    expect(order.invoiceData?.supplyType).toBeUndefined();
+    expect(order.invoiceData?.taxConfigurationComplete).toBe(false);
+  });
+
+  it('uses the appliance selling price, not nlcPrice, and extracts GST from ₹10,000', async () => {
+    const appliance = await applianceModel.create({
+      slug: 'inclusive-ac-10000', name: 'Inclusive test AC', brand: 'Fixxer', modelNumber: 'M2', sku: 'AC-INCL',
+      price: 10000, nlcPrice: 7000, capacityTon: 1.5, starRating: 5, acType: 'split',
+      isInverter: true, images: ['image'], applianceCategory: 'ac', gstRatePercent: 18, hsnCode: '8415',
+    });
+
+    const order = await service.create({
+      orderType: 'appliance', contactData,
+      applianceItem: { applianceId: String(appliance._id), slug: appliance.slug, name: appliance.name, quantity: 1 } as any,
+    }, new Types.ObjectId().toString(), {
+      placeOfSupply: 'Bihar',
+      supplyType: 'INTRA',
+    });
+
+    expect(order.applianceItem?.price).toBe(10000);
+    expect((order.invoiceData?.lineItems?.[0] as any).toObject()).toMatchObject({
+      unitPrice: 10000,
+      amount: 10000,
+      grossAmount: 10000,
+      taxableAmount: 8474.58,
+      taxAmount: 1525.42,
+      cgstAmount: 762.71,
+      sgstAmount: 762.71,
+      hsn: '8415',
+      priceMode: 'INCLUSIVE',
+    });
+    expect(order.invoiceData?.totalAmount).toBe(10000);
+  });
+
+  it('supports fractional bill quantities with inclusive per-line rounding', async () => {
+    const part = await sparePartModel.create({
+      sku: 'SP-FRACTIONAL', slug: 'fractional-part', name: 'Fractional test part',
+      applianceTypeSlug: 'refrigerator', price: 10000, stock: 5, isInStock: true,
+      gstRatePercent: 18, hsnCode: '8532',
+    });
+    const order = await service.create({
+      orderType: 'part', contactData,
+      items: [{ partId: String(part._id), quantity: 1 }],
+    }, new Types.ObjectId().toString());
+
+    const updated = await service.upsertBill(String((order as any)._id), {
+      lineItems: [{ description: 'Fractional test part', quantity: 1.5, unitPrice: 100, taxPercent: 18, hsn: '8532' }],
+      placeOfSupply: 'Bihar',
+      supplyType: 'INTRA',
+    } as any);
+
+    expect(updated.invoiceData?.lineItems?.[0]?.quantity).toBe(1.5);
+    expect(updated.invoiceData?.lineItems?.[0]?.amount).toBe(150);
+    expect(updated.invoiceData?.lineItems?.[0]?.taxableAmount).toBe(127.12);
+    expect(updated.invoiceData?.totalAmount).toBe(150);
+  });
+
+  it('requires verified place-of-supply data before manually calculating an invoice', async () => {
+    const part = await sparePartModel.create({
+      sku: 'SP-MISSING-STATE', slug: 'missing-state-part', name: 'Missing state test part',
+      applianceTypeSlug: 'refrigerator', price: 10000, stock: 5, isInStock: true,
+      gstRatePercent: 18, hsnCode: '8532',
+    });
+    const order = await service.create({
+      orderType: 'part', contactData,
+      items: [{ partId: String(part._id), quantity: 1 }],
+    }, new Types.ObjectId().toString());
+
+    await expect(service.upsertBill(String((order as any)._id), {
+      lineItems: [{ description: 'Missing state test part', quantity: 1, unitPrice: 100, taxPercent: 18, hsn: '8532' }],
+    } as any)).rejects.toThrow(/Verified place of supply and supply type are required/);
+  });
+
   it('snapshots appliance warranty fields from the catalog, not the submitted item', async () => {
     const appliance = await applianceModel.create({
       slug: 'ac-test-1', name: 'Test AC', brand: 'Fixxer', modelNumber: 'M1', sku: 'AC-1',
@@ -144,6 +263,28 @@ describe('PartOrdersService Shop compatibility', () => {
     expect(customer.invoiceAvailable).toBe(true);
   });
 
+  it('does not recalculate a finalized invoice after catalog price changes', async () => {
+    const part = await sparePartModel.create({
+      sku: 'SP-FROZEN', slug: 'frozen-part', name: 'Frozen price part',
+      applianceTypeSlug: 'refrigerator', price: 10000, stock: 5, isInStock: true,
+      gstRatePercent: 18, hsnCode: '8532',
+    });
+    const order = await service.create({ contactData, items: [{ partId: String(part._id), quantity: 1 }] }, new Types.ObjectId().toString());
+    const id = String((order as any)._id);
+    const delivered = await service.updateStatus(id, 'DELIVERED');
+    await sparePartModel.updateOne({ _id: part._id }, { $set: { price: 90000, gstRatePercent: 5 } });
+
+    const retried = await service.updateStatus(id, 'DELIVERED');
+
+    expect(delivered.invoiceData?.totalAmount).toBe(100);
+    expect(retried.invoiceData?.totalAmount).toBe(100);
+    expect(retried.invoiceData?.lineItems?.[0]?.taxPercent).toBe(18);
+    expect(retried.invoiceData?.finalizedAt).toEqual(delivered.invoiceData?.finalizedAt);
+    await expect(service.upsertBill(id, {
+      lineItems: [{ description: 'Changed line', quantity: 1, unitPrice: 900 }],
+    } as any)).rejects.toThrow(/Finalized or paid invoices cannot be edited/);
+  });
+
   it('preserves admin billing, mark-paid, and tracking behavior', async () => {
     const part = await sparePartModel.create({
       sku: 'SP-TEST-3', slug: 'part-test-3', name: 'Test part 3',
@@ -154,6 +295,8 @@ describe('PartOrdersService Shop compatibility', () => {
     }, new Types.ObjectId().toString());
     await service.upsertBill(String((order as any)._id), {
       lineItems: [{ description: 'Test part 3', quantity: 1, unitPrice: 125 }],
+      placeOfSupply: 'Bihar',
+      supplyType: 'INTRA',
     });
     const paid = await service.markPaymentComplete(String((order as any)._id));
     expect(paid.paymentStatus).toBe('PAID');

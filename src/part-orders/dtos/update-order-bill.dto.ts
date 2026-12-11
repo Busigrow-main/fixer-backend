@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import {
   IsArray,
+  IsBoolean,
   IsIn,
   IsNumber,
   IsOptional,
@@ -14,12 +15,34 @@ export class BillLineItemDto {
   description: string;
 
   @IsNumber()
-  @Min(1)
+  @Min(0.001)
   quantity: number;
 
   @IsNumber()
   @Min(0)
   unitPrice: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  taxPercent?: number;
+
+  @IsOptional()
+  @IsString()
+  hsn?: string;
+
+  @IsOptional()
+  @IsIn(['HSN', 'SAC'])
+  classificationType?: 'HSN' | 'SAC';
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  discountAmount?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  discountEligible?: boolean;
 }
 
 export class InvoiceSoldByDto {
