@@ -634,7 +634,11 @@ export class BookingsService {
       delete customerBooking.reviewedAt;
       delete customerBooking.reviewRemarks;
       if (customerBooking.invoiceData) {
-        customerBooking.invoiceData = { ...customerBooking.invoiceData };
+        const invoiceData = customerBooking.invoiceData;
+        customerBooking.invoiceData =
+          typeof invoiceData.toObject === 'function'
+            ? invoiceData.toObject()
+            : { ...invoiceData };
         delete customerBooking.invoiceData.manualOverride;
         delete customerBooking.invoiceData.technicianNet;
         delete customerBooking.invoiceData.fixxerNet;
