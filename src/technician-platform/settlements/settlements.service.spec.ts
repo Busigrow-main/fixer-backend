@@ -476,7 +476,7 @@ describe('SettlementsService', () => {
     });
   });
 
-  it('keeps rejected and cancelled settlement earnings finalized', async () => {
+  it('releases rejected and cancelled settlement earnings', async () => {
     const adminId = new Types.ObjectId().toString();
     const rejectedTechnicianId = new Types.ObjectId();
     const cancelledTechnicianId = new Types.ObjectId();
@@ -515,7 +515,7 @@ describe('SettlementsService', () => {
 
     expect(
       await settlementItemModel.countDocuments({
-        claimStatus: SettlementItemClaimStatus.FINALIZED,
+        claimStatus: SettlementItemClaimStatus.RELEASED,
       }),
     ).toBe(2);
     await expect(
