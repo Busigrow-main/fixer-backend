@@ -30,7 +30,15 @@ export class SparePartUsage {
   partName?: string;
 
   @Prop()
+  /** Unit customer-billed price for invoice generation; not technician settlement cost. */
   cost?: number;
+
+  /** Tax values captured for self-sourced parts or copied from the catalog at issue time. */
+  @Prop({ min: 0, max: 100 })
+  gstRatePercent?: number;
+
+  @Prop({ trim: true, uppercase: true })
+  hsnCode?: string;
 
   @Prop()
   vendor?: string;

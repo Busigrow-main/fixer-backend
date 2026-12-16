@@ -48,6 +48,16 @@ const CATEGORIES = [
 const image =
   'https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&q=80&w=600';
 
+// Business-verified GST metadata keyed by part category name (selling price
+// is GST-inclusive; the rate is extracted, never added on top).
+// Populate ONLY with rates/HSN confirmed by the business — never guess.
+// Categories without an entry seed without GST fields and show as Pending
+// on invoices until configured via Admin → Spare Parts or the backfill script.
+const VERIFIED_GST_BY_CATEGORY: Record<
+  string,
+  { gstRatePercent?: number; hsnCode?: string }
+> = {};
+
 function buildParts() {
   return Array.from({ length: TARGET_SPARE_PARTS }, (_, index) => {
     const category = CATEGORIES[index % CATEGORIES.length];
@@ -55,6 +65,7 @@ function buildParts() {
     const brand = BRANDS[index % BRANDS.length];
     const universal = index % 11 === 0;
     const partNumber = `FIX-DEMO-${String(index + 1).padStart(4, '0')}`;
+    const verifiedGst = VERIFIED_GST_BY_CATEGORY[category[1]];
 
     return {
       sku: `SP-FIX-DEMO-${String(index + 1).padStart(4, '0')}`,
@@ -81,6 +92,10 @@ function buildParts() {
       searchKeywords: [partNumber, type.slug, category[0]],
       installationDifficulty: { type: index % 4 === 0 ? 'Professional Only' : 'Medium' },
       warrantyMonths: index % 5 === 0 ? 12 : index % 5 === 1 ? 2 : index % 5 === 2 ? 0 : 6,
+      ...(verifiedGst?.gstRatePercent !== undefined
+        ? { gstRatePercent: verifiedGst.gstRatePercent }
+        : {}),
+      ...(verifiedGst?.hsnCode ? { hsnCode: verifiedGst.hsnCode } : {}),
       isActive: true,
     };
   });

@@ -163,6 +163,34 @@ describe('VisitsService inventory quantity', () => {
     );
   });
 
+  it('snapshots verified catalog GST rate and HSN onto the usage at issue time', async () => {
+    const { visit } = await seedAssignedJob();
+    const spare = await seedPart(10);
+    await sparePartModel.updateOne(
+      { _id: spare._id },
+      { $set: { gstRatePercent: 18, hsnCode: '8415' } },
+    );
+
+    const usage = await service.addSparePartToVisit(String(visit._id), {
+      isThirdParty: false,
+      sparePartId: String(spare._id),
+      quantity: 2,
+    });
+
+    expect((usage as any).gstRatePercent).toBe(18);
+    expect((usage as any).hsnCode).toBe('8415');
+
+    const explicit = await service.addSparePartToVisit(String(visit._id), {
+      isThirdParty: false,
+      sparePartId: String(spare._id),
+      quantity: 1,
+      gstRatePercent: 12,
+      hsnCode: '8414',
+    });
+    expect((explicit as any).gstRatePercent).toBe(12);
+    expect((explicit as any).hsnCode).toBe('8414');
+  });
+
   it.each([undefined, null, 0, -1, 1.5])(
     'rejects invalid issue quantity %s without changing stock',
     async (quantity) => {

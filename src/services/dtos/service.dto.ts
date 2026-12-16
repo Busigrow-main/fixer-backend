@@ -12,6 +12,12 @@ export class ServiceSubCategoryDto {
 
   @ApiPropertyOptional({ description: 'Price in paise' })
   priceNumeric?: number;
+
+  @ApiPropertyOptional({ description: 'Verified GST rate for this service price' })
+  gstRatePercent?: number;
+
+  @ApiPropertyOptional({ description: 'Verified SAC classification' })
+  sacCode?: string;
 }
 
 export class CreateServiceDto {
@@ -29,6 +35,12 @@ export class CreateServiceDto {
 
   @ApiPropertyOptional({ description: 'Starting price in paise' })
   startingPriceNumeric?: number;
+
+  @ApiPropertyOptional({ description: 'Verified GST rate for this service price' })
+  gstRatePercent?: number;
+
+  @ApiPropertyOptional({ description: 'Verified SAC classification' })
+  sacCode?: string;
 
   @ApiProperty()
   icon: string;

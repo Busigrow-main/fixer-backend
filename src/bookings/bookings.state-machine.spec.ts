@@ -188,6 +188,10 @@ describe('BookingsService – State Machine', () => {
     expect(doc!.sheetLockedBy).toBe('SYSTEM');
     expect(doc!.isBilled).toBe(true);
     expect(doc!.status).toBe('COMPLETED');
+    expect(doc!.invoiceData?.totalAmount).toBe(100);
+    expect(doc!.invoiceData?.taxableValue).toBe(84.75);
+    expect(doc!.invoiceData?.taxAmount).toBe(15.25);
+    expect(doc!.invoiceData?.priceMode).toBe('INCLUSIVE');
   });
 
   async function createEligibleTech(overrides: Record<string, unknown> = {}) {

@@ -73,6 +73,12 @@ import { LIVE_JOB_STATUSES } from '../technician-engine/technician-engine';
 import { assertValidCalendarDate } from '../common/calendar-date';
 import { GstService } from '../gst/gst.service';
 import {
+  allocateGrossDiscount,
+  findStateInAddressText,
+  inclusiveInvoiceBreakdown,
+  resolveInvoiceSupplyType,
+} from '../common/inclusive-invoice';
+import {
   FIXXER_SERVICE_GST_PERCENT,
   fixxerServiceSac,
 } from '../gst/gst.types';
@@ -117,6 +123,22 @@ function getServiceNow() {
     date: `${parts.year}-${String(parts.month).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}`,
     minutes: parts.hour * 60 + parts.minute,
   };
+}
+
+/** Version stamped on every newly generated invoice snapshot. */
+export const INVOICE_TEMPLATE_VERSION = 'fixxer-tax-invoice-v2';
+
+/** Indian financial year code (April–March), e.g. 15 Dec 2026 → '26-27'. */
+export function invoiceFyCode(date: Date = new Date()): string {
+  const startYear = date.getMonth() >= 3 ? date.getFullYear() : date.getFullYear() - 1;
+  const start = String(startYear % 100).padStart(2, '0');
+  const end = String((startYear + 1) % 100).padStart(2, '0');
+  return `${start}-${end}`;
+}
+
+/** Sequential invoice number, e.g. FX/26-27/000123 (15 chars, max 16). */
+export function formatSequentialInvoiceNumber(fy: string, seq: number): string {
+  return `FX/${fy}/${String(seq).padStart(6, '0')}`;
 }
 
 @Injectable()
@@ -629,7 +651,11 @@ export class BookingsService {
       delete customerBooking.reviewedAt;
       delete customerBooking.reviewRemarks;
       if (customerBooking.invoiceData) {
-        customerBooking.invoiceData = { ...customerBooking.invoiceData };
+        const invoiceData = customerBooking.invoiceData;
+        customerBooking.invoiceData =
+          typeof invoiceData.toObject === 'function'
+            ? invoiceData.toObject()
+            : { ...invoiceData };
         delete customerBooking.invoiceData.manualOverride;
         delete customerBooking.invoiceData.technicianNet;
         delete customerBooking.invoiceData.fixxerNet;
@@ -670,7 +696,7 @@ export class BookingsService {
   }
 
   private async syncInvoicePartsFromVisits(booking: any, _visits: any[]) {
-    // Rebuild invoice (parts + exclusive GST on top) via the shared generator.
+    // Refresh the invoice snapshot from visits; customer prices are GST-inclusive.
     return this.generateInvoiceData(String(booking._id), { returnDetail: false });
   }
 
@@ -2320,6 +2346,16 @@ export class BookingsService {
       );
     }
 
+    if (
+      booking.isBilled ||
+      booking.paidAt ||
+      booking.invoiceData?.finalizedAt
+    ) {
+      throw new BadRequestException(
+        'Finalized or paid invoices cannot be edited; create an audited correction instead',
+      );
+    }
+
     const setOps: Record<string, any> =
       {};
     const events: BookingChangeEventInput[] = [];
@@ -2386,21 +2422,31 @@ export class BookingsService {
     if (!existing) {
       throw new NotFoundException('Booking not found');
     }
+    if (existing.invoiceData?.finalizedAt || existing.paidAt) {
+      return this.populateBookingDetail(id);
+    }
+
+    // Calculate the first final snapshot before setting isBilled.
+    await this.generateInvoiceData(id, { returnDetail: false });
     const previousStatus = existing.status;
 
-    const booking =
-      await this.bookingModel
-        .findByIdAndUpdate(
-          id,
-          {
+    const finalizedAt = new Date();
+    const booking = await this.bookingModel
+      .findByIdAndUpdate(
+        id,
+        {
+          $set: {
             isBilled: true,
             status: 'COMPLETED',
-            sheetLockedAt: new Date(),
+            sheetLockedAt: finalizedAt,
             sheetLockedBy: 'SYSTEM',
+            'invoiceData.finalizedAt': finalizedAt,
+            'invoiceData.calculationVersion': 2,
           },
-          { returnDocument: 'after' },
-        )
-        .exec();
+        },
+        { returnDocument: 'after' },
+      )
+      .exec();
 
     if (!booking) {
       throw new NotFoundException(
@@ -2506,17 +2552,58 @@ export class BookingsService {
     return booking;
   }
 
+  /**
+   * Return the booking's invoice number, allocating the next sequential
+   * FY number (FX/26-27/000123) when none exists yet. Allocation is atomic
+   * ($inc on a per-FY counter document) and idempotent: an existing number
+   * (including every historical FX-… number) is always preserved, and
+   * concurrent calls for the same booking converge on the persisted value.
+   */
+  async ensureSequentialInvoiceNumber(
+    bookingId: string,
+    existingNumber?: string | null,
+  ): Promise<string> {
+    const current = String(existingNumber || '').trim();
+    if (current) return current;
+
+    const counters = (this.bookingModel as any).db.collection('invoicecounters');
+    const fy = invoiceFyCode(new Date());
+    const counter = await counters.findOneAndUpdate(
+      { _id: `FX-${fy}` },
+      { $inc: { seq: 1 }, $setOnInsert: { fy } },
+      { upsert: true, returnDocument: 'after' },
+    );
+    const candidate = formatSequentialInvoiceNumber(fy, Number(counter?.seq) || 1);
+
+    const claimed = await this.bookingModel
+      .updateOne(
+        {
+          _id: bookingId,
+          $or: [
+            { 'jobDetails.invoiceNumber': { $exists: false } },
+            { 'jobDetails.invoiceNumber': '' },
+            { 'jobDetails.invoiceNumber': null },
+          ],
+        },
+        { $set: { 'jobDetails.invoiceNumber': candidate } },
+      )
+      .exec();
+    if (claimed?.modifiedCount > 0) return candidate;
+
+    const fresh: any = await this.bookingModel
+      .findById(bookingId)
+      .select('jobDetails.invoiceNumber')
+      .lean()
+      .exec();
+    return String(fresh?.jobDetails?.invoiceNumber || candidate).trim();
+  }
+
   async generateInvoiceData(
     id: string,
     opts: { returnDetail?: boolean } = {
       returnDetail: true,
     },
   ): Promise<any> {
-    const visits =
-      await this.visitsService.findByBooking(
-        id,
-      );
-
     const booking =
       await this.bookingModel
         .findById(id)
@@ -2528,10 +2615,48 @@ export class BookingsService {
       );
     }
 
+    const invoiceSnapshot = booking.invoiceData as any;
+    const hasStoredInvoice = !!(
+      invoiceSnapshot?.generatedAt ||
+      invoiceSnapshot?.finalizedAt ||
+      invoiceSnapshot?.calculationVersion ||
+      invoiceSnapshot?.lineItems?.length ||
+      Number(invoiceSnapshot?.totalAmount) > 0 ||
+      Number(invoiceSnapshot?.serviceTotal) > 0 ||
+      Number(invoiceSnapshot?.partsTotal) > 0
+    );
+    const isPaid =
+      !!booking.paidAt ||
+      ['PAID_CASH', 'PAID_ONLINE', 'PAID', 'PAYMENT_COLLECTED'].includes(
+        String(booking.paymentStatus || '').toUpperCase(),
+      );
+    if (
+      hasStoredInvoice &&
+      (invoiceSnapshot?.finalizedAt || isPaid || booking.isBilled)
+    ) {
+      return opts.returnDetail === false
+        ? booking
+        : this.populateBookingDetail(id);
+    }
+
+    const visits = await this.visitsService.findByBooking(id);
+
     // --- Service Total ---
     let serviceTotal: number;
     let serviceLabel = 'Service charge';
-    let serviceDoc: ServiceDocument | null = null;
+    const serviceDoc: ServiceDocument | null = booking.serviceId
+      ? await this.serviceModel.findById(booking.serviceId).exec()
+      : null;
+    const serviceSubCategory: any = serviceDoc
+      ? this.findSubCategoryById(serviceDoc, booking.subCategoryId)
+      : null;
+    const sacCode =
+      serviceSubCategory?.sacCode ||
+      serviceDoc?.sacCode ||
+      fixxerServiceSac(serviceDoc?.slug || serviceDoc?.name || serviceLabel);
+    const serviceRate = Number(
+      serviceSubCategory?.gstRatePercent ?? serviceDoc?.gstRatePercent ?? FIXXER_SERVICE_GST_PERCENT,
+    );
 
     if (booking.invoiceData?.manualOverride) {
       serviceTotal = Number(booking.invoiceData.serviceTotal) || 0;
@@ -2543,46 +2668,35 @@ export class BookingsService {
     } else {
       serviceTotal = 0;
 
-      serviceDoc = await this.serviceModel
-        .findById(booking.serviceId)
-        .exec();
-
       if (serviceDoc) {
         serviceLabel =
           serviceDoc.name ||
           serviceDoc.title ||
           serviceLabel;
-        const subCat =
-          this.findSubCategoryById(
-            serviceDoc,
-            booking.subCategoryId,
-          );
 
-        if (subCat) {
+        if (serviceSubCategory) {
           // Prefer numeric field; fall back to string parse for legacy data
           serviceTotal =
-            subCat.priceNumeric != null
-              ? subCat.priceNumeric / 100
+            serviceSubCategory.priceNumeric != null
+              ? serviceSubCategory.priceNumeric / 100
               : this.parseNumericPrice(
-                  subCat.price,
+                  serviceSubCategory.price,
                 );
-          if (subCat.name) {
-            serviceLabel = `${serviceDoc.name || serviceLabel} — ${subCat.name}`;
+          if (serviceSubCategory.name) {
+            serviceLabel = `${serviceDoc.name || serviceLabel} — ${serviceSubCategory.name}`;
           }
         }
 
         if (!serviceTotal) {
           serviceTotal =
-            (serviceDoc as any)
-              .startingPriceNumeric !=
-            null
-              ? (serviceDoc as any)
-                  .startingPriceNumeric /
-                100
-              : this.parseNumericPrice(
-                  serviceDoc.startingPrice,
-                );
+            (serviceDoc as any).startingPriceNumeric != null
+              ? (serviceDoc as any).startingPriceNumeric / 100
+              : this.parseNumericPrice(serviceDoc.startingPrice);
         }
+      }
+
+      if (!serviceTotal && Number(booking.estimatedAmount) > 0) {
+        serviceTotal = Number(booking.estimatedAmount);
       }
     }
 
@@ -2597,6 +2711,8 @@ export class BookingsService {
       warrantyCovered?: boolean;
       warrantyMonths?: number;
       serialNumber?: string;
+      gstRatePercent?: number;
+      hsnCode?: string;
     }[] = [];
 
     for (const visit of visits as any[]) {
@@ -2633,7 +2749,7 @@ export class BookingsService {
         }
 
         partsTotal +=
-          cost * quantity;
+          Math.round((cost * quantity + Number.EPSILON) * 100) / 100;
 
         sparePartsSummary.push({
           partName,
@@ -2649,6 +2765,8 @@ export class BookingsService {
           serialNumber:
             usage.serialNumber ||
             undefined,
+          gstRatePercent: usage.gstRatePercent ?? usage.sparePartId?.gstRatePercent,
+          hsnCode: usage.hsnCode ?? usage.sparePartId?.hsnCode,
         });
       }
     }
@@ -2661,45 +2779,108 @@ export class BookingsService {
     const additionalTotal =
       additionalCharges.reduce(
         (sum: number, c: any) =>
-          sum + (c.amount || 0),
+          sum + Math.round(((Number(c.amount) || 0) + Number.EPSILON) * 100) / 100,
         0,
       );
 
-    const sacCode = fixxerServiceSac(
-      serviceDoc?.slug || serviceDoc?.name || serviceLabel,
+    const placeRecord =
+      typeof this.serviceablePincodesService.findActiveByPincode === 'function'
+        ? await this.serviceablePincodesService.findActiveByPincode(
+            String(booking.addressData?.zip || ''),
+          )
+        : null;
+    // Place of supply for services follows the recipient address on record:
+    // verified pincode record first, then the state named in the booking
+    // address, and only then any previously stored value. This prevents a
+    // stale stored state (e.g. supplier state) from silently overriding a
+    // customer address in another state. Finalized invoices return early
+    // above and are never rewritten here.
+    const placeOfSupply =
+      placeRecord?.state?.trim() ||
+      findStateInAddressText(booking.addressData?.text) ||
+      booking.invoiceData?.placeOfSupply ||
+      undefined;
+    const resolvedSupplyType = resolveInvoiceSupplyType(placeOfSupply);
+    const supplyTypeConfigured = !!(
+      resolvedSupplyType ||
+      booking.invoiceData?.supplyType ||
+      typeof this.serviceablePincodesService.findActiveByPincode !== 'function'
     );
-
-    // Service prices are pre-GST; engine adds tax on top (shop is the reverse: inclusive).
-    const gst = this.gstService.breakdown({
-      lineItems: [
-        ...(serviceTotal > 0
-          ? [
-              {
-                description: serviceLabel,
-                quantity: 1,
-                unitPrice: serviceTotal,
-                hsn: sacCode,
-              },
-            ]
-          : []),
-        ...sparePartsSummary.map((part) => ({
-          description: part.partName || 'Spare part',
-          quantity: part.quantity || 1,
-          unitPrice: part.warrantyCovered ? 0 : part.cost || 0,
-          hsn: sacCode,
-        })),
-        ...additionalCharges.map((charge: any) => ({
-          description: charge.label || 'Additional charge',
-          quantity: 1,
-          unitPrice: Number(charge.amount) || 0,
-          hsn: sacCode,
-        })),
-      ],
-      taxPercent: FIXXER_SERVICE_GST_PERCENT,
-      priceMode: 'EXCLUSIVE' as const,
-      supplyType: 'INTRA' as const,
-    });
-
+    const supplyType =
+      resolvedSupplyType ||
+      (booking.invoiceData?.supplyType === 'INTER' ? 'INTER' : 'INTRA');
+    const invoiceLines: any[] = [
+      ...(serviceTotal > 0
+        ? [{
+            description: serviceLabel,
+            quantity: 1,
+            unitPrice: serviceTotal,
+            taxPercent: serviceRate,
+            classificationCode: sacCode,
+            classificationType: 'SAC' as const,
+            supplyType,
+          }]
+        : []),
+      ...sparePartsSummary.map((part) => ({
+        description: part.partName || 'Spare part',
+        quantity: part.quantity || 1,
+        unitPrice: part.warrantyCovered ? 0 : part.cost || 0,
+        taxPercent: part.gstRatePercent,
+        classificationCode: part.hsnCode,
+        classificationType: 'HSN' as const,
+        supplyType,
+        taxConfigRequired: !part.warrantyCovered,
+        warrantyCovered: !!part.warrantyCovered,
+      })),
+      ...additionalCharges.map((charge: any) => ({
+        description: charge.label || 'Additional repair charge',
+        quantity: 1,
+        unitPrice: Number(charge.amount) || 0,
+        taxPercent: charge.taxPercent,
+        classificationCode: charge.sacCode,
+        classificationType: 'SAC' as const,
+        supplyType,
+      })),
+    ];
+    const requestedDiscount = Math.max(
+      0,
+      Number((booking.invoiceData as any)?.discountAmount) || 0,
+    );
+    const discountShares = allocateGrossDiscount(
+      requestedDiscount,
+      invoiceLines.map((line) => line.quantity * line.unitPrice),
+    );
+    const discountAmount = discountShares.reduce((sum, amount) => sum + amount, 0);
+    const computedGst = inclusiveInvoiceBreakdown(
+      this.gstService,
+      invoiceLines.map((line, index) => ({
+        ...line,
+        discountAmount: discountShares[index],
+      })),
+      supplyType,
+    );
+    const gst = supplyTypeConfigured
+      ? computedGst
+      : {
+          ...computedGst,
+          supplyType: undefined,
+          cgstAmount: 0,
+          sgstAmount: 0,
+          igstAmount: 0,
+          taxConfigurationComplete: false,
+          taxConfigurationIssues: [
+            ...computedGst.taxConfigurationIssues,
+            'Place of supply requires verified supplier/customer state configuration',
+          ],
+          lineItems: computedGst.lineItems.map((line) => ({
+            ...line,
+            supplyType: undefined,
+            cgstAmount: undefined,
+            sgstAmount: undefined,
+            igstAmount: undefined,
+            taxConfigurationComplete: false,
+          })),
+        };
     const totalAmount = gst.totalAmount;
 
     const settlement =
@@ -2717,10 +2898,20 @@ export class BookingsService {
         serviceTotal,
       );
 
+    // Sequential numbering is allocation-once: finalized/historical numbers
+    // return early above and are never rewritten here.
+    const invoiceNumber = await this.ensureSequentialInvoiceNumber(
+      id,
+      (booking as any).jobDetails?.invoiceNumber,
+    );
+
     await this.bookingModel
       .findByIdAndUpdate(id, {
         $set: {
           estimatedAmount,
+          'jobDetails.invoiceNumber': invoiceNumber,
+          'invoiceData.invoiceNumber': invoiceNumber,
+          'invoiceData.templateVersion': INVOICE_TEMPLATE_VERSION,
           'invoiceData.generatedAt':
             new Date(),
           'invoiceData.partsTotal':
@@ -2733,6 +2924,11 @@ export class BookingsService {
             sparePartsSummary,
           'invoiceData.totalAmount':
             totalAmount,
+          'invoiceData.lineItems': gst.lineItems.map((line: any) => ({
+            ...line,
+            grossAmount: line.grossAmount ?? line.amount,
+            amount: line.amount,
+          })),
           'invoiceData.taxableValue': gst.taxableValue,
           'invoiceData.taxPercent': gst.taxPercent,
           'invoiceData.taxAmount': gst.taxAmount,
@@ -2741,7 +2937,19 @@ export class BookingsService {
           'invoiceData.igstAmount': gst.igstAmount,
           'invoiceData.priceMode': gst.priceMode,
           'invoiceData.supplyType': gst.supplyType,
+          'invoiceData.placeOfSupply': placeOfSupply,
           'invoiceData.sacCode': sacCode,
+          'invoiceData.taxConfigurationComplete':
+            gst.taxConfigurationComplete && supplyTypeConfigured,
+          'invoiceData.taxConfigurationIssues': [
+            ...gst.taxConfigurationIssues,
+            ...(supplyTypeConfigured
+              ? []
+              : ['Place of supply requires verified supplier/customer state configuration']),
+          ],
+          'invoiceData.classificationIssues': gst.classificationIssues || [],
+          'invoiceData.discountAmount': discountAmount,
+          'invoiceData.calculationVersion': 2,
           'invoiceData.technicianNet':
             settlement.technicianNet,
           'invoiceData.fixxerNet':

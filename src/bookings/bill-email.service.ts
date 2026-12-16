@@ -102,14 +102,17 @@ export class BillEmailService {
       serviceTotal: Number(booking.invoiceData?.serviceTotal || 0),
       parts: booking.invoiceData?.spareParts || [],
       additionalCharges: booking.invoiceData?.additionalCharges || [],
+      lineItems: booking.invoiceData?.lineItems || [],
       partsTotal: Number(booking.invoiceData?.partsTotal || 0),
       totalAmount: view.total,
       taxableValue: Number(booking.invoiceData?.taxableValue || 0),
-      taxPercent: Number(booking.invoiceData?.taxPercent || 0),
+      taxPercent: booking.invoiceData?.taxPercent,
       taxAmount: Number(booking.invoiceData?.taxAmount || 0),
       cgstAmount: Number(booking.invoiceData?.cgstAmount || 0),
       sgstAmount: Number(booking.invoiceData?.sgstAmount || 0),
       igstAmount: Number(booking.invoiceData?.igstAmount || 0),
+      taxConfigurationComplete: booking.invoiceData?.taxConfigurationComplete,
+      supplyType: booking.invoiceData?.supplyType === 'INTER' ? 'INTER' : 'INTRA',
       sacCode: booking.invoiceData?.sacCode,
       warrantyPeriod: booking.jobDetails?.warrantyPeriod || '60 Days',
       signature,
@@ -172,13 +175,7 @@ export class BillEmailService {
     const user = booking.userId as any;
     const invoice = booking.invoiceData || ({} as any);
     const id = String(booking._id);
-    const lines: EmailLine[] = [];
     const serviceName = (booking.serviceId as any)?.name || 'Appliance repair';
-    lines.push({
-      label: serviceName,
-      detail: 'Base service charge',
-      amount: Number(invoice.serviceTotal || 0),
-    });
     const partWarranties: string[] = [];
     for (const part of (invoice.spareParts || []) as Array<{
       partName?: string;
@@ -188,53 +185,62 @@ export class BillEmailService {
       warrantyMonths?: number;
       serialNumber?: string;
     }>) {
-      const qty = Number(part.quantity) || 1;
-      const rate = part.warrantyCovered ? 0 : Number(part.cost) || 0;
       const cover = partWarrantyNote(part);
-      if (cover) partWarranties.push(`${part.partName || 'Spare part'} — ${cover}`);
-      lines.push({
-        label: part.partName || 'Spare part',
-        detail: [
-          `Qty ${qty}`,
-          `${formatInr(rate)} each`,
-          part.serialNumber ? `Serial ${part.serialNumber}` : '',
-          cover,
-        ]
-          .filter(Boolean)
-          .join(' · '),
-        amount: rate * qty,
-      });
+      if (cover) partWarranties.push(`${part.partName || 'Spare part'} - ${cover}`);
     }
-    for (const charge of invoice.additionalCharges || []) {
-      if (!charge?.label) continue;
-      lines.push({
-        label: charge.label,
-        detail: 'Other charge',
-        amount: Number(charge.amount) || 0,
-      });
-    }
-    const taxAmount = Number(invoice.taxAmount) || 0;
-    if (taxAmount > 0) {
-      const taxPercent = Number(invoice.taxPercent) || 18;
-      if (Number(invoice.igstAmount) > 0) {
-        lines.push({
-          label: `IGST ${taxPercent}%`,
-          detail: invoice.sacCode ? `SAC ${invoice.sacCode}` : 'Added on taxable value',
-          amount: Number(invoice.igstAmount) || 0,
-        });
-      } else {
-        lines.push({
-          label: `CGST ${taxPercent / 2}%`,
-          detail: invoice.sacCode ? `SAC ${invoice.sacCode}` : 'Added on taxable value',
-          amount: Number(invoice.cgstAmount) || 0,
-        });
-        lines.push({
-          label: `SGST ${taxPercent / 2}%`,
-          detail: 'Added on taxable value',
-          amount: Number(invoice.sgstAmount) || 0,
-        });
-      }
-    }
+
+    const lines: EmailLine[] = invoice.lineItems?.length
+      ? (invoice.lineItems as any[]).map((line) => ({
+          label: line.description || 'Repair charge',
+          detail: [
+            `Qty ${line.quantity ?? 1}`,
+            `${formatInr(Number(line.unitPrice) || 0)} each`,
+            line.classificationCode ? `${line.classificationType || 'HSN/SAC'} ${line.classificationCode}` : '',
+            line.taxableAmount == null
+              ? 'GST configuration pending'
+              : `Taxable ${formatInr(Number(line.taxableAmount) || 0)}`,
+            line.taxPercent != null ? `GST ${Number(line.taxPercent)}% included` : '',
+            line.supplyType === 'INTER' || invoice.supplyType === 'INTER'
+              ? `IGST included ${formatInr(Number(line.igstAmount))}`
+              : (line.supplyType === 'INTRA' || invoice.supplyType === 'INTRA') && Number(line.taxAmount) > 0
+                ? `CGST included ${formatInr(Number(line.cgstAmount) || 0)} · SGST included ${formatInr(Number(line.sgstAmount) || 0)}`
+                : Number(line.taxAmount) > 0
+                  ? `GST included ${formatInr(Number(line.taxAmount))} · supply type pending`
+                : '',
+            Number(line.discountAmount) > 0 ? `Discount ${formatInr(Number(line.discountAmount))}` : '',
+          ].filter(Boolean).join(' · '),
+          amount: Number(line.grossAmount ?? line.amount) || 0,
+        }))
+      : [
+          { label: serviceName, detail: 'Service charge', amount: Number(invoice.serviceTotal || 0) },
+          ...(invoice.spareParts || []).map((part: any) => {
+            const quantity = Number(part.quantity) || 1;
+            const unitPrice = part.warrantyCovered ? 0 : Number(part.cost) || 0;
+            return { label: part.partName || 'Spare part', detail: `Qty ${quantity} · ${formatInr(unitPrice)} each`, amount: unitPrice * quantity };
+          }),
+          ...(invoice.additionalCharges || []).filter((charge: any) => charge?.label).map((charge: any) => ({
+            label: charge.label,
+            detail: 'Other charge',
+            amount: Number(charge.amount) || 0,
+          })),
+        ];
+
+    const taxPercent = invoice.taxPercent == null ? undefined : Number(invoice.taxPercent);
+    const gstSummary = [
+      Number(invoice.taxableValue) > 0 ? `Taxable value: ${formatInr(Number(invoice.taxableValue))}` : '',
+      invoice.supplyType === 'INTER' || Number(invoice.igstAmount) > 0
+        ? `IGST${taxPercent == null ? '' : ` ${taxPercent}%`} included: ${formatInr(Number(invoice.igstAmount))}`
+        : (invoice.supplyType === 'INTRA' || Number(invoice.cgstAmount) > 0 || Number(invoice.sgstAmount) > 0) && Number(invoice.taxAmount) > 0
+          ? `CGST${taxPercent == null ? '' : ` ${taxPercent / 2}%`} included: ${formatInr(Number(invoice.cgstAmount) || 0)}`
+          : '',
+      Number(invoice.taxAmount) > 0 && invoice.supplyType !== 'INTER' && Number(invoice.igstAmount) === 0 && (invoice.supplyType === 'INTRA' || Number(invoice.cgstAmount) > 0 || Number(invoice.sgstAmount) > 0)
+        ? `SGST${taxPercent == null ? '' : ` ${taxPercent / 2}%`} included: ${formatInr(Number(invoice.sgstAmount) || 0)}`
+        : '',
+      Number(invoice.taxAmount) > 0 && invoice.supplyType !== 'INTER' && invoice.supplyType !== 'INTRA' && Number(invoice.igstAmount) === 0 && Number(invoice.cgstAmount) === 0 && Number(invoice.sgstAmount) === 0
+        ? `Total GST included: ${formatInr(Number(invoice.taxAmount))} · supply type pending`
+        : '',
+      invoice.taxConfigurationComplete === false ? 'GST rate, HSN/SAC, or place-of-supply configuration is pending for some lines.' : '',
+    ].filter(Boolean);
     const total = Number(invoice.totalAmount || 0);
     const schedule = [booking.preferredVisitDate, booking.preferredVisitSlot]
       .filter(Boolean)
@@ -249,11 +255,11 @@ export class BillEmailService {
       technicianName: (booking.technicianId as any)?.name || '',
       lines,
       total,
-      totalLabel: 'Total',
+      totalLabel: 'Total payable',
       partWarranties,
+      gstSummary,
     };
   }
-
   private async loadSignature(url?: string): Promise<Buffer | null> {
     if (!url) return null;
     try {

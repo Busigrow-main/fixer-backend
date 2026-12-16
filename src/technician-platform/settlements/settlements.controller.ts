@@ -35,10 +35,14 @@ export class SettlementsController {
   constructor(private readonly settlementsService: SettlementsService) {}
 
   @Post('prepare')
-  prepare(@Body() body: PrepareSettlementsDto) {
+  prepare(
+    @Body() body: PrepareSettlementsDto,
+    @Request() request: { user: { userId: string } },
+  ) {
     return this.settlementsService.prepareAll(
       body.cutoffAt ? new Date(body.cutoffAt) : undefined,
       body.settlementDate,
+      request.user,
     );
   }
 

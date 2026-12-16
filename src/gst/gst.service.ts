@@ -26,11 +26,11 @@ export class GstService {
         'Catalog and customer-facing prices are GST-inclusive. Invoice engine reverse-calculates taxable value via CGST Rule 35.',
       fixxerServices: {
         taxPercent: FIXXER_SERVICE_GST_PERCENT,
-        priceMode: 'EXCLUSIVE' as const,
+        priceMode: 'INCLUSIVE' as const,
         sacHouseholdAppliances: FIXXER_SERVICE_SAC,
         sacAirConditioning: FIXXER_AC_SERVICE_SAC,
         basis:
-          'Notification 11/2017-Central Tax (Rate) heading 9987 residual — maintenance/repair at 18%. Service bills add GST on top of labour/parts; shop catalog stays GST-inclusive.',
+          'Notification 11/2017-Central Tax (Rate) heading 9987 residual — maintenance/repair at 18%. Customer-facing service and shop prices include GST; taxable value is reverse-calculated (CGST Rule 35), never added on top.',
       },
     };
   }

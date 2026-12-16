@@ -164,17 +164,18 @@ describe('customer-booking.helpers', () => {
       expect(summary.hasExtras).toBe(false);
     });
 
-    it('does not label the estimate as changed only because GST is added', () => {
+    it('keeps an inclusive service estimate as the customer payable total', () => {
       const summary = buildCustomerPricingSummary({
         estimatedAmount: 499,
         invoiceData: {
           serviceTotal: 499,
           partsTotal: 0,
-          totalAmount: 588.82,
+          totalAmount: 499,
         },
       });
 
       expect(summary.displayLabel).toBe('Estimated');
+      expect(summary.totalAmount).toBe(499);
     });
 
     it('shows the invoice total when the service price was changed', () => {
@@ -183,12 +184,12 @@ describe('customer-booking.helpers', () => {
         invoiceData: {
           serviceTotal: 700,
           partsTotal: 0,
-          totalAmount: 826,
+          totalAmount: 700,
         },
       });
 
       expect(summary.displayLabel).toBe('Current total');
-      expect(summary.totalAmount).toBe(826);
+      expect(summary.totalAmount).toBe(700);
     });
 
     it('switches to current total when parts exist', () => {

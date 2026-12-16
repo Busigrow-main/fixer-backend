@@ -129,6 +129,15 @@ export class AdminService {
       'fits models': 'compatibleModels',
       'supports service': 'supportsServiceBooking',
       'service booking': 'supportsServiceBooking',
+      'hsn': 'hsnCode',
+      'hsn code': 'hsnCode',
+      'hsncode': 'hsnCode',
+      'hsn_code': 'hsnCode',
+      'gst rate': 'gstRatePercent',
+      'gst %': 'gstRatePercent',
+      'gst': 'gstRatePercent',
+      'gst_rate': 'gstRatePercent',
+      'gstratepercent': 'gstRatePercent',
     };
 
     rows.forEach((rawRow, index) => {
@@ -173,6 +182,17 @@ export class AdminService {
         return ['true', 'yes', '1', 'y'].includes(s);
       };
 
+      // Verified GST metadata: only carried through when the sheet provides
+      // a usable rate/HSN — never invented, never defaulted.
+      const parsedGstRate = parseFloat(String(transformed.gstRatePercent ?? '').replace('%', '').trim());
+      const gstRatePercent =
+        Number.isFinite(parsedGstRate) && parsedGstRate >= 0 && parsedGstRate <= 100
+          ? parsedGstRate
+          : undefined;
+      const hsnCode = transformed.hsnCode
+        ? String(transformed.hsnCode).trim().toUpperCase()
+        : undefined;
+
       valid.push({
         slug: `part-${partNumber.toLowerCase()}`,
         partNumber,
@@ -190,6 +210,8 @@ export class AdminService {
         highlights: parseList(transformed.highlights),
         compatibleModels: parseList(transformed.compatibleModels),
         supportsServiceBooking: parseBool(transformed.supportsServiceBooking),
+        ...(gstRatePercent !== undefined ? { gstRatePercent } : {}),
+        ...(hsnCode ? { hsnCode } : {}),
       });
     });
 

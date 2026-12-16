@@ -134,13 +134,13 @@ describe('BookingsService – Pricing', () => {
 
     const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
     expect(result.invoiceData.serviceTotal).toBe(1199); // 119900 paise = ₹1199
-    // Exclusive 18% — GST added on top of service charge.
-    expect(result.invoiceData.priceMode).toBe('EXCLUSIVE');
+    // Catalog service prices are the final gross amount paid by the customer.
+    expect(result.invoiceData.priceMode).toBe('INCLUSIVE');
     expect(result.invoiceData.taxPercent).toBe(18);
-    expect(result.invoiceData.sacCode).toBe('998713'); // ac-repair slug
-    expect(result.invoiceData.taxableValue).toBe(1199);
-    expect(result.invoiceData.taxAmount).toBeCloseTo(215.82, 2); // 1199 * 0.18
-    expect(result.invoiceData.totalAmount).toBeCloseTo(1414.82, 2);
+    expect(result.invoiceData.sacCode).toBe('998713'); // existing AC repair SAC mapping
+    expect(result.invoiceData.taxableValue).toBeCloseTo(1016.10, 2);
+    expect(result.invoiceData.taxAmount).toBeCloseTo(182.90, 2);
+    expect(result.invoiceData.totalAmount).toBe(1199);
     expect(result.invoiceData.cgstAmount + result.invoiceData.sgstAmount).toBeCloseTo(
       result.invoiceData.taxAmount,
       2,
@@ -371,7 +371,7 @@ describe('BookingsService – Pricing', () => {
       displayLabel: 'Current total',
       estimatedAmount: 499,
       serviceTotal: 700,
-      totalAmount: 826,
+      totalAmount: 700,
     });
     expect(row.adminNotes).toBeUndefined();
     expect(row.reviewRemarks).toBeUndefined();
@@ -380,6 +380,245 @@ describe('BookingsService – Pricing', () => {
     expect(row.invoiceData.manualOverride).toBeUndefined();
     expect(row.invoiceData.technicianNet).toBeUndefined();
     expect(row.invoiceData.fixxerNet).toBeUndefined();
+  });
+
+  it('findAllByUser returns complete top-level invoiceData for a billed Mongoose subdocument invoice', async () => {
+    const userId = new Types.ObjectId();
+    const booking = await bookingModel.create({
+      userId,
+      serviceId: testService._id,
+      subCategoryId: testService.subCategories[0]._id,
+      contactPhone: '9999999999',
+      addressData: { zip: '110001', text: 'Billed address' },
+      status: 'COMPLETED',
+      paymentStatus: 'PAID_CASH',
+      isBilled: true,
+      paidAt: new Date(),
+      estimatedAmount: 249,
+      invoiceData: {
+        serviceTotal: 249,
+        partsTotal: 1497,
+        totalAmount: 1746,
+        taxableValue: 1479.66,
+        taxPercent: 18,
+        taxAmount: 266.34,
+        cgstAmount: 133.17,
+        sgstAmount: 133.17,
+        igstAmount: 0,
+        priceMode: 'INCLUSIVE',
+        supplyType: 'INTRA',
+        sacCode: '998713',
+        taxConfigurationComplete: true,
+        additionalCharges: [],
+        spareParts: [
+          {
+            partName: 'PCB',
+            quantity: 3,
+            cost: 499,
+            isThirdParty: false,
+            gstRatePercent: 18,
+            hsnCode: '8517',
+            serialNumber: 'SN-1',
+            warrantyMonths: 12,
+          },
+        ],
+        lineItems: [
+          {
+            description: 'AC Repair Service',
+            quantity: 1,
+            unitPrice: 249,
+            grossAmount: 249,
+            amount: 249,
+            taxableAmount: 211.02,
+            taxPercent: 18,
+            taxAmount: 37.98,
+            cgstAmount: 18.99,
+            sgstAmount: 18.99,
+            classificationCode: '998713',
+            classificationType: 'SAC',
+            supplyType: 'INTRA',
+            priceMode: 'INCLUSIVE',
+          },
+          {
+            description: 'PCB',
+            quantity: 3,
+            unitPrice: 499,
+            grossAmount: 1497,
+            amount: 1497,
+            taxableAmount: 1268.64,
+            taxPercent: 18,
+            taxAmount: 228.36,
+            cgstAmount: 114.18,
+            sgstAmount: 114.18,
+            classificationCode: '8517',
+            classificationType: 'HSN',
+            supplyType: 'INTRA',
+            priceMode: 'INCLUSIVE',
+          },
+        ],
+        manualOverride: true,
+        technicianNet: 100,
+        fixxerNet: 149,
+        generatedAt: new Date(),
+        finalizedAt: new Date(),
+        calculationVersion: 2,
+      },
+    });
+
+    mockVisits.findByBooking.mockResolvedValue([]);
+
+    const [row] = await service.findAllByUser(userId.toString());
+
+    expect(row.invoiceData.serviceTotal).toBe(249);
+    expect(row.invoiceData.partsTotal).toBe(1497);
+    expect(row.invoiceData.totalAmount).toBe(1746);
+    expect(row.invoiceData.spareParts).toHaveLength(1);
+    expect(row.invoiceData.spareParts[0]).toMatchObject({
+      partName: 'PCB',
+      quantity: 3,
+      cost: 499,
+    });
+    expect(row.invoiceData.lineItems).toHaveLength(2);
+    expect(row.invoiceData.lineItems.map((line: any) => line.grossAmount)).toEqual([
+      249, 1497,
+    ]);
+
+    const serialized = JSON.parse(JSON.stringify(row.invoiceData));
+    expect(serialized).toMatchObject({
+      serviceTotal: 249,
+      partsTotal: 1497,
+      totalAmount: 1746,
+      taxableValue: 1479.66,
+      taxPercent: 18,
+      taxAmount: 266.34,
+      cgstAmount: 133.17,
+      sgstAmount: 133.17,
+      igstAmount: 0,
+      priceMode: 'INCLUSIVE',
+      supplyType: 'INTRA',
+      sacCode: '998713',
+      taxConfigurationComplete: true,
+    });
+    expect(serialized.manualOverride).toBeUndefined();
+    expect(serialized.technicianNet).toBeUndefined();
+    expect(serialized.fixerNet).toBeUndefined();
+    expect(JSON.stringify(row.invoiceData)).not.toContain('_doc');
+
+    const adminRow = await service.findOne(booking._id.toString());
+    expect(row.invoiceData.serviceTotal).toBe(adminRow.invoiceData.serviceTotal);
+    expect(row.invoiceData.partsTotal).toBe(adminRow.invoiceData.partsTotal);
+    expect(row.invoiceData.totalAmount).toBe(adminRow.invoiceData.totalAmount);
+    expect(row.invoiceData.taxableValue).toBe(adminRow.invoiceData.taxableValue);
+    expect(row.invoiceData.taxAmount).toBe(adminRow.invoiceData.taxAmount);
+    expect(row.invoiceData.cgstAmount).toBe(adminRow.invoiceData.cgstAmount);
+    expect(row.invoiceData.sgstAmount).toBe(adminRow.invoiceData.sgstAmount);
+    expect(row.invoiceData.priceMode).toBe(adminRow.invoiceData.priceMode);
+  });
+
+  it('findAllByUser keeps plain-object invoiceData at the top level and strips sensitive fields', async () => {
+    const userId = new Types.ObjectId();
+    await bookingModel.create({
+      userId,
+      serviceId: testService._id,
+      subCategoryId: testService.subCategories[0]._id,
+      contactPhone: '9999999999',
+      addressData: { zip: '110001', text: 'Plain invoice address' },
+      status: 'PENDING',
+      invoiceData: { serviceTotal: 1, partsTotal: 0, totalAmount: 1 },
+      estimatedAmount: 1,
+    });
+
+    const plainInvoiceData = {
+      serviceTotal: 249,
+      partsTotal: 1497,
+      totalAmount: 1746,
+      taxableValue: 1479.66,
+      taxPercent: 18,
+      taxAmount: 266.34,
+      cgstAmount: 133.17,
+      sgstAmount: 133.17,
+      igstAmount: 0,
+      priceMode: 'INCLUSIVE',
+      supplyType: 'INTRA',
+      sacCode: '998713',
+      taxConfigurationComplete: true,
+      spareParts: [{ partName: 'PCB', quantity: 3, cost: 499, isThirdParty: false }],
+      lineItems: [{ description: 'PCB', quantity: 3, unitPrice: 499, grossAmount: 1497 }],
+      manualOverride: true,
+      technicianNet: 100,
+      fixxerNet: 149,
+    };
+    const syncSpy = jest
+      .spyOn(service as any, 'syncInvoicePartsFromVisits')
+      .mockResolvedValue({ invoiceData: plainInvoiceData, estimatedAmount: 249 });
+
+    try {
+      mockVisits.findByBooking.mockResolvedValueOnce([]);
+      const [row] = await service.findAllByUser(userId.toString());
+
+      expect(row.invoiceData.serviceTotal).toBe(249);
+      expect(row.invoiceData.totalAmount).toBe(1746);
+      expect(row.invoiceData.spareParts[0]).toMatchObject({ partName: 'PCB', quantity: 3 });
+      expect(row.invoiceData.lineItems[0].grossAmount).toBe(1497);
+      expect(row.invoiceData.manualOverride).toBeUndefined();
+      expect(row.invoiceData.technicianNet).toBeUndefined();
+      expect(row.invoiceData.fixxerNet).toBeUndefined();
+      expect(plainInvoiceData.manualOverride).toBe(true);
+    } finally {
+      syncSpy.mockRestore();
+    }
+  });
+
+  it('findAllByUser does not throw when invoiceData is null', async () => {
+    const userId = new Types.ObjectId();
+    await bookingModel.create({
+      userId,
+      serviceId: testService._id,
+      subCategoryId: testService.subCategories[0]._id,
+      contactPhone: '9999999999',
+      addressData: { zip: '110001', text: 'Null invoice address' },
+      status: 'PENDING',
+      estimatedAmount: 249,
+    });
+
+    const syncSpy = jest
+      .spyOn(service as any, 'syncInvoicePartsFromVisits')
+      .mockResolvedValue({ invoiceData: null, estimatedAmount: 249 });
+
+    try {
+      mockVisits.findByBooking.mockResolvedValueOnce([]);
+      const [row] = await service.findAllByUser(userId.toString());
+      expect(row).toBeDefined();
+      expect(row.invoiceData == null).toBe(true);
+    } finally {
+      syncSpy.mockRestore();
+    }
+  });
+
+  it('findAllByUser does not throw when invoiceData is missing', async () => {
+    const userId = new Types.ObjectId();
+    await bookingModel.create({
+      userId,
+      serviceId: testService._id,
+      subCategoryId: testService.subCategories[0]._id,
+      contactPhone: '9999999999',
+      addressData: { zip: '110001', text: 'Missing invoice address' },
+      status: 'PENDING',
+      estimatedAmount: 249,
+    });
+
+    const syncSpy = jest
+      .spyOn(service as any, 'syncInvoicePartsFromVisits')
+      .mockResolvedValue({ invoiceData: undefined, estimatedAmount: 249 });
+
+    try {
+      mockVisits.findByBooking.mockResolvedValueOnce([]);
+      const [row] = await service.findAllByUser(userId.toString());
+      expect(row).toBeDefined();
+      expect(row.invoiceData == null).toBe(true);
+    } finally {
+      syncSpy.mockRestore();
+    }
   });
 
   it('findAllByUser: pending booking without technician uses preferred schedule', async () => {
@@ -447,7 +686,7 @@ describe('BookingsService – Pricing', () => {
       hasExtras: true,
       serviceTotal: 1199,
       partsTotal: 200,
-      totalAmount: 1709.82,
+      totalAmount: 1449,
       estimatedAmount: 499,
     });
   });

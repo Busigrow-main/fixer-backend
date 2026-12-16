@@ -66,7 +66,7 @@ export function renderLedger(
   <p style="margin:14px 0 0;font-size:12px;line-height:1.5;color:${MUTED};">
     ${escapeHtml(
       opts?.gstNote ||
-        'Service amounts are pre-GST; GST is added on top of this figure.',
+        'Price inclusive of GST. The displayed total is the final amount payable.',
     )}
   </p>`;
 }

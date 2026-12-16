@@ -56,7 +56,8 @@ export const STANDARD_GST_RATES = [0, 5, 12, 18, 28] as const;
  * SAC 998713 — air-conditioning installation/maintenance/repair.
  * Rate: 18% under Notification 11/2017-CT (Rate) heading 9987 residual
  * (9% CGST + 9% SGST intra-state / 18% IGST inter-state).
- * Service bills: EXCLUSIVE (GST added on top). Shop catalog: INCLUSIVE (Rule 35 reverse).
+ * Service bills and shop catalog: INCLUSIVE (Rule 35 reverse) — the
+ * customer-facing price is the final payable amount; GST is extracted.
  */
 export const FIXXER_SERVICE_SAC = '998715';
 export const FIXXER_AC_SERVICE_SAC = '998713';

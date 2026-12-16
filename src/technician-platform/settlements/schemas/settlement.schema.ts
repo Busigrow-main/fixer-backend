@@ -127,6 +127,9 @@ export class Settlement {
   reconciliationStatus: SettlementReconciliationStatus;
 
   @Prop({ type: Types.ObjectId, ref: 'User' })
+  preparedBy?: Types.ObjectId;
+
+  @Prop({ type: Types.ObjectId, ref: 'User' })
   approvedBy?: Types.ObjectId;
 
   @Prop()

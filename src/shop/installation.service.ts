@@ -15,6 +15,8 @@ export type InstallationOption = {
   label: string;
   charge: number;
   included: boolean;
+  taxPercent?: number;
+  sacCode?: string;
 };
 
 @Injectable()
@@ -69,6 +71,8 @@ export class InstallationService {
           label: 'Standard installation',
           charge,
           included: false,
+          taxPercent: product.doc.installationGstRatePercent,
+          sacCode: product.doc.installationSacCode,
         },
         {
           id: 'skip',
@@ -90,6 +94,8 @@ export class InstallationService {
         label: 'Professional installation',
         charge: PROFESSIONAL_PART_INSTALL_CHARGE,
         included: false,
+        taxPercent: product.doc.installationGstRatePercent,
+        sacCode: product.doc.installationSacCode,
       });
     }
     return options;

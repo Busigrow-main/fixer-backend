@@ -312,6 +312,8 @@ export class JobSheetService {
       cost?: number;
       vendor?: string;
       warrantyInfo?: string;
+      gstRatePercent?: number;
+      hsnCode?: string;
       serialNumber?: string;
       installedAt?: string;
       warrantyMonths?: number;
@@ -427,6 +429,8 @@ export class JobSheetService {
           quantity, // only the units used on this job — never the full stock
           partName: spare.name,
           cost: unitPriceRupees,
+          gstRatePercent: spare.gstRatePercent,
+          hsnCode: spare.hsnCode,
           sourcedBy: 'INVENTORY',
           platformFeeAmount: 0,
           platformFeeApplied: false,
@@ -482,6 +486,8 @@ export class JobSheetService {
         isThirdParty: true,
         partName: partData.partName.trim(),
         cost: Number(partData.cost) || 0,
+        gstRatePercent: partData.gstRatePercent,
+        hsnCode: partData.hsnCode,
         vendor: partData.vendor,
         warrantyInfo: partData.warrantyInfo,
         quantity,

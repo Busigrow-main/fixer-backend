@@ -17,6 +17,13 @@ export class SubCategory {
   /** Canonical numeric price in paise (e.g. 24900 = ₹249). Null = legacy, fallback to string parse. */
   @Prop()
   priceNumeric?: number;
+
+  /** Optional service-level GST values; absent rates use the existing Fixxer service configuration. */
+  @Prop({ min: 0, max: 100 })
+  gstRatePercent?: number;
+
+  @Prop({ trim: true, uppercase: true })
+  sacCode?: string;
 }
 export const SubCategorySchema = SchemaFactory.createForClass(SubCategory);
 
@@ -37,6 +44,13 @@ export class Service {
   /** Canonical numeric starting price in paise. Null = legacy, fallback to string parse. */
   @Prop()
   startingPriceNumeric?: number;
+
+  /** Optional GST values, unset until the service tax configuration is verified. */
+  @Prop({ min: 0, max: 100 })
+  gstRatePercent?: number;
+
+  @Prop({ trim: true, uppercase: true })
+  sacCode?: string;
 
   @Prop({ required: true })
   icon: string;

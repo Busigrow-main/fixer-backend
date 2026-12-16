@@ -114,6 +114,10 @@ export class CreateApplianceDto {
   @IsOptional() @IsString() descriptionCode?: string;
 
   @IsNumber()  price: number;
+  @IsOptional() @IsNumber() @Min(0) @Max(100) gstRatePercent?: number;
+  @IsOptional() @IsString() hsnCode?: string;
+  @IsOptional() @IsNumber() @Min(0) @Max(100) installationGstRatePercent?: number;
+  @IsOptional() @IsString() installationSacCode?: string;
   @IsOptional() @IsNumber() originalPrice?: number;
   @IsNumber()  nlcPrice: number;
 
@@ -156,6 +160,10 @@ export class CreateApplianceDto {
 export class UpdateApplianceDto {
   @IsOptional() @IsString()  name?: string;
   @IsOptional() @IsNumber()  price?: number;
+  @IsOptional() @IsNumber() @Min(0) @Max(100) gstRatePercent?: number;
+  @IsOptional() @IsString() hsnCode?: string;
+  @IsOptional() @IsNumber() @Min(0) @Max(100) installationGstRatePercent?: number;
+  @IsOptional() @IsString() installationSacCode?: string;
   @IsOptional() @IsNumber()  originalPrice?: number;
   @IsOptional() @IsString()  description?: string;
   @IsOptional() @IsString()  shortDescription?: string;

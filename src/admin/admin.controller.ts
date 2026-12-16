@@ -771,6 +771,8 @@ export class AdminController {
       'compatible models',
       'supports service',
       'image',
+      'hsnCode',
+      'gstRatePercent',
     ];
 
     const fieldMap: Record<string, string> = {
@@ -813,9 +815,9 @@ export class AdminController {
   @ApiOperation({ summary: 'Download spare-parts CSV template' })
   async downloadTemplate(@Res() res: Response) {
     const lines = [
-      'partNumber,name,category,subCategory,price,stock,manufacturer,seller,description,warranty,delivery eta,highlights,compatible models,supports service,image',
-      'SMSG-RF-001,Inverter Compressor Module,Refrigerator,Double Door,6499,15,Samsung,Fixxer OEM Hub,"High-efficiency compressor for premium refrigerators",12 months OEM warranty,2-3 business days,Factory-sealed copper winding | Low-noise inverter | Energy class A+,FrostPro 340L | EcoFreeze 390,yes,https://example.com/image.jpg',
-      'LG-WM-001,Drum Belt 8kg,Washing Machine,Front Load,899,40,LG,Fixxer Parts Partner,"Durable drive belt for smooth drum rotation",6 months replacement,Same day dispatch,Heat-resistant polymer | Anti-slip groove,WashMate 8 | HydroClean 7.5,yes,https://example.com/image2.jpg',
+      'partNumber,name,category,subCategory,price,stock,manufacturer,seller,description,warranty,delivery eta,highlights,compatible models,supports service,image,hsnCode,gstRatePercent',
+      'SMSG-RF-001,Inverter Compressor Module,Refrigerator,Double Door,6499,15,Samsung,Fixxer OEM Hub,"High-efficiency compressor for premium refrigerators",12 months OEM warranty,2-3 business days,Factory-sealed copper winding | Low-noise inverter | Energy class A+,FrostPro 340L | EcoFreeze 390,yes,https://example.com/image.jpg,8415,18',
+      'LG-WM-001,Drum Belt 8kg,Washing Machine,Front Load,899,40,LG,Fixxer Parts Partner,"Durable drive belt for smooth drum rotation",6 months replacement,Same day dispatch,Heat-resistant polymer | Anti-slip groove,WashMate 8 | HydroClean 7.5,yes,https://example.com/image2.jpg,8483,12',
     ];
 
     const csvContent = lines.join('\n');
