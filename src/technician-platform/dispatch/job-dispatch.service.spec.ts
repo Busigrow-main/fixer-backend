@@ -19,7 +19,7 @@ describe('JobDispatchService', () => {
       findById: jest.fn().mockReturnValue({
         exec: jest.fn().mockResolvedValue(booking),
       }),
-      findByIdAndUpdate: jest.fn().mockResolvedValue(booking),
+      findOneAndUpdate: jest.fn().mockResolvedValue(booking),
     };
     const technicianModel: any = {
       find: jest.fn().mockReturnValue({
@@ -62,18 +62,28 @@ describe('JobDispatchService', () => {
       expect.any(String),
       expect.objectContaining({ bookingId }),
     );
-    expect(bookingModel.findByIdAndUpdate).toHaveBeenCalledWith(
-      bookingId,
+    expect(bookingModel.findOneAndUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ _id: bookingId }),
       expect.objectContaining({
         dispatchStatus: 'OPEN',
         notifiedTechnicianIds: [techA._id, techB._id],
       }),
+      expect.any(Object),
     );
     // 10-minute claim window
-    const updateArg = bookingModel.findByIdAndUpdate.mock.calls[0][1];
+    const updateArg = bookingModel.findOneAndUpdate.mock.calls[0][1];
     const ttlMs =
       new Date(updateArg.dispatchExpiresAt).getTime() - new Date(updateArg.dispatchedAt).getTime();
     expect(ttlMs).toBe(10 * 60 * 1000);
+  });
+
+  it('broadcastJob does not overwrite a technician claim made between read and write', async () => {
+    const { service, bookingModel, notificationDispatch } = build();
+    // Simulate a claim winning the race: conditional update matches nothing.
+    bookingModel.findOneAndUpdate = jest.fn().mockResolvedValue(null);
+    const result = await service.broadcastJob(bookingId);
+    expect(result.notified).toBe(0);
+    expect(notificationDispatch.notify).not.toHaveBeenCalled();
   });
 
   it('escalateUnclaimedJobs marks OPEN past-TTL jobs as NEEDS_ADMIN', async () => {
