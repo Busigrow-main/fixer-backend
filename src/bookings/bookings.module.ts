@@ -6,6 +6,7 @@ import { Booking, BookingSchema } from './schemas/booking.schema';
 import { Service, ServiceSchema } from '../services/schemas/service.schema';
 import { Technician, TechnicianSchema } from '../technicians/schemas/technician.schema';
 import { User, UserSchema } from '../users/schemas/user.schema';
+import { CasePromise, CasePromiseSchema } from '../case-promise/schemas/case-promise.schema';
 import { WarrantiesModule } from '../warranties/warranties.module';
 import { DispatchModule } from '../technician-platform/dispatch/dispatch.module';
 import { VisitsModule } from '../visits/visits.module';
@@ -25,6 +26,7 @@ import { BookingSlotShiftScheduler } from './booking-slot-shift.scheduler';
       { name: Service.name, schema: ServiceSchema },
       { name: Technician.name, schema: TechnicianSchema },
       { name: User.name, schema: UserSchema },
+      { name: CasePromise.name, schema: CasePromiseSchema },
     ]),
     WarrantiesModule,
     DispatchModule,

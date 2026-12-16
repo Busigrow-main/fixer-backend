@@ -347,6 +347,10 @@ export class Booking {
   @Prop()
   scheduledEnd?: Date;
 
+  /** Originally scheduled time window, preserved when slots change (Gate 0 S9). */
+  @Prop({ type: [Date] })
+  originalWindow?: Date[];
+
   @Prop({ type: Types.ObjectId, ref: 'Service', required: true })
   serviceId: Types.ObjectId;
 
