@@ -83,15 +83,34 @@ export class JobDispatchService {
       const eligible = await this.findEligibleTechnicians(booking);
       const ids = eligible.map((t) => t._id as Types.ObjectId);
 
-      await this.bookingModel.findByIdAndUpdate(bookingId, {
-        dispatchStatus: 'OPEN',
-        dispatchedAt: now,
-        dispatchExpiresAt: expiresAt,
-        adminEscalatedAt: null,
-        notifiedTechnicianIds: ids,
-        technicianId: null,
-        assignmentStatus: null,
-      });
+      // Conditional update: only rebroadcast if the booking is still unclaimed.
+      // A technician may have claimed it between the read above and this write.
+      const updated = await this.bookingModel.findOneAndUpdate(
+        {
+          _id: bookingId,
+          $and: [
+            { dispatchStatus: { $ne: 'CLAIMED' } },
+            {
+              $or: [
+                { dispatchStatus: { $ne: 'ADMIN_ASSIGNED' } },
+                { technicianId: null },
+              ],
+            },
+          ],
+        },
+        {
+          dispatchStatus: 'OPEN',
+          dispatchedAt: now,
+          dispatchExpiresAt: expiresAt,
+          adminEscalatedAt: null,
+          notifiedTechnicianIds: ids,
+          technicianId: null,
+          assignmentStatus: null,
+        },
+        { returnDocument: 'after' },
+      );
+
+      if (!updated) return { notified: 0 };
 
       const service = await this.serviceModel
         .findById(booking.serviceId)
