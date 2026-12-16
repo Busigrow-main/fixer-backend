@@ -476,7 +476,48 @@ describe('SettlementsService', () => {
     });
   });
 
-  it('keeps rejected and cancelled settlement earnings finalized', async () => {
+  it('requires re-approval by another admin after an adjustment', async () => {
+    const technicianId = new Types.ObjectId();
+    const adjusterId = new Types.ObjectId().toString();
+    const checkerId = new Types.ObjectId().toString();
+    await earningModel.create({
+      technicianId,
+      amount: 500,
+      type: 'BONUS',
+      paymentMethod: 'ONLINE',
+      earnedAt: new Date('2026-11-10T10:00:00.000Z'),
+    });
+
+    const prepared = (
+      await service.prepareAll(undefined, '2026-11-10')
+    ).settlements.find(
+      (row: any) => String(row?.technicianId) === String(technicianId),
+    );
+    await service.approve(prepared!._id.toString(), { userId: adjusterId });
+
+    const adjusted = await service.addAdjustment(
+      prepared!._id.toString(),
+      {
+        idempotencyKey: 'adjust-reapprove-1',
+        amount: -25,
+        reason: 'Corrected overstatement',
+      },
+      { userId: adjusterId },
+    );
+    expect(adjusted.status).toBe(SettlementStatus.PREPARED);
+
+    // The admin who made the adjustment cannot approve it.
+    await expect(
+      service.approve(prepared!._id.toString(), { userId: adjusterId }),
+    ).rejects.toMatchObject({ status: 403 });
+
+    const reapproved = await service.approve(prepared!._id.toString(), {
+      userId: checkerId,
+    });
+    expect(reapproved.status).toBe(SettlementStatus.APPROVED);
+  });
+
+  it('releases rejected and cancelled settlement earnings', async () => {
     const adminId = new Types.ObjectId().toString();
     const rejectedTechnicianId = new Types.ObjectId();
     const cancelledTechnicianId = new Types.ObjectId();
@@ -515,7 +556,7 @@ describe('SettlementsService', () => {
 
     expect(
       await settlementItemModel.countDocuments({
-        claimStatus: SettlementItemClaimStatus.FINALIZED,
+        claimStatus: SettlementItemClaimStatus.RELEASED,
       }),
     ).toBe(2);
     await expect(
