@@ -24,6 +24,7 @@ import { ShopModule } from './shop/shop.module';
 import { GstModule } from './gst/gst.module';
 import { FeedbackModule } from './feedback/feedback.module';
 import { OpsModule } from './ops/ops.module';
+import { ErpModule } from './erp/erp.module';
 
 @Module({
   imports: [
@@ -52,6 +53,7 @@ import { OpsModule } from './ops/ops.module';
     GstModule,
     FeedbackModule,
     OpsModule,
+    ErpModule,
   ],
   controllers: [AppController],
   providers: [AppService],

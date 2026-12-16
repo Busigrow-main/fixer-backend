@@ -23,6 +23,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       userId: String(user._id),
       phone: user.phone,
       role: user.role,
+      branchIds: (user.branchIds ?? []).map((id) => String(id)),
+      staffRoles: user.staffRoles ?? [],
     };
   }
 }
