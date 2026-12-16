@@ -1557,7 +1557,10 @@ export class BookingsService {
       // Moving a slotted booking to a partner drops the staff slot.
       Object.assign($unset, { scheduledStart: 1, scheduledEnd: 1, expectedArrivalAt: 1 });
     }
-    const update = Object.keys($unset).length ? { $set, $unset } : { $set };
+    const update: Record<string, unknown> = { $set, $inc: { rev: 1 } };
+    if (Object.keys($unset).length) {
+      update.$unset = $unset;
+    }
 
     let slotCheck: SlotCheck | null = null;
     const eligibility = staffSlot ? await this.eligibilityOf(existing) : undefined;
@@ -1596,11 +1599,16 @@ export class BookingsService {
             expectedArrivalAt: staffSlot!.start,
           });
           return this.bookingModel
-            .findByIdAndUpdate(id, update, { returnDocument: 'after', session })
+            .findOneAndUpdate({ _id: id, rev: existing.rev }, update, {
+              returnDocument: 'after',
+              session,
+            })
             .exec();
         })
       : await this.bookingModel
-          .findByIdAndUpdate(id, update, { returnDocument: 'after' })
+          .findOneAndUpdate({ _id: id, rev: existing.rev }, update, {
+            returnDocument: 'after',
+          })
           .exec();
 
     if (!updatedBooking) {

@@ -168,7 +168,12 @@ export class JobSheetService {
       setPayload['invoiceData.additionalCharges'] = body.invoice.additionalCharges;
     }
 
-    await this.bookingModel.findByIdAndUpdate(jobId, { $set: setPayload }).exec();
+    await this.bookingModel
+      .findOneAndUpdate(
+        { _id: jobId, jobSheetRevision: booking.jobSheetRevision || 0 },
+        { $set: setPayload, $inc: { rev: 1 } },
+      )
+      .exec();
 
     // returnDetail:false — avoid populateBookingDetail/reconcile side-effects on status
     await this.bookingsService.generateInvoiceData(jobId, { returnDetail: false });
