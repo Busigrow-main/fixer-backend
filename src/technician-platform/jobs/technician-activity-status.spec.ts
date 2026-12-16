@@ -145,10 +145,11 @@ describe('Technician activity + job status flow', () => {
   }
 
   describe('JOB_STATUS_FLOW contract', () => {
-    it('enforces sequential ASSIGNED → EN_ROUTE → IN_PROGRESS → COMPLETED → PAYMENT_COLLECTED', () => {
+    it('enforces sequential ASSIGNED → EN_ROUTE → ARRIVED → IN_PROGRESS → COMPLETED → PAYMENT_COLLECTED', () => {
       expect([...JOB_STATUS_FLOW]).toEqual([
         'ASSIGNED',
         'EN_ROUTE',
+        'ARRIVED',
         'IN_PROGRESS',
         'COMPLETED',
         'PAYMENT_COLLECTED',
@@ -238,7 +239,7 @@ describe('Technician activity + job status flow', () => {
     it('sets availabilityStatus ON_JOB when moving to IN_PROGRESS', async () => {
       const { service, techniciansService, bookingsService } = buildJobsService(
         {
-          booking: { assignmentStatus: 'ACCEPTED', status: 'EN_ROUTE' },
+          booking: { assignmentStatus: 'ACCEPTED', status: 'ARRIVED' },
         },
       );
 
@@ -274,26 +275,62 @@ describe('Technician activity + job status flow', () => {
   });
 
   describe('markArrival', () => {
-    it('sets status EN_ROUTE + arrivalAt without flipping availability to ON_JOB', async () => {
+    it('sets status EN_ROUTE from ASSIGNED without arrivalAt or flipping availability', async () => {
       const { service, techniciansService, bookingModel } = buildJobsService({
         booking: { assignmentStatus: 'ACCEPTED', status: 'ASSIGNED' },
       });
 
       await service.markArrival(technicianId, jobId, 19.1, 72.8);
 
-      expect(bookingModel.findByIdAndUpdate).toHaveBeenCalledWith(
-        jobId,
+      expect(bookingModel.findOneAndUpdate).toHaveBeenCalledWith(
+        { _id: jobId, status: 'ASSIGNED' },
         expect.objectContaining({
-          status: 'EN_ROUTE',
-          arrivalAt: expect.any(Date),
-          arrivalGps: expect.objectContaining({ lat: 19.1, lng: 72.8 }),
+          $set: expect.objectContaining({
+            status: 'EN_ROUTE',
+          }),
         }),
         expect.any(Object),
       );
       expect(techniciansService.update).not.toHaveBeenCalled();
     });
 
-    it('rejects arrival outside ASSIGNED/EN_ROUTE', async () => {
+    it('sets status ARRIVED + arrivalAt from EN_ROUTE', async () => {
+      const { service, techniciansService, bookingModel } = buildJobsService({
+        booking: { assignmentStatus: 'ACCEPTED', status: 'EN_ROUTE' },
+      });
+
+      await service.markArrival(technicianId, jobId, 19.1, 72.8);
+
+      expect(bookingModel.findOneAndUpdate).toHaveBeenCalledWith(
+        { _id: jobId, status: 'EN_ROUTE' },
+        expect.objectContaining({
+          $set: expect.objectContaining({
+            status: 'ARRIVED',
+            arrivalAt: expect.any(Date),
+            arrivalGps: expect.objectContaining({ lat: 19.1, lng: 72.8 }),
+          }),
+        }),
+        expect.any(Object),
+      );
+      expect(techniciansService.update).not.toHaveBeenCalled();
+    });
+
+    it('is idempotent when already ARRIVED — does not overwrite arrivalAt', async () => {
+      const originalArrivalAt = new Date('2026-11-10T10:00:00.000Z');
+      const { service, bookingModel } = buildJobsService({
+        booking: {
+          assignmentStatus: 'ACCEPTED',
+          status: 'ARRIVED',
+          arrivalAt: originalArrivalAt,
+        },
+      });
+
+      await service.markArrival(technicianId, jobId, 19.1, 72.8);
+
+      expect(bookingModel.findOneAndUpdate).not.toHaveBeenCalled();
+    });
+
+    it('rejects arrival outside ASSIGNED/EN_ROUTE/ARRIVED', async () => {
       const { service } = buildJobsService({
         booking: { assignmentStatus: 'ACCEPTED', status: 'IN_PROGRESS' },
       });

@@ -293,19 +293,26 @@ export class TechnicianJobsService {
     if (!booking) throw new NotFoundException('Job not found');
     this.assertOwnership(booking, technicianId);
 
+    // Idempotent: already arrived — do not overwrite arrivalAt
+    if (booking.status === 'ARRIVED') {
+      return presentTechnicianBooking(booking);
+    }
+
     this.technicianEngine.assertCanMarkArrival(booking.status);
+
+    const nextStatus = booking.status === 'ASSIGNED' ? 'EN_ROUTE' : 'ARRIVED';
+    this.technicianEngine.planStatusStep(booking.status, nextStatus);
+
+    const now = new Date();
+    const $set: Record<string, unknown> = { status: nextStatus };
+    if (nextStatus === 'ARRIVED') {
+      $set['arrivalAt'] = now;
+      $set['arrivalGps'] = { lat, lng, capturedAt: now };
+    }
 
     return presentTechnicianBooking(
       await this.bookingModel
-        .findByIdAndUpdate(
-          jobId,
-          {
-            status: 'EN_ROUTE',
-            arrivalAt: new Date(),
-            arrivalGps: { lat, lng, capturedAt: new Date() },
-          },
-          { returnDocument: 'after' },
-        )
+        .findOneAndUpdate({ _id: jobId, status: booking.status }, { $set }, { returnDocument: 'after' })
         .populate('userId', 'fullName phone')
         .populate('serviceId', 'name')
         .exec(),

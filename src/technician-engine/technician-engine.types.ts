@@ -11,6 +11,7 @@ export type AvailabilityStatus = (typeof AVAILABILITY_STATUSES)[number];
 export const JOB_STATUS_FLOW = [
   'ASSIGNED',
   'EN_ROUTE',
+  'ARRIVED',
   'IN_PROGRESS',
   'COMPLETED',
   'PAYMENT_COLLECTED',
@@ -18,7 +19,7 @@ export const JOB_STATUS_FLOW = [
 
 export type TechnicianJobStatus = (typeof JOB_STATUS_FLOW)[number];
 
-export const JOB_SHEET_EDITABLE_STATUSES = ['EN_ROUTE', 'IN_PROGRESS'] as const;
+export const JOB_SHEET_EDITABLE_STATUSES = ['EN_ROUTE', 'ARRIVED', 'IN_PROGRESS'] as const;
 
 export type JobSheetEditableStatus = (typeof JOB_SHEET_EDITABLE_STATUSES)[number];
 

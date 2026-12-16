@@ -126,7 +126,7 @@ export const NON_OCCUPYING_BOOKING_STATUSES = [
 ] as const;
 
 /** Statuses in which a booking occupies its technician right now. */
-export const TECH_OCCUPYING_STATUSES = ['ASSIGNED', 'EN_ROUTE', 'IN_PROGRESS'] as const;
+export const TECH_OCCUPYING_STATUSES = ['ASSIGNED', 'EN_ROUTE', 'ARRIVED', 'IN_PROGRESS'] as const;
 
 export function isTechOccupyingStatus(status?: string | null): boolean {
   return (TECH_OCCUPYING_STATUSES as readonly string[]).includes(
@@ -147,7 +147,7 @@ export function activeJobQuery(): Record<string, unknown> {
 }
 
 /** Statuses in which a technician is physically on a job (on the way / on site). */
-export const LIVE_JOB_STATUSES = ['EN_ROUTE', 'IN_PROGRESS'] as const;
+export const LIVE_JOB_STATUSES = ['EN_ROUTE', 'ARRIVED', 'IN_PROGRESS'] as const;
 
 /**
  * Mongo filter for a job the technician is working right now. Fixxer staff hold many
@@ -168,8 +168,9 @@ export function liveJobQuery(): Record<string, unknown> {
 export const BOOKING_STATUS_TRANSITIONS: Record<string, readonly string[]> = {
   PENDING: ['CONFIRMED', 'ASSIGNED', 'RESCHEDULED'],
   CONFIRMED: ['PENDING', 'ASSIGNED', 'RESCHEDULED'],
-  ASSIGNED: ['PENDING', 'CONFIRMED', 'EN_ROUTE', 'IN_PROGRESS', 'RESCHEDULED'],
-  EN_ROUTE: ['PENDING', 'CONFIRMED', 'IN_PROGRESS', 'RESCHEDULED'],
+  ASSIGNED: ['PENDING', 'CONFIRMED', 'EN_ROUTE', 'ARRIVED', 'IN_PROGRESS', 'RESCHEDULED'],
+  EN_ROUTE: ['PENDING', 'CONFIRMED', 'ARRIVED', 'IN_PROGRESS', 'RESCHEDULED'],
+  ARRIVED: ['PENDING', 'CONFIRMED', 'IN_PROGRESS', 'RESCHEDULED'],
   IN_PROGRESS: ['PENDING', 'CONFIRMED', 'COMPLETED', 'RESCHEDULED'],
   RESCHEDULED: ['PENDING', 'CONFIRMED', 'ASSIGNED', 'IN_PROGRESS'],
   COMPLETED: ['PAYMENT_COLLECTED'],
@@ -328,7 +329,7 @@ export function assertCanEditJobSheet(input: {
 }
 
 export function assertCanMarkArrival(status?: string | null): void {
-  if (status !== 'ASSIGNED' && status !== 'EN_ROUTE') {
+  if (status !== 'ASSIGNED' && status !== 'EN_ROUTE' && status !== 'ARRIVED') {
     throw new TechnicianEngineError('Job is not in a valid state for arrival');
   }
 }
