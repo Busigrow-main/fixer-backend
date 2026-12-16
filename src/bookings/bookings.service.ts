@@ -24,6 +24,10 @@ import {
 } from '../technician-platform/settlement';
 import { CustomerAppliancesService } from '../customer-appliances/customer-appliances.service';
 import {
+  CasePromise,
+  CasePromiseDocument,
+} from '../case-promise/schemas/case-promise.schema';
+import {
   buildCustomerPricingSummary,
   getCustomerStatusView,
   pickUpcomingVisitSchedule,
@@ -162,6 +166,9 @@ export class BookingsService {
     @Optional() private billEmail?: BillEmailService,
     @Optional() private technicianEngine?: TechnicianEngineService,
     @Optional() private technicianSchedule?: TechnicianScheduleService,
+    @Optional()
+    @InjectModel(CasePromise.name)
+    private casePromiseModel?: Model<CasePromiseDocument>,
   ) {}
 
   /** Save the booking contact number on a Google account that has no phone yet. */
@@ -1570,6 +1577,19 @@ export class BookingsService {
         : {}),
     };
     const $unset: Record<string, 1> = issued ? { assignmentEmailSentAt: 1 } : {};
+
+    // Preserve original scheduling window before any slot change (Gate 0 S9).
+    const existingWindow =
+      existing.scheduledStart && existing.scheduledEnd
+        ? [existing.scheduledStart, existing.scheduledEnd]
+        : undefined;
+    const windowChanging =
+      existingWindow &&
+      ((staffSlot &&
+        (staffSlot.start.getTime() !== existing.scheduledStart!.getTime() ||
+          staffSlot.end.getTime() !== existing.scheduledEnd!.getTime())) ||
+        (!staffSlot && existing.scheduledStart));
+
     if (staffSlot) {
       // Admin-managed staff: no accept step in the app.
       Object.assign($set, {
@@ -1579,9 +1599,15 @@ export class BookingsService {
         scheduledEnd: staffSlot.end,
         expectedArrivalAt: staffSlot.start,
       });
+      if (windowChanging && existingWindow) {
+        $set['originalWindow'] = existingWindow;
+      }
     } else if (existing.scheduledStart) {
       // Moving a slotted booking to a partner drops the staff slot.
       Object.assign($unset, { scheduledStart: 1, scheduledEnd: 1, expectedArrivalAt: 1 });
+      if (windowChanging && existingWindow) {
+        $set['originalWindow'] = existingWindow;
+      }
     }
     const update: Record<string, unknown> = { $set, $inc: { rev: 1 } };
     if (Object.keys($unset).length) {
@@ -1641,6 +1667,19 @@ export class BookingsService {
       throw new NotFoundException(
         'Booking not found',
       );
+    }
+
+    // Create CUSTOMER_UPDATE promise when the scheduling window changed (Gate 0 S9).
+    if (windowChanging && existingWindow && this.casePromiseModel) {
+      await this.casePromiseModel.create({
+        type: 'CUSTOMER_UPDATE',
+        status: 'PENDING',
+        bookingId: new Types.ObjectId(id),
+        ownerId: new Types.ObjectId(technicianId),
+        createdBy: new Types.ObjectId(technicianId),
+        branchId: (existing as any).branchId,
+        description: `Scheduled window changed from ${existingWindow[0].toISOString()} to ${existingWindow[1].toISOString()}`,
+      });
     }
 
     if (issued) {
