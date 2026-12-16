@@ -46,7 +46,9 @@ export class TechnicianJobsService {
     switch (filter?.toUpperCase()) {
       case 'ASSIGNED':
         query.status = 'ASSIGNED';
-        query.assignmentStatus = 'ACCEPTED';
+        query.assignmentStatus = {
+          $in: ['ACCEPTED', 'PENDING_ACCEPTANCE'],
+        };
         break;
       case 'COMPLETED':
         query.status = { $in: ['COMPLETED', 'PAYMENT_COLLECTED'] };
