@@ -567,4 +567,181 @@ describe('CustomerServiceHistoryService', () => {
     expect(bookingEvents[0].bookingId).toBe(String(booking2._id));
     expect(bookingEvents[1].bookingId).toBe(String(booking1._id));
   });
+
+  it('includes off-page booking, visit, part, invoice, and serial-linked appliance events on page 1', async () => {
+    const customer = await models.user.create({
+      fullName: 'Off-page Customer',
+      phone: '9000000051',
+      role: 'CUSTOMER',
+      passwordHash: 'hidden',
+    });
+    const serviceDoc = await models.service.create({
+      slug: 'repair-offpage',
+      name: 'Repair',
+      title: 'Repair',
+      startingPrice: '100',
+      description: 'Repair service',
+      image: 'repair.png',
+      icon: 'wrench',
+    });
+    const technician = await models.technician.create({
+      name: 'Tech Offpage',
+      phone: '9000000059',
+    });
+    const part = await models.part.create({
+      name: 'Motor',
+      sku: 'MOTOR-1',
+      slug: 'motor',
+      applianceTypeSlug: 'washing-machine',
+      price: 3000,
+      partNumber: 'M1',
+    });
+    const newerBooking = await models.booking.create({
+      userId: customer._id,
+      serviceId: serviceDoc._id,
+      subCategoryId: new Types.ObjectId(),
+      contactPhone: customer.phone,
+      addressData: { text: 'Address', zip: '100001' },
+      status: 'PENDING',
+      createdAt: new Date('2026-01-10T00:00:00Z'),
+    });
+    const olderBooking = await models.booking.create({
+      userId: customer._id,
+      serviceId: serviceDoc._id,
+      technicianId: technician._id,
+      subCategoryId: new Types.ObjectId(),
+      contactPhone: customer.phone,
+      addressData: { text: 'Address', zip: '100001' },
+      status: 'COMPLETED',
+      serviceType: 'REPAIR',
+      estimatedAmount: 4500,
+      productDetails: {
+        brand: 'Acme',
+        modelNumber: 'W1',
+        serialNumber: 'OFFPAGE-1',
+      },
+      jobDetails: {
+        diagnosis: 'Motor fault',
+        workDone: 'Motor replaced',
+        invoiceNumber: 'FX-OFFPAGE1',
+      },
+      completionData: { labourCharge: 1500, partsCharge: 3000 },
+      jobClosed: true,
+      jobClosedAt: new Date('2026-01-02T12:00:00Z'),
+      paidAt: new Date('2026-01-02T12:05:00Z'),
+      invoiceData: {
+        url: 'https://example.com/offpage.pdf',
+        totalAmount: 4500,
+        taxAmount: 0,
+        technicianNet: 1500,
+        fixxerNet: 3000,
+        generatedAt: new Date('2026-01-02T12:10:00Z'),
+      },
+      createdAt: new Date('2026-01-01T09:00:00Z'),
+    });
+    const olderVisit = await models.visit.create({
+      bookingId: olderBooking._id,
+      technicianId: technician._id,
+      visitOrder: 1,
+      status: 'COMPLETED',
+      timeIn: new Date('2026-01-02T09:00:00Z'),
+      timeOut: new Date('2026-01-02T11:00:00Z'),
+    });
+    await models.transaction.create({
+      technicianId: technician._id,
+      bookingId: olderBooking._id,
+      visitId: olderVisit._id,
+      sparePartId: part._id,
+      quantity: 1,
+      type: 'ISSUE',
+      idempotencyKey: 'offpage-issue-1',
+    });
+    await models.appliance.create({
+      serialNumber: 'OFFPAGE-1',
+      brand: 'Acme',
+      modelNumber: 'W1',
+      phones: [customer.phone],
+      bookingIds: [],
+    });
+
+    const result = await service.getCustomerServiceHistory(
+      String(customer._id),
+      1,
+      1,
+    );
+
+    expect(result.bookings).toHaveLength(1);
+    expect(String(result.bookings[0]._id)).toBe(String(newerBooking._id));
+    expect(result.pagination).toMatchObject({ page: 1, limit: 1, total: 2 });
+
+    const bookingEvents = result.unifiedTimeline.filter(
+      (e: any) => e.type === 'booking',
+    );
+    expect(bookingEvents.map((e: any) => e.bookingId)).toEqual(
+      expect.arrayContaining([
+        String(newerBooking._id),
+        String(olderBooking._id),
+      ]),
+    );
+    const olderBookingEvent = bookingEvents.find(
+      (e: any) => e.bookingId === String(olderBooking._id),
+    );
+    expect(olderBookingEvent.data).toMatchObject({
+      serviceName: 'Repair',
+      serviceType: 'REPAIR',
+      estimatedAmount: 4500,
+      applianceSerial: 'OFFPAGE-1',
+      applianceBrand: 'Acme',
+      applianceModel: 'W1',
+      hasInvoice: true,
+    });
+
+    const completionEvents = result.unifiedTimeline.filter(
+      (e: any) => e.type === 'job_completion' && e.bookingId === String(olderBooking._id),
+    );
+    expect(completionEvents).toHaveLength(1);
+    expect(completionEvents[0].data).toMatchObject({
+      technicianName: 'Tech Offpage',
+      diagnosis: 'Motor fault',
+      workDone: 'Motor replaced',
+      labourCharge: 1500,
+      partsCharge: 3000,
+    });
+
+    const visitEvents = result.unifiedTimeline.filter(
+      (e: any) => e.type === 'visit' && e.bookingId === String(olderBooking._id),
+    );
+    expect(visitEvents).toHaveLength(1);
+    expect(visitEvents[0].data).toMatchObject({
+      technicianName: 'Tech Offpage',
+      visitOrder: 1,
+      status: 'COMPLETED',
+    });
+
+    const partEvents = result.unifiedTimeline.filter(
+      (e: any) => e.type === 'part_transaction' && e.bookingId === String(olderBooking._id),
+    );
+    expect(partEvents).toHaveLength(1);
+    expect(partEvents[0].data).toMatchObject({
+      partName: 'Motor',
+      partSku: 'MOTOR-1',
+      technicianName: 'Tech Offpage',
+      quantity: 1,
+    });
+
+    const invoiceEvents = result.unifiedTimeline.filter(
+      (e: any) => e.type === 'invoice' && e.bookingId === String(olderBooking._id),
+    );
+    expect(invoiceEvents).toHaveLength(1);
+    expect(invoiceEvents[0].data).toMatchObject({
+      invoiceNumber: 'FX-OFFPAGE1',
+      totalAmount: 4500,
+      technicianNet: 1500,
+      fixxerNet: 3000,
+    });
+
+    expect(
+      result.appliances.map((a: any) => a.serialNumber),
+    ).toContain('OFFPAGE-1');
+  });
 });
