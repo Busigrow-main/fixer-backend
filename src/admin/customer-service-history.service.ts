@@ -115,15 +115,19 @@ export class CustomerServiceHistoryService {
       (booking: any) => booking._id as Types.ObjectId,
     );
 
-    // ALL booking IDs for the customer, used to build the complete unified
-    // timeline independent of booking pagination. Queries only the _id field
-    // to keep this lightweight.
-    const allBookingIdDocs = await this.bookingModel
+    // ALL bookings for the customer, used to build the complete unified
+    // timeline independent of booking pagination. Only the fields consumed
+    // by buildUnifiedTimeline() are selected to keep this lightweight.
+    const allBookings = await this.bookingModel
       .find(userIdFilter)
-      .select('_id')
+      .select(
+        '_id createdAt status serviceType serviceId technicianId productDetails jobDetails invoiceData completionData estimatedAmount jobClosed jobClosedAt paidAt jobPaymentMethod cancellationReason cancelledAt cancelledBy',
+      )
+      .populate({ path: 'serviceId', select: 'name slug' })
+      .populate({ path: 'technicianId', select: 'name phone' })
       .lean()
       .exec();
-    const allBookingIds = allBookingIdDocs.map(
+    const allBookingIds = (allBookings as any[]).map(
       (doc: any) => doc._id as Types.ObjectId,
     );
 
@@ -155,7 +159,7 @@ export class CustomerServiceHistoryService {
               { primaryBookingId: { $in: allBookingIds } },
               {
                 serialNumber: {
-                  $in: bookings
+                  $in: (allBookings as any[])
                     .map((b: any) => b.productDetails?.serialNumber)
                     .filter(Boolean),
                 },
@@ -178,6 +182,7 @@ export class CustomerServiceHistoryService {
           .find({ bookingId: { $in: allBookingIds } })
           .sort({ createdAt: 1, _id: 1 })
           .populate({ path: 'sparePartId', select: 'name sku partNumber' })
+          .populate({ path: 'technicianId', select: 'name phone' })
           .lean()
           .exec(),
         this.feedbackModel
@@ -335,13 +340,12 @@ export class CustomerServiceHistoryService {
     );
 
     const unifiedTimeline = this.buildUnifiedTimeline(
-      bookingRows,
+      allBookings as any[],
       visits as any[],
       partTransactions as any[],
       warranties as any[],
       feedbackRows as any[],
       followUpRows as any[],
-      bookingRows,
     );
 
     return {
@@ -351,7 +355,7 @@ export class CustomerServiceHistoryService {
       bookings: bookingRows,
       unifiedTimeline,
       historyLimitations: [
-        'Booking results are paginated; appliance serviceBookingIds cover the bookings on this page.',
+        'Booking results are paginated; the unified timeline covers all of the customer\'s bookings, while appliance serviceBookingIds cover the bookings on this page.',
         'A missing part record means no current linked usage was found; removed or unrecorded historical parts cannot be reconstructed.',
         'Booking changeHistory records only changes captured by existing write paths; visit status transition history is not stored.',
         'Feedback is stored as the current record per booking, and prior edits are not retained.',
@@ -368,7 +372,6 @@ export class CustomerServiceHistoryService {
     warranties: any[],
     feedbackRows: any[],
     followUpRows: any[],
-    bookings: any[],
   ): any[] {
     const events: Array<{
       type: string;
@@ -459,7 +462,7 @@ export class CustomerServiceHistoryService {
           bookingId: String(booking._id),
           data: {
             id: String(booking._id),
-            invoiceNumber: booking.invoiceNumber || null,
+            invoiceNumber: booking.jobDetails?.invoiceNumber || null,
             totalAmount: invoiceData.totalAmount || 0,
             taxAmount: invoiceData.taxAmount || 0,
             technicianNet: invoiceData.technicianNet || 0,
