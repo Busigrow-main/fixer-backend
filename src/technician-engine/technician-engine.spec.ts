@@ -119,6 +119,7 @@ describe('Technician engine (core)', () => {
       expect([...JOB_STATUS_FLOW]).toEqual([
         'ASSIGNED',
         'EN_ROUTE',
+        'ARRIVED',
         'IN_PROGRESS',
         'COMPLETED',
         'PAYMENT_COLLECTED',

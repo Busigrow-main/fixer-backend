@@ -24,7 +24,7 @@ const MINUTE = 60_000;
 const SHIFT_MS = OVERRUN_SHIFT_MINUTES * MINUTE;
 
 /** Statuses in which a scheduled booking holds its slot. */
-export const SLOT_HOLDING_STATUSES = ['ASSIGNED', 'EN_ROUTE', 'IN_PROGRESS'] as const;
+export const SLOT_HOLDING_STATUSES = ['ASSIGNED', 'EN_ROUTE', 'ARRIVED', 'IN_PROGRESS'] as const;
 
 /** Pre-arrival: the only status the overrun shift may move. */
 export const SLOT_MOVABLE_STATUSES = ['ASSIGNED'] as const;
