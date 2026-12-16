@@ -25,6 +25,7 @@ describe('TechnicianJobsService claim + available (mocked)', () => {
 
     const booking = overrides.booking ?? {
       _id: bookingId,
+      rev: 7,
       dispatchStatus: 'OPEN',
       technicianId: null,
       addressData: { zip: '400001', text: 'Andheri' },
@@ -157,6 +158,42 @@ describe('TechnicianJobsService claim + available (mocked)', () => {
     await expect(
       service.claimJob(technicianId, bookingId),
     ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('claimJob includes rev in filter and $inc in update', async () => {
+    const claimed = {
+      _id: bookingId,
+      dispatchStatus: 'CLAIMED',
+      technicianId: technicianId,
+      assignmentStatus: 'ACCEPTED',
+      status: 'ASSIGNED',
+      addressData: { zip: '400001' },
+      fixxerCodeCiphertext: 'cipher',
+      fixxerCodeIv: 'iv',
+      fixxerCodeAuthTag: 'tag',
+      toObject() {
+        return this;
+      },
+    };
+    const { service, bookingModel } = buildService({
+      booking: {
+        _id: bookingId,
+        rev: 9,
+        dispatchStatus: 'OPEN',
+        technicianId: null,
+        addressData: { zip: '400001', text: 'Andheri' },
+        serviceId: { slug: 'ac', name: 'Air Conditioner' },
+        status: 'PENDING',
+        notifiedTechnicianIds: [new Types.ObjectId(technicianId)],
+      },
+      findOneAndUpdateResult: claimed,
+    });
+    await service.claimJob(technicianId, bookingId);
+    const filter = bookingModel.findOneAndUpdate.mock.calls[0][0];
+    expect(filter.rev).toBe(9);
+    expect(filter.dispatchStatus).toBe('OPEN');
+    const update = bookingModel.findOneAndUpdate.mock.calls[0][1];
+    expect(update.$inc.rev).toBe(1);
   });
 
   it('rejectJob rebroadcasts the job and restores AVAILABLE', async () => {

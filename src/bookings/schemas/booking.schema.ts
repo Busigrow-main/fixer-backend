@@ -721,6 +721,10 @@ export class Booking {
   @Prop({ default: 0 })
   jobSheetRevision: number;
 
+  /** Optimistic-locking revision bumped on claim/assign/job-sheet writes. */
+  @Prop({ default: 0 })
+  rev: number;
+
   @Prop()
   jobSheetUpdatedAt?: Date;
 

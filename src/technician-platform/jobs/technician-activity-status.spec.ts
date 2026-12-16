@@ -36,6 +36,8 @@ describe('Technician activity + job status flow', () => {
     const booking = {
       _id: jobId,
       technicianId,
+      rev: 3,
+      jobSheetRevision: 1,
       status: 'ASSIGNED',
       assignmentStatus: 'ACCEPTED',
       dispatchStatus: 'ADMIN_ASSIGNED',
@@ -162,11 +164,14 @@ describe('Technician activity + job status flow', () => {
 
       await service.acceptJob(technicianId, jobId);
 
-      expect(bookingModel.findByIdAndUpdate).toHaveBeenCalledWith(
-        jobId,
+      expect(bookingModel.findOneAndUpdate).toHaveBeenCalledWith(
+        { _id: jobId, rev: 3 },
         expect.objectContaining({
-          assignmentStatus: 'ACCEPTED',
-          status: 'ASSIGNED',
+          $set: expect.objectContaining({
+            assignmentStatus: 'ACCEPTED',
+            status: 'ASSIGNED',
+          }),
+          $inc: { rev: 1 },
         }),
         expect.any(Object),
       );

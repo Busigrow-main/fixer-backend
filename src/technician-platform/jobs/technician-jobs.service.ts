@@ -150,6 +150,7 @@ export class TechnicianJobsService {
         {
           _id: jobId,
           dispatchStatus: 'OPEN',
+          rev: existing.rev,
           $or: [{ technicianId: null }, { technicianId: { $exists: false } }],
         },
         {
@@ -165,6 +166,7 @@ export class TechnicianJobsService {
             ...issued.fields,
             fixxerCodeVerifiedAt: null,
           },
+          $inc: { rev: 1 },
           $unset: { assignmentEmailSentAt: 1 },
         },
         { returnDocument: 'after' },
@@ -194,9 +196,12 @@ export class TechnicianJobsService {
     this.technicianEngine.assertCanAccept(booking.assignmentStatus);
 
     const updated = await this.bookingModel
-      .findByIdAndUpdate(
-        jobId,
-        { assignmentStatus: 'ACCEPTED', acceptedAt: new Date(), status: 'ASSIGNED' },
+      .findOneAndUpdate(
+        { _id: jobId, rev: booking.rev },
+        {
+          $set: { assignmentStatus: 'ACCEPTED', acceptedAt: new Date(), status: 'ASSIGNED' },
+          $inc: { rev: 1 },
+        },
         { returnDocument: 'after' },
       )
       .populate('userId', 'fullName phone')
