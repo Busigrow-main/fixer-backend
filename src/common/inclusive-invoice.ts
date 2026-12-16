@@ -15,6 +15,41 @@ export function resolveInvoiceSupplyType(
   return customer === supplier ? 'INTRA' : 'INTER';
 }
 
+const INDIAN_STATES = [
+  'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
+  'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka',
+  'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya',
+  'Mizoram', 'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim',
+  'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand',
+  'West Bengal', 'Jammu and Kashmir', 'Ladakh', 'Delhi', 'Puducherry',
+  'Chandigarh', 'Andaman and Nicobar Islands', 'Lakshadweep',
+  'Dadra and Nagar Haveli and Daman and Diu', 'Daman and Diu',
+];
+
+/**
+ * Extract the customer state named in a free-text address on record.
+ * Used only as a fallback when no verified pincode record exists, so a
+ * stale stored placeOfSupply cannot override the address actually on the
+ * booking. Longest names first so e.g. "Uttar Pradesh" wins over shorter
+ * overlaps.
+ */
+export function findStateInAddressText(text?: string | null): string | undefined {
+  const haystack = String(text || '').toLocaleLowerCase('en-IN');
+  if (!haystack) return undefined;
+  const sorted = [...INDIAN_STATES].sort((a, b) => b.length - a.length);
+  for (const state of sorted) {
+    const needle = state.toLocaleLowerCase('en-IN');
+    const idx = haystack.indexOf(needle);
+    if (idx >= 0) {
+      const before = idx === 0 ? ' ' : haystack[idx - 1];
+      const afterIdx = idx + needle.length;
+      const after = afterIdx >= haystack.length ? ' ' : haystack[afterIdx];
+      if (!/[a-z]/.test(before) && !/[a-z]/.test(after)) return state;
+    }
+  }
+  return undefined;
+}
+
 export type InclusiveInvoiceLineInput = {
   description: string;
   quantity: number;
@@ -83,10 +118,12 @@ export function inclusiveInvoiceBreakdown(
     const classificationCode = String(input.classificationCode || '').trim() || undefined;
     const classificationConfigured = !!classificationCode;
     const taxConfigRequired = input.taxConfigRequired ?? amount > 0;
+    // Monetary completeness (rate + supply type) is tracked separately from
+    // HSN/SAC classification completeness (hsnConfigured below): a missing
+    // HSN must never block taxable/GST extraction when a rate is configured.
     const configurationComplete =
       !taxConfigRequired ||
       (rateConfigured &&
-        classificationConfigured &&
         (Number(rate) === 0 || lineSupplyType != null));
 
     if (amount === 0 || !rateConfigured) {
@@ -111,6 +148,7 @@ export function inclusiveInvoiceBreakdown(
         supplyType: lineSupplyType,
         priceMode: 'INCLUSIVE' as const,
         taxConfigurationComplete: configurationComplete,
+        hsnConfigured: classificationConfigured,
         warrantyCovered: !!input.warrantyCovered,
       };
     }
@@ -142,6 +180,7 @@ export function inclusiveInvoiceBreakdown(
       supplyType: lineSupplyType,
       priceMode: 'INCLUSIVE' as const,
       taxConfigurationComplete: configurationComplete,
+      hsnConfigured: classificationConfigured,
       warrantyCovered: !!input.warrantyCovered,
     };
   });
@@ -179,7 +218,12 @@ export function inclusiveInvoiceBreakdown(
     supplyType: supplies.length === 1 ? supplies[0] : undefined,
     taxConfigurationComplete: lineItems.every((line) => line.taxConfigurationComplete),
     taxConfigurationIssues: lineItems.flatMap((line) => line.taxConfigurationComplete ? [] : [
-      `${line.description}: ${line.taxPercent == null ? 'GST rate' : !line.classificationCode ? 'HSN/SAC classification' : 'place-of-supply type'} requires configuration`,
+      `${line.description}: ${line.taxPercent == null ? 'GST rate' : 'place-of-supply type'} requires configuration`,
     ]),
+    classificationIssues: lineItems.flatMap((line) =>
+      line.grossAmount > 0 && !line.classificationCode
+        ? [`${line.description}: HSN/SAC classification requires configuration`]
+        : [],
+    ),
   };
 }

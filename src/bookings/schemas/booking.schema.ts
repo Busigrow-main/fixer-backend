@@ -155,6 +155,10 @@ export class InvoiceLineSnapshot {
   @Prop()
   taxConfigurationComplete?: boolean;
 
+  /** HSN/SAC present on this line; tracked separately from monetary completeness. */
+  @Prop()
+  hsnConfigured?: boolean;
+
   @Prop({ default: false })
   warrantyCovered: boolean;
 }
@@ -249,11 +253,23 @@ export class InvoiceData {
   @Prop({ type: [String], default: [] })
   taxConfigurationIssues?: string[];
 
+  /** Internal-only HSN/SAC gaps; never blocks monetary GST extraction. */
+  @Prop({ type: [String], default: [] })
+  classificationIssues?: string[];
+
   @Prop({ min: 0, default: 0 })
   discountAmount?: number;
 
   @Prop({ min: 1 })
   calculationVersion?: number;
+
+  /** Sequential FY invoice number snapshot (FX/26-27/000123); mirrors jobDetails.invoiceNumber. */
+  @Prop({ trim: true })
+  invoiceNumber?: string;
+
+  /** Renderer/template version that produced this snapshot. */
+  @Prop({ trim: true })
+  templateVersion?: string;
 
   @Prop({ type: Date })
   finalizedAt?: Date;

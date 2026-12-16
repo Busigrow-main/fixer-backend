@@ -74,6 +74,7 @@ import { assertValidCalendarDate } from '../common/calendar-date';
 import { GstService } from '../gst/gst.service';
 import {
   allocateGrossDiscount,
+  findStateInAddressText,
   inclusiveInvoiceBreakdown,
   resolveInvoiceSupplyType,
 } from '../common/inclusive-invoice';
@@ -122,6 +123,22 @@ function getServiceNow() {
     date: `${parts.year}-${String(parts.month).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}`,
     minutes: parts.hour * 60 + parts.minute,
   };
+}
+
+/** Version stamped on every newly generated invoice snapshot. */
+export const INVOICE_TEMPLATE_VERSION = 'fixxer-tax-invoice-v2';
+
+/** Indian financial year code (April–March), e.g. 15 Dec 2026 → '26-27'. */
+export function invoiceFyCode(date: Date = new Date()): string {
+  const startYear = date.getMonth() >= 3 ? date.getFullYear() : date.getFullYear() - 1;
+  const start = String(startYear % 100).padStart(2, '0');
+  const end = String((startYear + 1) % 100).padStart(2, '0');
+  return `${start}-${end}`;
+}
+
+/** Sequential invoice number, e.g. FX/26-27/000123 (15 chars, max 16). */
+export function formatSequentialInvoiceNumber(fy: string, seq: number): string {
+  return `FX/${fy}/${String(seq).padStart(6, '0')}`;
 }
 
 @Injectable()
@@ -2535,6 +2552,52 @@ export class BookingsService {
     return booking;
   }
 
+  /**
+   * Return the booking's invoice number, allocating the next sequential
+   * FY number (FX/26-27/000123) when none exists yet. Allocation is atomic
+   * ($inc on a per-FY counter document) and idempotent: an existing number
+   * (including every historical FX-… number) is always preserved, and
+   * concurrent calls for the same booking converge on the persisted value.
+   */
+  async ensureSequentialInvoiceNumber(
+    bookingId: string,
+    existingNumber?: string | null,
+  ): Promise<string> {
+    const current = String(existingNumber || '').trim();
+    if (current) return current;
+
+    const counters = (this.bookingModel as any).db.collection('invoicecounters');
+    const fy = invoiceFyCode(new Date());
+    const counter = await counters.findOneAndUpdate(
+      { _id: `FX-${fy}` },
+      { $inc: { seq: 1 }, $setOnInsert: { fy } },
+      { upsert: true, returnDocument: 'after' },
+    );
+    const candidate = formatSequentialInvoiceNumber(fy, Number(counter?.seq) || 1);
+
+    const claimed = await this.bookingModel
+      .updateOne(
+        {
+          _id: bookingId,
+          $or: [
+            { 'jobDetails.invoiceNumber': { $exists: false } },
+            { 'jobDetails.invoiceNumber': '' },
+            { 'jobDetails.invoiceNumber': null },
+          ],
+        },
+        { $set: { 'jobDetails.invoiceNumber': candidate } },
+      )
+      .exec();
+    if (claimed?.modifiedCount > 0) return candidate;
+
+    const fresh: any = await this.bookingModel
+      .findById(bookingId)
+      .select('jobDetails.invoiceNumber')
+      .lean()
+      .exec();
+    return String(fresh?.jobDetails?.invoiceNumber || candidate).trim();
+  }
+
   async generateInvoiceData(
     id: string,
     opts: { returnDetail?: boolean } = {
@@ -2626,16 +2689,14 @@ export class BookingsService {
 
         if (!serviceTotal) {
           serviceTotal =
-            (serviceDoc as any)
-              .startingPriceNumeric !=
-            null
-              ? (serviceDoc as any)
-                  .startingPriceNumeric /
-                100
-              : this.parseNumericPrice(
-                  serviceDoc.startingPrice,
-                );
+            (serviceDoc as any).startingPriceNumeric != null
+              ? (serviceDoc as any).startingPriceNumeric / 100
+              : this.parseNumericPrice(serviceDoc.startingPrice);
         }
+      }
+
+      if (!serviceTotal && Number(booking.estimatedAmount) > 0) {
+        serviceTotal = Number(booking.estimatedAmount);
       }
     }
 
@@ -2728,8 +2789,15 @@ export class BookingsService {
             String(booking.addressData?.zip || ''),
           )
         : null;
+    // Place of supply for services follows the recipient address on record:
+    // verified pincode record first, then the state named in the booking
+    // address, and only then any previously stored value. This prevents a
+    // stale stored state (e.g. supplier state) from silently overriding a
+    // customer address in another state. Finalized invoices return early
+    // above and are never rewritten here.
     const placeOfSupply =
       placeRecord?.state?.trim() ||
+      findStateInAddressText(booking.addressData?.text) ||
       booking.invoiceData?.placeOfSupply ||
       undefined;
     const resolvedSupplyType = resolveInvoiceSupplyType(placeOfSupply);
@@ -2830,10 +2898,20 @@ export class BookingsService {
         serviceTotal,
       );
 
+    // Sequential numbering is allocation-once: finalized/historical numbers
+    // return early above and are never rewritten here.
+    const invoiceNumber = await this.ensureSequentialInvoiceNumber(
+      id,
+      (booking as any).jobDetails?.invoiceNumber,
+    );
+
     await this.bookingModel
       .findByIdAndUpdate(id, {
         $set: {
           estimatedAmount,
+          'jobDetails.invoiceNumber': invoiceNumber,
+          'invoiceData.invoiceNumber': invoiceNumber,
+          'invoiceData.templateVersion': INVOICE_TEMPLATE_VERSION,
           'invoiceData.generatedAt':
             new Date(),
           'invoiceData.partsTotal':
@@ -2869,6 +2947,7 @@ export class BookingsService {
               ? []
               : ['Place of supply requires verified supplier/customer state configuration']),
           ],
+          'invoiceData.classificationIssues': gst.classificationIssues || [],
           'invoiceData.discountAmount': discountAmount,
           'invoiceData.calculationVersion': 2,
           'invoiceData.technicianNet':

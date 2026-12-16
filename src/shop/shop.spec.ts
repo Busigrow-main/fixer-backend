@@ -408,6 +408,58 @@ describe('Fixxer shop APIs', () => {
     expect(invoice.totalAmount).toBe(quote.total);
   });
 
+  it('mandatory acceptance: ₹845 spare part stays ₹845 from cart through checkout invoice (never ₹996.10)', async () => {
+    const pricedPart = await sparePartModel.create({
+      sku: 'SP-845', slug: 'part-845', name: 'Part 845',
+      applianceTypeSlug: 'air-conditioner', price: 84500, stock: 10, isInStock: true,
+      gstRatePercent: 18, hsnCode: '8415',
+    });
+
+    const added = await cartService.addItem(userId, {
+      productType: 'part', productId: String(pricedPart._id), quantity: 1,
+    });
+    expect(added.items[0].unitPrice).toBe(845);
+    expect(added.total).toBe(845);
+
+    const quote = await checkoutService.quote(userId, '800001');
+    expect(quote.items[0].unitPrice).toBe(845);
+    expect(quote.total).toBe(845);
+    expect(quote.taxBreakdown.totalAmount).toBe(845);
+    expect(quote.taxBreakdown.taxableValue).toBe(716.1);
+    expect(quote.taxBreakdown.cgstAmount).toBe(64.45);
+    expect(quote.taxBreakdown.sgstAmount).toBe(64.45);
+
+    const placed = await checkoutService.checkout(userId, {
+      pincode: '800001',
+      paymentMethod: 'COD',
+      contactData: { name: 'Asha', phone: '9876543210', address: 'Patna' },
+    });
+    const order = placed.orders[0] as any;
+    expect(order.items[0].priceAtPurchase).toBe('845');
+    expect(order.invoiceData.totalAmount).toBe(845);
+    expect(order.invoiceData.totalAmount).toBe(quote.total);
+    expect(order.invoiceData.lineItems[0]).toMatchObject({
+      unitPrice: 845,
+      amount: 845,
+      taxableAmount: 716.1,
+      cgstAmount: 64.45,
+      sgstAmount: 64.45,
+    });
+
+    await cartService.addItem(userId, {
+      productType: 'part', productId: String(pricedPart._id), quantity: 2,
+    });
+    const quoteQty2 = await checkoutService.quote(userId, '800001');
+    expect(quoteQty2.total).toBe(1690);
+    const placedQty2 = await checkoutService.checkout(userId, {
+      pincode: '800001',
+      paymentMethod: 'COD',
+      contactData: { name: 'Asha', phone: '9876543210', address: 'Patna' },
+    });
+    expect((placedQty2.orders[0] as any).invoiceData.totalAmount).toBe(1690);
+    expect((placedQty2.orders[0] as any).invoiceData.lineItems[0].amount).toBe(1690);
+  });
+
   it('allocates a mixed-cart discount across a part and multiple appliance invoices', async () => {
     const pricedPart = await sparePartModel.create({
       sku: 'SP-MIXED-100', slug: 'mixed-cart-part', name: 'Mixed cart part',

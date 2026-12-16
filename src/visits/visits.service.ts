@@ -282,6 +282,20 @@ export class VisitsService {
       }
       if (!payload.partName) payload.partName = inventorySpare.name;
 
+      // Snapshot the catalog GST configuration at issue time (see
+      // SparePartUsage schema) so invoice generation does not depend on
+      // later catalog edits or populate behaviour. Values already supplied
+      // by the caller (e.g. technician self-sourced parts) are preserved.
+      if (payload.gstRatePercent == null && inventorySpare.gstRatePercent != null) {
+        const rate = Number(inventorySpare.gstRatePercent);
+        if (Number.isFinite(rate) && rate >= 0 && rate <= 100) {
+          payload.gstRatePercent = rate;
+        }
+      }
+      if (!payload.hsnCode && inventorySpare.hsnCode) {
+        payload.hsnCode = inventorySpare.hsnCode;
+      }
+
       if (payload.warrantyMonths == null) {
         const months = this.warrantiesService.resolveInventoryWarrantyMonths(
           inventorySpare.warrantyMonths,

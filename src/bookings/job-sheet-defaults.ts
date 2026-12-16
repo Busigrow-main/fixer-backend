@@ -60,10 +60,8 @@ export function buildJobSheetDefaults(input: {
   if (blank(current, 'visitCategory')) {
     next.visitCategory = VISIT_CATEGORY[String(input.serviceType || '')] || 'Repair';
   }
-  if (blank(current, 'invoiceNumber')) {
-    const id = String(input.bookingId || '');
-    next.invoiceNumber = `FX-${id.slice(-8).toUpperCase()}`;
-  }
+  // invoiceNumber is intentionally left blank here: sequential FY numbers
+  // are allocated atomically by BookingsService at invoice generation.
   if (blank(current, 'contractCode')) next.contractCode = 'FX-60';
   if (blank(current, 'contractDesc')) next.contractDesc = '60-day service warranty';
 
