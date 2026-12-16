@@ -459,6 +459,7 @@ export class SettlementsService {
       },
       {
         $inc: { adjustments: dto.amount, netPayable: dto.amount },
+        $set: { status: SettlementStatus.PREPARED },
         $push: {
           adjustmentEntries: {
             idempotencyKey,

@@ -420,6 +420,40 @@ describe('SettlementsService', () => {
     );
   });
 
+  it('requires re-approval after an adjustment resets status to PREPARED', async () => {
+    const technicianId = new Types.ObjectId();
+    const adminId = new Types.ObjectId().toString();
+    await earningModel.create({
+      technicianId,
+      amount: 500,
+      type: 'BONUS',
+      paymentMethod: 'ONLINE',
+      earnedAt: new Date('2026-11-10T10:00:00.000Z'),
+    });
+    const prepared = (
+      await service.prepareAll(undefined, '2026-11-10')
+    ).settlements.find(
+      (row: any) => String(row?.technicianId) === String(technicianId),
+    );
+    await service.approve(prepared!._id.toString(), { userId: adminId });
+
+    const adjusted = await service.addAdjustment(
+      prepared!._id.toString(),
+      {
+        idempotencyKey: 'adjust-reapprove-1',
+        amount: -25,
+        reason: 'Corrected overstatement',
+      },
+      { userId: adminId },
+    );
+    expect(adjusted.status).toBe(SettlementStatus.PREPARED);
+
+    const reapproved = await service.approve(prepared!._id.toString(), {
+      userId: adminId,
+    });
+    expect(reapproved.status).toBe(SettlementStatus.APPROVED);
+  });
+
   it('forbids the settlement preparer from approving their own settlement', async () => {
     const technicianId = new Types.ObjectId();
     const makerId = new Types.ObjectId().toString();
