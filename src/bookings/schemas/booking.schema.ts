@@ -308,6 +308,10 @@ export class Booking {
   @Prop({ type: Types.ObjectId, ref: 'Technician' })
   technicianId?: Types.ObjectId;
 
+  /** Branch this booking belongs to (Gate 0 branch scope). */
+  @Prop({ type: Types.ObjectId, index: true })
+  branchId?: Types.ObjectId;
+
   @Prop({
     type: String,
     enum: ['PENDING_ACCEPTANCE', 'ACCEPTED', 'DECLINED'],

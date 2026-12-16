@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document } from 'mongoose';
+import { Document, Types } from 'mongoose';
 
 export type UserDocument = User & Document;
 
@@ -27,6 +27,14 @@ export class User {
 
   @Prop({ default: 'CUSTOMER', enum: ['CUSTOMER', 'ADMIN', 'TECHNICIAN'] })
   role: string;
+
+  /** ERP staff roles (Gate 0 branch scope). ADMIN with no branches stays super-admin. */
+  @Prop({ type: [String], default: [], index: true })
+  staffRoles: string[];
+
+  /** Branches this user is scoped to (Gate 0 branch scope). Empty = all branches for super-admin. */
+  @Prop({ type: [Types.ObjectId], default: [], index: true })
+  branchIds: Types.ObjectId[];
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);

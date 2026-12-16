@@ -8,6 +8,7 @@ import { LocalStrategy } from './strategies/local.strategy';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { AuthController } from './auth.controller';
 import { RolesGuard } from './guards/roles.guard';
+import { BranchScopeGuard } from './guards/branch-scope.guard';
 import { EmailOtpService } from './email-otp.service';
 import { AzureEmailService } from './azure-email.service';
 import { EmailService } from './email.service';
@@ -35,12 +36,13 @@ import { QuickLoginRateLimitGuard } from './guards/quick-login-rate-limit.guard'
     LocalStrategy,
     JwtStrategy,
     RolesGuard,
+    BranchScopeGuard,
     QuickLoginRateLimitGuard,
     EmailOtpService,
     AzureEmailService,
     EmailService,
   ],
   controllers: [AuthController],
-  exports: [AuthService, RolesGuard, JwtModule, AzureEmailService, EmailService],
+  exports: [AuthService, RolesGuard, BranchScopeGuard, JwtModule, AzureEmailService, EmailService],
 })
 export class AuthModule {}
