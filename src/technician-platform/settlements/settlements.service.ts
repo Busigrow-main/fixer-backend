@@ -457,10 +457,28 @@ export class SettlementsService {
 
   async reject(id: string, reason: string, admin: AuthenticatedAdmin) {
     const adminId = this.toObjectId(admin.userId, 'admin ID');
-    return this.transition(id, SettlementStatus.PREPARED, {
-      $set: { status: SettlementStatus.REJECTED, rejectedBy: adminId, rejectedAt: new Date(), rejectionReason: reason },
-      $push: { auditTrail: { action: 'REJECTED', performedBy: adminId, performedAt: new Date(), reason } },
-    });
+    const settlementId = this.toObjectId(id, 'settlement ID');
+    const result = await this.settlementModel.findOneAndUpdate(
+      { _id: settlementId, status: SettlementStatus.PREPARED },
+      {
+        $set: { status: SettlementStatus.REJECTED, rejectedBy: adminId, rejectedAt: new Date(), rejectionReason: reason },
+        $push: { auditTrail: { action: 'REJECTED', performedBy: adminId, performedAt: new Date(), reason } },
+      },
+      { new: true },
+    ).exec();
+    if (!result) {
+      const existing = await this.settlementModel.findById(settlementId).select({ status: 1 }).lean().exec();
+      if (!existing) throw new NotFoundException('Settlement not found');
+      throw new ConflictException(`Settlement must be PREPARED, but is ${existing.status}`);
+    }
+    await this.settlementItemModel.updateMany(
+      {
+        settlementId,
+        claimStatus: { $in: [SettlementItemClaimStatus.CLAIMED, SettlementItemClaimStatus.FINALIZED] },
+      },
+      { $set: { claimStatus: SettlementItemClaimStatus.RELEASED } },
+    ).exec();
+    return result;
   }
 
   async recordPayment(id: string, dto: RecordSettlementPaymentDto, admin: AuthenticatedAdmin) {
@@ -598,7 +616,16 @@ export class SettlementsService {
       },
       { new: true },
     ).exec();
-    if (result) return result;
+    if (result) {
+      await this.settlementItemModel.updateMany(
+        {
+          settlementId,
+          claimStatus: { $in: [SettlementItemClaimStatus.CLAIMED, SettlementItemClaimStatus.FINALIZED] },
+        },
+        { $set: { claimStatus: SettlementItemClaimStatus.RELEASED } },
+      ).exec();
+      return result;
+    }
     const existing = await this.settlementModel.findById(settlementId).select({ status: 1 }).lean().exec();
     if (!existing) throw new NotFoundException('Settlement not found');
     throw new ConflictException(`Settlement cannot be cancelled from ${existing.status}`);
