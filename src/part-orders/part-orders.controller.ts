@@ -22,29 +22,28 @@ import { ReasonDto } from '../common/body.dto';
 @ApiTags('Orders')
 @ApiBearerAuth(JWT_AUTH)
 @UseGuards(AuthGuard('jwt'))
-@UsePipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }))
+@UsePipes(
+  new ValidationPipe({
+    transform: true,
+    whitelist: true,
+    forbidNonWhitelisted: true,
+  }),
+)
 @Controller('api/v1')
 export class PartOrdersController {
-  constructor(
-    private readonly partOrdersService: PartOrdersService,
-  ) {}
+  constructor(private readonly partOrdersService: PartOrdersService) {}
 
   // USER ROUTES
 
   @Get('user/part-orders')
   @ApiOperation({ summary: 'List the caller shop orders' })
   async getUserOrders(@Request() req: any) {
-    return this.partOrdersService.findAllByUser(
-      req.user.userId,
-    );
+    return this.partOrdersService.findAllByUser(req.user.userId);
   }
 
   @Get('user/part-orders/:id/tracking')
   @ApiOperation({ summary: 'Customer order tracking' })
-  async getUserOrderTracking(
-    @Request() req: any,
-    @Param('id') id: string,
-  ) {
+  async getUserOrderTracking(@Request() req: any, @Param('id') id: string) {
     return this.partOrdersService.findTrackingForUser(id, req.user.userId);
   }
 
@@ -55,15 +54,14 @@ export class PartOrdersController {
   }
 
   @Post('part-orders')
-  @ApiOperation({ summary: 'Create a spare-part or appliance enquiry without cart' })
+  @ApiOperation({
+    summary: 'Create a spare-part or appliance enquiry without cart',
+  })
   async createOrder(
     @Request() req: any,
     @Body() createOrderDto: CreatePartOrderDto,
   ) {
-    return this.partOrdersService.create(
-      createOrderDto,
-      req.user.userId,
-    );
+    return this.partOrdersService.create(createOrderDto, req.user.userId);
   }
 
   @Post('user/part-orders/:id/cancel')
@@ -73,10 +71,6 @@ export class PartOrdersController {
     @Param('id') id: string,
     @Body() body: ReasonDto,
   ) {
-    return this.partOrdersService.cancelOrder(
-      id,
-      req.user.userId,
-      body.reason,
-    );
+    return this.partOrdersService.cancelOrder(id, req.user.userId, body.reason);
   }
 }

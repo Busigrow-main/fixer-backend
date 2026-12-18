@@ -23,15 +23,29 @@ const TIME_ZONE = 'Asia/Kolkata';
 const TEST_PHONE_PREFIX = '9000000';
 const SYNTHETIC_MARKER = 'P2-11-TEST';
 const TARGET_DATES = [
-  '2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19',
-  '2026-11-20', '2026-11-21', '2026-11-22'
+  '2026-11-16',
+  '2026-11-17',
+  '2026-11-18',
+  '2026-11-19',
+  '2026-11-20',
+  '2026-11-21',
+  '2026-11-22',
 ];
 
 const TECHNICIAN_NAMES = [
-  'TestTech Alpha', 'TestTech Bravo', 'TestTech Charlie', 'TestTech Delta',
-  'TestTech Echo', 'TestTech Foxtrot'
+  'TestTech Alpha',
+  'TestTech Bravo',
+  'TestTech Charlie',
+  'TestTech Delta',
+  'TestTech Echo',
+  'TestTech Foxtrot',
 ];
-const SERVICE_TYPES = ['REPAIR', 'INSTALLATION', 'MAINTENANCE', 'WARRANTY_CHECK'];
+const SERVICE_TYPES = [
+  'REPAIR',
+  'INSTALLATION',
+  'MAINTENANCE',
+  'WARRANTY_CHECK',
+];
 
 interface ExpectedMetrics {
   date: string;
@@ -55,7 +69,10 @@ interface ExpectedMetrics {
 
 const EXPECTED_REPORT: ExpectedMetrics[] = [];
 
-function windowForBusinessDate(businessDate: string): { start: Date; end: Date } {
+function windowForBusinessDate(businessDate: string): {
+  start: Date;
+  end: Date;
+} {
   const day = new Date(`${businessDate}T00:00:00.000Z`);
   const start = new Date(day.getTime() - (5 * 60 + 30) * 60 * 1000);
   const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
@@ -198,7 +215,7 @@ function generateDayData(
   technicians: TechDoc[],
   serviceId: ObjectId,
   subCategoryId: ObjectId,
-  userId: ObjectId
+  userId: ObjectId,
 ) {
   const { start, end } = windowForBusinessDate(businessDate);
   const dayRecords: any = {
@@ -217,7 +234,9 @@ function generateDayData(
     const tech = randEl(activeTechs);
     const serviceType = randEl(SERVICE_TYPES);
     const serialNumber = `${SYNTHETIC_MARKER}-${businessDate}-${i.toString().padStart(3, '0')}`;
-    const createdAt = new Date(start.getTime() + randInt(0, 23 * 60 * 60 * 1000));
+    const createdAt = new Date(
+      start.getTime() + randInt(0, 23 * 60 * 60 * 1000),
+    );
     const bookingId = new ObjectId();
 
     const outcome = Math.random();
@@ -234,19 +253,31 @@ function generateDayData(
       status = randEl(['COMPLETED', 'PAYMENT_COLLECTED']);
       jobClosed = true;
       const delay = randInt(2 * 60 * 60 * 1000, 12 * 60 * 60 * 1000);
-      jobClosedAt = new Date(Math.min(createdAt.getTime() + delay, end.getTime() - 1));
+      jobClosedAt = new Date(
+        Math.min(createdAt.getTime() + delay, end.getTime() - 1),
+      );
       jobClosedByTechnicianId = tech._id;
-      acceptedAt = new Date(createdAt.getTime() + randInt(30 * 60 * 1000, 4 * 60 * 60 * 1000));
-      firstAssignedAt = new Date(createdAt.getTime() + randInt(15 * 60 * 1000, 3 * 60 * 60 * 1000));
+      acceptedAt = new Date(
+        createdAt.getTime() + randInt(30 * 60 * 1000, 4 * 60 * 60 * 1000),
+      );
+      firstAssignedAt = new Date(
+        createdAt.getTime() + randInt(15 * 60 * 1000, 3 * 60 * 60 * 1000),
+      );
       firstAssignedTechnicianId = tech._id;
     } else if (outcome < 0.9) {
       status = randEl(['ASSIGNED', 'EN_ROUTE', 'IN_PROGRESS']);
-      firstAssignedAt = new Date(createdAt.getTime() + randInt(15 * 60 * 1000, 3 * 60 * 60 * 1000));
+      firstAssignedAt = new Date(
+        createdAt.getTime() + randInt(15 * 60 * 1000, 3 * 60 * 60 * 1000),
+      );
       firstAssignedTechnicianId = tech._id;
-      acceptedAt = new Date(createdAt.getTime() + randInt(30 * 60 * 1000, 4 * 60 * 60 * 1000));
+      acceptedAt = new Date(
+        createdAt.getTime() + randInt(30 * 60 * 1000, 4 * 60 * 60 * 1000),
+      );
     } else {
       status = 'CANCELLED';
-      cancelledAt = new Date(createdAt.getTime() + randInt(1 * 60 * 60 * 1000, 6 * 60 * 60 * 1000));
+      cancelledAt = new Date(
+        createdAt.getTime() + randInt(1 * 60 * 60 * 1000, 6 * 60 * 60 * 1000),
+      );
     }
 
     const booking: BookingDoc = {
@@ -260,7 +291,11 @@ function generateDayData(
       description: `${SYNTHETIC_MARKER} booking`,
       status,
       serviceType,
-      productDetails: { brand: 'TestBrand', modelNumber: 'TestModel', serialNumber },
+      productDetails: {
+        brand: 'TestBrand',
+        modelNumber: 'TestModel',
+        serialNumber,
+      },
       createdAt,
       updatedAt: new Date(),
       jobClosed,
@@ -278,12 +313,16 @@ function generateDayData(
     if (jobClosed && Math.random() < 0.3) {
       const numIntervals = randInt(1, 2);
       for (let k = 0; k < numIntervals; k++) {
-        const waitStart = new Date(createdAt.getTime() + randInt(1 * 60 * 60 * 1000, 8 * 60 * 60 * 1000));
-        const waitEnd = new Date(waitStart.getTime() + randInt(1 * 60 * 60 * 1000, 6 * 60 * 60 * 1000));
+        const waitStart = new Date(
+          createdAt.getTime() + randInt(1 * 60 * 60 * 1000, 8 * 60 * 60 * 1000),
+        );
+        const waitEnd = new Date(
+          waitStart.getTime() + randInt(1 * 60 * 60 * 1000, 6 * 60 * 60 * 1000),
+        );
         if (waitEnd < end) {
           booking.partsWaitEvents.push(
             { event: 'WAIT_STARTED', at: waitStart },
-            { event: 'PARTS_AVAILABLE', at: waitEnd }
+            { event: 'PARTS_AVAILABLE', at: waitEnd },
           );
         }
       }
@@ -303,8 +342,13 @@ function generateDayData(
           technicianId: tech._id,
           visitOrder: v + 1,
           status: 'COMPLETED',
-          scheduledDate: new Date(jobClosedAt!.getTime() - randInt(0, 24 * 60 * 60 * 1000)),
-          timeIn: new Date(jobClosedAt!.getTime() - randInt(2 * 60 * 60 * 1000, 8 * 60 * 60 * 1000)),
+          scheduledDate: new Date(
+            jobClosedAt!.getTime() - randInt(0, 24 * 60 * 60 * 1000),
+          ),
+          timeIn: new Date(
+            jobClosedAt!.getTime() -
+              randInt(2 * 60 * 60 * 1000, 8 * 60 * 60 * 1000),
+          ),
           timeOut: jobClosedAt,
           jobDescription: `${SYNTHETIC_MARKER} visit ${v + 1}`,
         });
@@ -320,7 +364,9 @@ function generateDayData(
         rating: randInt(1, 5),
         resolved: true,
         comment: `${SYNTHETIC_MARKER} feedback`,
-        createdAt: new Date(jobClosedAt!.getTime() + randInt(0, 48 * 60 * 60 * 1000)),
+        createdAt: new Date(
+          jobClosedAt!.getTime() + randInt(0, 48 * 60 * 60 * 1000),
+        ),
       });
     }
 
@@ -333,7 +379,9 @@ function generateDayData(
         amount: labourAmount,
         type: 'LABOUR',
         paymentMethod: 'UPI',
-        earnedAt: new Date(jobClosedAt!.getTime() + randInt(0, 2 * 60 * 60 * 1000)),
+        earnedAt: new Date(
+          jobClosedAt!.getTime() + randInt(0, 2 * 60 * 60 * 1000),
+        ),
         description: `${SYNTHETIC_MARKER} labour`,
       });
 
@@ -345,18 +393,31 @@ function generateDayData(
           amount: randInt(10000, 50000),
           type: 'BONUS',
           paymentMethod: 'UPI',
-          earnedAt: new Date(jobClosedAt!.getTime() + randInt(0, 4 * 60 * 60 * 1000)),
+          earnedAt: new Date(
+            jobClosedAt!.getTime() + randInt(0, 4 * 60 * 60 * 1000),
+          ),
           description: `${SYNTHETIC_MARKER} bonus`,
         });
       }
     }
 
-    if (jobClosed && serviceType === 'REPAIR' && Math.random() < 0.2 && dayRecords.bookings.length > 1) {
-      const parentBooking = dayRecords.bookings[randInt(0, dayRecords.bookings.length - 2)];
-      if (parentBooking.jobClosed && parentBooking.productDetails.serialNumber) {
-        booking.productDetails.serialNumber = parentBooking.productDetails.serialNumber;
+    if (
+      jobClosed &&
+      serviceType === 'REPAIR' &&
+      Math.random() < 0.2 &&
+      dayRecords.bookings.length > 1
+    ) {
+      const parentBooking =
+        dayRecords.bookings[randInt(0, dayRecords.bookings.length - 2)];
+      if (
+        parentBooking.jobClosed &&
+        parentBooking.productDetails.serialNumber
+      ) {
+        booking.productDetails.serialNumber =
+          parentBooking.productDetails.serialNumber;
         booking.parentId = parentBooking._id;
-        parentBooking.correctiveBookingIds = parentBooking.correctiveBookingIds || [];
+        parentBooking.correctiveBookingIds =
+          parentBooking.correctiveBookingIds || [];
         parentBooking.correctiveBookingIds.push(bookingId);
       }
     }
@@ -364,9 +425,16 @@ function generateDayData(
 
   for (const tech of activeTechs) {
     const settlementId = new ObjectId();
-    const techBookings = dayRecords.bookings.filter((b: BookingDoc) => b.technicianId?.equals(tech._id) && b.jobClosed);
+    const techBookings = dayRecords.bookings.filter(
+      (b: BookingDoc) => b.technicianId?.equals(tech._id) && b.jobClosed,
+    );
     const earningIds = dayRecords.earnings
-      .filter((e: EarningDoc) => e.technicianId.equals(tech._id) && e.bookingId && techBookings.some((b: BookingDoc) => b._id.equals(e.bookingId)))
+      .filter(
+        (e: EarningDoc) =>
+          e.technicianId.equals(tech._id) &&
+          e.bookingId &&
+          techBookings.some((b: BookingDoc) => b._id.equals(e.bookingId)),
+      )
       .map((e: EarningDoc) => e._id);
 
     const totalEarnings = dayRecords.earnings
@@ -397,7 +465,9 @@ function generateDayData(
     });
 
     for (const earningId of earningIds) {
-      const earning = dayRecords.earnings.find((e: EarningDoc) => e._id.equals(earningId));
+      const earning = dayRecords.earnings.find((e: EarningDoc) =>
+        e._id.equals(earningId),
+      );
       if (!earning) continue;
       dayRecords.settlementItems.push({
         _id: new ObjectId(),
@@ -415,56 +485,123 @@ function generateDayData(
     }
   }
 
-  const techMetrics = activeTechs.map(tech => {
-    const techBookings = dayRecords.bookings.filter((b: BookingDoc) => b.technicianId?.equals(tech._id));
-    const completedBookings = techBookings.filter((b: BookingDoc) => b.jobClosed);
-    const openBookings = techBookings.filter((b: BookingDoc) => !b.jobClosed && b.status !== 'CANCELLED');
-    const cancelledBookings = techBookings.filter((b: BookingDoc) => b.status === 'CANCELLED');
+  const techMetrics = activeTechs.map((tech) => {
+    const techBookings = dayRecords.bookings.filter((b: BookingDoc) =>
+      b.technicianId?.equals(tech._id),
+    );
+    const completedBookings = techBookings.filter(
+      (b: BookingDoc) => b.jobClosed,
+    );
+    const openBookings = techBookings.filter(
+      (b: BookingDoc) => !b.jobClosed && b.status !== 'CANCELLED',
+    );
+    const cancelledBookings = techBookings.filter(
+      (b: BookingDoc) => b.status === 'CANCELLED',
+    );
 
-    const assignmentDelayBookings = techBookings.filter((b: BookingDoc) => b.firstAssignedAt && b.firstAssignedAt >= b.createdAt);
-    const completionTimeBookings = completedBookings.filter((b: BookingDoc) => b.acceptedAt && b.jobClosedAt && b.acceptedAt <= b.jobClosedAt);
-    const partsWaitBookings = techBookings.filter((b: BookingDoc) => b.partsWaitEvents && b.partsWaitEvents.length >= 2);
-    const repeatRepairBookings = completedBookings.filter((b: BookingDoc) => b.serviceType === 'REPAIR' && b.parentId);
-    const firstVisitBookings = completedBookings.filter((b: BookingDoc) => b.visits.length === 1);
-    const feedbackRecords = dayRecords.feedback.filter((f: any) => techBookings.some((b: BookingDoc) => b._id.equals(f.bookingId)));
-    const earnings = dayRecords.earnings.filter((e: EarningDoc) => e.technicianId.equals(tech._id));
+    const assignmentDelayBookings = techBookings.filter(
+      (b: BookingDoc) => b.firstAssignedAt && b.firstAssignedAt >= b.createdAt,
+    );
+    const completionTimeBookings = completedBookings.filter(
+      (b: BookingDoc) =>
+        b.acceptedAt && b.jobClosedAt && b.acceptedAt <= b.jobClosedAt,
+    );
+    const partsWaitBookings = techBookings.filter(
+      (b: BookingDoc) => b.partsWaitEvents && b.partsWaitEvents.length >= 2,
+    );
+    const repeatRepairBookings = completedBookings.filter(
+      (b: BookingDoc) => b.serviceType === 'REPAIR' && b.parentId,
+    );
+    const firstVisitBookings = completedBookings.filter(
+      (b: BookingDoc) => b.visits.length === 1,
+    );
+    const feedbackRecords = dayRecords.feedback.filter((f: any) =>
+      techBookings.some((b: BookingDoc) => b._id.equals(f.bookingId)),
+    );
+    const earnings = dayRecords.earnings.filter((e: EarningDoc) =>
+      e.technicianId.equals(tech._id),
+    );
 
-    const backlogAgeAvgHours = openBookings.length > 0
-      ? openBookings.reduce((sum: number, b: BookingDoc) => sum + (end.getTime() - b.createdAt.getTime()), 0) / openBookings.length / (1000 * 60 * 60)
-      : null;
+    const backlogAgeAvgHours =
+      openBookings.length > 0
+        ? openBookings.reduce(
+            (sum: number, b: BookingDoc) =>
+              sum + (end.getTime() - b.createdAt.getTime()),
+            0,
+          ) /
+          openBookings.length /
+          (1000 * 60 * 60)
+        : null;
 
-    const assignmentDelayAvgHours = assignmentDelayBookings.length > 0
-      ? assignmentDelayBookings.reduce((sum: number, b: BookingDoc) => sum + (b.firstAssignedAt!.getTime() - b.createdAt.getTime()), 0) / assignmentDelayBookings.length / (1000 * 60 * 60)
-      : null;
+    const assignmentDelayAvgHours =
+      assignmentDelayBookings.length > 0
+        ? assignmentDelayBookings.reduce(
+            (sum: number, b: BookingDoc) =>
+              sum + (b.firstAssignedAt!.getTime() - b.createdAt.getTime()),
+            0,
+          ) /
+          assignmentDelayBookings.length /
+          (1000 * 60 * 60)
+        : null;
 
-    const completionTimeAvgHours = completionTimeBookings.length > 0
-      ? completionTimeBookings.reduce((sum: number, b: BookingDoc) => sum + (b.jobClosedAt!.getTime() - b.acceptedAt!.getTime()), 0) / completionTimeBookings.length / (1000 * 60 * 60)
-      : null;
+    const completionTimeAvgHours =
+      completionTimeBookings.length > 0
+        ? completionTimeBookings.reduce(
+            (sum: number, b: BookingDoc) =>
+              sum + (b.jobClosedAt!.getTime() - b.acceptedAt!.getTime()),
+            0,
+          ) /
+          completionTimeBookings.length /
+          (1000 * 60 * 60)
+        : null;
 
-    const partsWaitAvgHours = partsWaitBookings.length > 0
-      ? partsWaitBookings.reduce((sum: number, b: BookingDoc) => {
-          let total = 0;
-          for (let k = 0; k < b.partsWaitEvents.length; k += 2) {
-            const start = new Date(b.partsWaitEvents[k].at).getTime();
-            const avail = new Date(b.partsWaitEvents[k + 1].at).getTime();
-            total += avail - start;
-          }
-          return sum + total;
-        }, 0) / partsWaitBookings.length / (1000 * 60 * 60)
-      : null;
+    const partsWaitAvgHours =
+      partsWaitBookings.length > 0
+        ? partsWaitBookings.reduce((sum: number, b: BookingDoc) => {
+            let total = 0;
+            for (let k = 0; k < b.partsWaitEvents.length; k += 2) {
+              const start = new Date(b.partsWaitEvents[k].at).getTime();
+              const avail = new Date(b.partsWaitEvents[k + 1].at).getTime();
+              total += avail - start;
+            }
+            return sum + total;
+          }, 0) /
+          partsWaitBookings.length /
+          (1000 * 60 * 60)
+        : null;
 
-    const repeatRepairRatePct = repeatRepairBookings.length > 0
-      ? Math.round((repeatRepairBookings.length / completedBookings.filter((b: BookingDoc) => b.serviceType === 'REPAIR').length) * 10000) / 100
-      : null;
+    const repeatRepairRatePct =
+      repeatRepairBookings.length > 0
+        ? Math.round(
+            (repeatRepairBookings.length /
+              completedBookings.filter(
+                (b: BookingDoc) => b.serviceType === 'REPAIR',
+              ).length) *
+              10000,
+          ) / 100
+        : null;
 
-    const firstVisitCompletionRatePct = completedBookings.length > 0
-      ? Math.round((completedBookings.filter((b: BookingDoc) => b.visits.length === 1).length / completedBookings.length) * 10000) / 100
-      : null;
+    const firstVisitCompletionRatePct =
+      completedBookings.length > 0
+        ? Math.round(
+            (completedBookings.filter((b: BookingDoc) => b.visits.length === 1)
+              .length /
+              completedBookings.length) *
+              10000,
+          ) / 100
+        : null;
 
-    const feedbackAvgRating = dayRecords.feedback.length > 0
-      ? dayRecords.feedback.filter((f: any) => techBookings.some((b: BookingDoc) => b._id.equals(f.bookingId)))
-          .reduce((sum: number, f: any) => sum + f.rating, 0) / dayRecords.feedback.filter((f: any) => techBookings.some((b: BookingDoc) => b._id.equals(f.bookingId))).length
-      : null;
+    const feedbackAvgRating =
+      dayRecords.feedback.length > 0
+        ? dayRecords.feedback
+            .filter((f: any) =>
+              techBookings.some((b: BookingDoc) => b._id.equals(f.bookingId)),
+            )
+            .reduce((sum: number, f: any) => sum + f.rating, 0) /
+          dayRecords.feedback.filter((f: any) =>
+            techBookings.some((b: BookingDoc) => b._id.equals(f.bookingId)),
+          ).length
+        : null;
 
     const earningsTotal = dayRecords.earnings
       .filter((e: EarningDoc) => e.technicianId.equals(tech._id))
@@ -481,9 +618,14 @@ function generateDayData(
       firstVisitCompletionRatePct,
       feedbackAvgRating,
       totalJobs: techBookings.length,
-      completedJobs: completedBookings.filter((b: BookingDoc) => b.jobClosed).length,
-      pendingJobs: techBookings.filter((b: BookingDoc) => !b.jobClosed && b.status !== 'CANCELLED').length,
-      cancelledJobs: techBookings.filter((b: BookingDoc) => b.status === 'CANCELLED').length,
+      completedJobs: completedBookings.filter((b: BookingDoc) => b.jobClosed)
+        .length,
+      pendingJobs: techBookings.filter(
+        (b: BookingDoc) => !b.jobClosed && b.status !== 'CANCELLED',
+      ).length,
+      cancelledJobs: techBookings.filter(
+        (b: BookingDoc) => b.status === 'CANCELLED',
+      ).length,
       earnings: earningsTotal,
     };
   });
@@ -499,9 +641,15 @@ async function main() {
 
   const mongoUri = process.env.MONGO_URI;
   if (!mongoUri) {
-    console.error('❌ CONFIG ERROR: MONGO_URI environment variable is required.');
-    console.error('   Set MONGO_URI to the same MongoDB connection string used by the backend.');
-    console.error('   Example: export MONGO_URI="mongodb+srv://user:pass@cluster.mongodb.net/test"');
+    console.error(
+      '❌ CONFIG ERROR: MONGO_URI environment variable is required.',
+    );
+    console.error(
+      '   Set MONGO_URI to the same MongoDB connection string used by the backend.',
+    );
+    console.error(
+      '   Example: export MONGO_URI="mongodb+srv://user:pass@cluster.mongodb.net/test"',
+    );
     process.exit(1);
   }
 
@@ -510,8 +658,14 @@ async function main() {
     dbName = 'test';
   }
 
-  if (!dbName.includes('test') && !dbName.includes('dev') && !dbName.includes('local')) {
-    console.error('❌ SAFETY ABORT: Database name does not contain "test", "dev", or "local".');
+  if (
+    !dbName.includes('test') &&
+    !dbName.includes('dev') &&
+    !dbName.includes('local')
+  ) {
+    console.error(
+      '❌ SAFETY ABORT: Database name does not contain "test", "dev", or "local".',
+    );
     console.error('   This script only runs against isolated/test databases.');
     console.error(`   Current database: ${dbName}`);
     process.exit(1);
@@ -532,7 +686,9 @@ async function main() {
   const settlements = db.collection('settlements');
   const settlementItems = db.collection('settlementitems');
   const services = db.collection('services');
-  const servicePerformanceSummaries = db.collection('serviceperformancesummaries');
+  const servicePerformanceSummaries = db.collection(
+    'serviceperformancesummaries',
+  );
 
   if (isCleanup) {
     console.log('🧹 Running cleanup...');
@@ -540,13 +696,21 @@ async function main() {
 
     const result = await Promise.all([
       technicians.deleteMany({ phone: { $regex: `^${prefix}` } }),
-      bookings.deleteMany({ 'productDetails.serialNumber': { $regex: `^${SYNTHETIC_MARKER}` } }),
+      bookings.deleteMany({
+        'productDetails.serialNumber': { $regex: `^${SYNTHETIC_MARKER}` },
+      }),
       visits.deleteMany({ jobDescription: { $regex: `^${SYNTHETIC_MARKER}` } }),
       feedback.deleteMany({ comment: { $regex: `^${SYNTHETIC_MARKER}` } }),
       earnings.deleteMany({ description: { $regex: `^${SYNTHETIC_MARKER}` } }),
-      settlements.deleteMany({ paymentReference: { $regex: `^${SYNTHETIC_MARKER}` } }),
-      settlementItems.deleteMany({ description: { $regex: `^${SYNTHETIC_MARKER}` } }),
-      servicePerformanceSummaries.deleteMany({ businessDate: { $in: TARGET_DATES } }),
+      settlements.deleteMany({
+        paymentReference: { $regex: `^${SYNTHETIC_MARKER}` },
+      }),
+      settlementItems.deleteMany({
+        description: { $regex: `^${SYNTHETIC_MARKER}` },
+      }),
+      servicePerformanceSummaries.deleteMany({
+        businessDate: { $in: TARGET_DATES },
+      }),
     ]);
 
     console.log('✅ Cleanup complete:');
@@ -563,9 +727,13 @@ async function main() {
     return;
   }
 
-  const existingTech = await technicians.countDocuments({ phone: { $regex: `^${TEST_PHONE_PREFIX}` } });
+  const existingTech = await technicians.countDocuments({
+    phone: { $regex: `^${TEST_PHONE_PREFIX}` },
+  });
   if (existingTech > 0) {
-    console.log(`⚠️ Synthetic data already exists (${existingTech} technicians). Run with --cleanup first.`);
+    console.log(
+      `⚠️ Synthetic data already exists (${existingTech} technicians). Run with --cleanup first.`,
+    );
     await client.close();
     return;
   }
@@ -582,7 +750,9 @@ async function main() {
       description: 'Repair service',
       icon: 'wrench',
       image: 'repair.png',
-      subCategories: [{ _id: new ObjectId(), name: 'General Repair', price: '500' }],
+      subCategories: [
+        { _id: new ObjectId(), name: 'General Repair', price: '500' },
+      ],
       features: [],
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -625,7 +795,12 @@ async function main() {
     city: 'Delhi',
     pincode: '110001',
     address: 'Test Address, Delhi',
-    bankDetails: { accountName: name, accountNumber: '1234567890', ifsc: 'TEST0001', bankName: 'Test Bank' },
+    bankDetails: {
+      accountName: name,
+      accountNumber: '1234567890',
+      ifsc: 'TEST0001',
+      bankName: 'Test Bank',
+    },
     upiId: `p2-11-tech${i + 1}@upi`,
     onboardingCompletedAt: new Date('2026-01-01'),
     approvedAt: new Date('2026-01-01'),
@@ -641,16 +816,22 @@ async function main() {
 
   console.log(`✅ Created ${techList.length} synthetic technicians`);
 
-  let allBookings: any[] = [];
-  let allVisits: any[] = [];
-  let allFeedback: any[] = [];
-  let allEarnings: any[] = [];
-  let allSettlements: any[] = [];
-  let allSettlementItems: any[] = [];
+  const allBookings: any[] = [];
+  const allVisits: any[] = [];
+  const allFeedback: any[] = [];
+  const allEarnings: any[] = [];
+  const allSettlements: any[] = [];
+  const allSettlementItems: any[] = [];
 
   for (const date of TARGET_DATES) {
     console.log(`  📅 Generating data for ${date}...`);
-    const dayData = generateDayData(date, techList, serviceId, subCategoryId, userId);
+    const dayData = generateDayData(
+      date,
+      techList,
+      serviceId,
+      subCategoryId,
+      userId,
+    );
     allBookings.push(...dayData.bookings);
     allVisits.push(...dayData.visits);
     allFeedback.push(...dayData.feedback);
@@ -681,12 +862,31 @@ async function main() {
   console.log('='.repeat(120));
   for (const day of EXPECTED_REPORT) {
     console.log(`\n📅 ${day.date}:`);
-    console.log('  Technician              | Backlog | Assign | Complete | Parts | Repeat% | 1stVisit% | Feedback | Jobs | Comp | Pend | Canc | Earnings(₹)');
-    console.log('  '.padEnd(22) + '|'.padStart(8) + '|'.padStart(8) + '|'.padStart(8) + '|'.padStart(5) + '|'.padStart(7) + '|'.padStart(9) + '|'.padStart(8) + '|'.padStart(4) + '|'.padStart(4) + '|'.padStart(4) + '|'.padStart(12));
+    console.log(
+      '  Technician              | Backlog | Assign | Complete | Parts | Repeat% | 1stVisit% | Feedback | Jobs | Comp | Pend | Canc | Earnings(₹)',
+    );
+    console.log(
+      '  '.padEnd(22) +
+        '|'.padStart(8) +
+        '|'.padStart(8) +
+        '|'.padStart(8) +
+        '|'.padStart(5) +
+        '|'.padStart(7) +
+        '|'.padStart(9) +
+        '|'.padStart(8) +
+        '|'.padStart(4) +
+        '|'.padStart(4) +
+        '|'.padStart(4) +
+        '|'.padStart(12),
+    );
     for (const t of day.technicians) {
-      const fmt = (v: number | null) => v === null ? '  N/A' : v.toFixed(1).padStart(6);
-      const fmtPct = (v: number | null) => v === null ? '  N/A' : v.toFixed(1).padStart(6);
-      console.log(`  ${t.name.padEnd(22)} | ${fmt(t.backlogAgeAvgHours)} | ${fmt(t.assignmentDelayAvgHours)} | ${fmt(t.completionTimeAvgHours)} | ${fmt(t.partsWaitAvgHours)} | ${fmtPct(t.repeatRepairRatePct)} | ${fmtPct(t.firstVisitCompletionRatePct)} | ${fmt(t.feedbackAvgRating)} | ${t.totalJobs.toString().padStart(4)} | ${t.completedJobs.toString().padStart(4)} | ${t.pendingJobs.toString().padStart(4)} | ${t.cancelledJobs.toString().padStart(4)} | ${(t.earnings / 100).toFixed(2).padStart(10)}`);
+      const fmt = (v: number | null) =>
+        v === null ? '  N/A' : v.toFixed(1).padStart(6);
+      const fmtPct = (v: number | null) =>
+        v === null ? '  N/A' : v.toFixed(1).padStart(6);
+      console.log(
+        `  ${t.name.padEnd(22)} | ${fmt(t.backlogAgeAvgHours)} | ${fmt(t.assignmentDelayAvgHours)} | ${fmt(t.completionTimeAvgHours)} | ${fmt(t.partsWaitAvgHours)} | ${fmtPct(t.repeatRepairRatePct)} | ${fmtPct(t.firstVisitCompletionRatePct)} | ${fmt(t.feedbackAvgRating)} | ${t.totalJobs.toString().padStart(4)} | ${t.completedJobs.toString().padStart(4)} | ${t.pendingJobs.toString().padStart(4)} | ${t.cancelledJobs.toString().padStart(4)} | ${(t.earnings / 100).toFixed(2).padStart(10)}`,
+      );
     }
   }
 
@@ -700,7 +900,7 @@ async function main() {
   console.log('\n✅ Seed complete. Use --cleanup to remove all test data.');
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error('❌ Error:', err);
   process.exit(1);
 });

@@ -1,4 +1,8 @@
-import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import * as crypto from 'crypto';
 import { AzureEmailService } from './azure-email.service';
 import { buildOtpEmail } from './templates/otp-email.template';
@@ -90,7 +94,8 @@ export class EmailService {
       this.sesClient = {
         sdk,
         client: new sdk.SESv2Client({
-          region: process.env.SES_REGION || process.env.AWS_REGION || 'ap-south-1',
+          region:
+            process.env.SES_REGION || process.env.AWS_REGION || 'ap-south-1',
         }),
       };
     }
@@ -100,7 +105,9 @@ export class EmailService {
   private async sendWithSes(message: EmailMessage): Promise<void> {
     const from = process.env.SES_FROM_EMAIL?.trim();
     if (!from) {
-      throw new ServiceUnavailableException('Email is not configured (missing SES_FROM_EMAIL)');
+      throw new ServiceUnavailableException(
+        'Email is not configured (missing SES_FROM_EMAIL)',
+      );
     }
     const { sdk, client } = this.getSesClient();
     const raw = buildMimeMessage(from, message);
@@ -116,7 +123,9 @@ export class EmailService {
         }),
       );
     } catch (err: any) {
-      this.logger.error(`SES send to ${message.to} failed: ${err?.name}: ${err?.message}`);
+      this.logger.error(
+        `SES send to ${message.to} failed: ${err?.name}: ${err?.message}`,
+      );
       throw new ServiceUnavailableException('Could not send email');
     }
   }

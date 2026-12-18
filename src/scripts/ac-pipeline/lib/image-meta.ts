@@ -28,7 +28,12 @@ export function readDimensionsFromBuffer(buf: Buffer): ImageDimensions | null {
   if (buf.length < 24) return null;
 
   // PNG
-  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) {
+  if (
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47
+  ) {
     return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
   }
 
@@ -50,7 +55,10 @@ export function readDimensionsFromBuffer(buf: Buffer): ImageDimensions | null {
   }
 
   // WebP (lossy VP8)
-  if (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') {
+  if (
+    buf.toString('ascii', 0, 4) === 'RIFF' &&
+    buf.toString('ascii', 8, 12) === 'WEBP'
+  ) {
     const chunk = buf.toString('ascii', 12, 16);
     if (chunk === 'VP8 ' && buf.length >= 30) {
       return {
@@ -84,7 +92,11 @@ export function validateImageFile(
 
   const bytes = fs.statSync(filePath).size;
   if (bytes < minBytes) {
-    return { ok: false, bytes, reason: `file too small (${bytes} < ${minBytes} bytes)` };
+    return {
+      ok: false,
+      bytes,
+      reason: `file too small (${bytes} < ${minBytes} bytes)`,
+    };
   }
 
   const dimensions = readImageDimensions(filePath);

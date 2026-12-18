@@ -5,7 +5,11 @@ describe('VisitsController.addSparePart', () => {
     const addSparePartToVisit = jest.fn().mockResolvedValue({});
     const controller = new VisitsController({ addSparePartToVisit } as any);
 
-    await controller.addSparePart('visit1', { partName: 'Pipe' }, { user: { userId: 'admin42' } });
+    await controller.addSparePart(
+      'visit1',
+      { partName: 'Pipe' },
+      { user: { userId: 'admin42' } },
+    );
 
     expect(addSparePartToVisit).toHaveBeenCalledWith(
       'visit1',

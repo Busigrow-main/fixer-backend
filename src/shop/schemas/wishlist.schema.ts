@@ -43,12 +43,19 @@ export class ShopWishlistItem {
   isInStock?: boolean;
 }
 
-export const ShopWishlistItemSchema = SchemaFactory.createForClass(ShopWishlistItem);
+export const ShopWishlistItemSchema =
+  SchemaFactory.createForClass(ShopWishlistItem);
 ShopWishlistItemSchema.index({ productType: 1, productId: 1 });
 
 @Schema({ timestamps: true, collection: 'shopwishlists' })
 export class ShopWishlist {
-  @Prop({ type: Types.ObjectId, ref: 'User', required: true, unique: true, index: true })
+  @Prop({
+    type: Types.ObjectId,
+    ref: 'User',
+    required: true,
+    unique: true,
+    index: true,
+  })
   userId: Types.ObjectId;
 
   @Prop({ type: [ShopWishlistItemSchema], default: [] })

@@ -4,7 +4,9 @@ import { Model } from 'mongoose';
 import { User, UserDocument } from './schemas/user.schema';
 
 function isDuplicateKey(err: unknown): boolean {
-  return Boolean(err && typeof err === 'object' && (err as { code?: number }).code === 11000);
+  return Boolean(
+    err && typeof err === 'object' && (err as { code?: number }).code === 11000,
+  );
 }
 
 @Injectable()
@@ -16,7 +18,9 @@ export class UsersService {
   }
 
   async findOneByEmail(email: string): Promise<UserDocument | null> {
-    const normalized = String(email || '').trim().toLowerCase();
+    const normalized = String(email || '')
+      .trim()
+      .toLowerCase();
     if (!normalized) return null;
     return this.userModel.findOne({ email: normalized }).exec();
   }
@@ -64,7 +68,7 @@ export class UsersService {
     const safePage = Math.max(1, page);
     const safeLimit = Math.max(1, Math.min(100, limit));
     const skip = (safePage - 1) * safeLimit;
-    
+
     const [data, total] = await Promise.all([
       this.userModel
         .find({}, { passwordHash: 0 })
@@ -74,16 +78,22 @@ export class UsersService {
         .exec(),
       this.userModel.countDocuments().exec(),
     ]);
-  
+
     return { data, total };
-  }  
+  }
 
   async countAll(): Promise<number> {
     return this.userModel.countDocuments().exec();
   }
 
   async updateRole(id: string, role: string): Promise<UserDocument> {
-    const user = await this.userModel.findByIdAndUpdate(id, { role }, { returnDocument: 'after', select: '-passwordHash' }).exec();
+    const user = await this.userModel
+      .findByIdAndUpdate(
+        id,
+        { role },
+        { returnDocument: 'after', select: '-passwordHash' },
+      )
+      .exec();
     if (!user) throw new Error('User not found');
     return user;
   }

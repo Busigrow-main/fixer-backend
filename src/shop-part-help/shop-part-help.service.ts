@@ -29,9 +29,13 @@ export class ShopPartHelpService {
   async create(dto: CreateShopPartHelpDto, userId: string) {
     let requestedSparePartId: Types.ObjectId | undefined;
     if (dto.requestedSparePartId) {
-      const part = await this.sparePartsService.findById(dto.requestedSparePartId);
+      const part = await this.sparePartsService.findById(
+        dto.requestedSparePartId,
+      );
       if (!part.isActive) {
-        throw new BadRequestException('Selected spare part is no longer active');
+        throw new BadRequestException(
+          'Selected spare part is no longer active',
+        );
       }
       requestedSparePartId = new Types.ObjectId(dto.requestedSparePartId);
     }
@@ -49,7 +53,9 @@ export class ShopPartHelpService {
   async findAllForUser(userId: string) {
     return this.helpRequestModel
       .find({ userId: new Types.ObjectId(userId) })
-      .populate('requestedSparePartId suggestedSparePartId convertedPartOrderId')
+      .populate(
+        'requestedSparePartId suggestedSparePartId convertedPartOrderId',
+      )
       .sort({ createdAt: -1 })
       .exec();
   }
@@ -97,7 +103,9 @@ export class ShopPartHelpService {
 
     let suggestedSparePartId: Types.ObjectId | undefined;
     if (dto.suggestedSparePartId) {
-      const part = await this.sparePartsService.findById(dto.suggestedSparePartId);
+      const part = await this.sparePartsService.findById(
+        dto.suggestedSparePartId,
+      );
       if (!part.isActive) {
         throw new BadRequestException('Suggested spare part is not active');
       }
@@ -125,7 +133,8 @@ export class ShopPartHelpService {
       )
       .populate('suggestedSparePartId')
       .exec();
-    if (!updated) throw new ConflictException('Request status changed; reload and retry');
+    if (!updated)
+      throw new ConflictException('Request status changed; reload and retry');
     return updated;
   }
 
@@ -133,27 +142,45 @@ export class ShopPartHelpService {
     let request = await this.findOwnedRequest(id, userId, false);
 
     if (request.convertedPartOrderId) {
-      const existing = await this.partOrdersService.findBySourceHelpRequestId(id);
-      return existing ?? this.partOrdersService.findOne(String(request.convertedPartOrderId));
+      const existing =
+        await this.partOrdersService.findBySourceHelpRequestId(id);
+      return (
+        existing ??
+        this.partOrdersService.findOne(String(request.convertedPartOrderId))
+      );
     }
     if (request.status === 'ACCEPTED') {
-      const existing = await this.partOrdersService.findBySourceHelpRequestId(id);
+      const existing =
+        await this.partOrdersService.findBySourceHelpRequestId(id);
       if (existing) {
-        await this.markConverted(request._id, new Types.ObjectId(String((existing as any)._id)));
+        await this.markConverted(
+          request._id,
+          new Types.ObjectId(String((existing as any)._id)),
+        );
         return existing;
       }
     } else if (request.status !== 'QUOTED') {
       throw new ConflictException('Only a quoted request can be accepted');
     }
 
-    if (request.isAvailable !== true || !request.suggestedSparePartId || request.quotedPrice == null) {
-      throw new BadRequestException('This request does not have an available quote');
+    if (
+      request.isAvailable !== true ||
+      !request.suggestedSparePartId ||
+      request.quotedPrice == null
+    ) {
+      throw new BadRequestException(
+        'This request does not have an available quote',
+      );
     }
 
-    const part = await this.sparePartsService.findById(String(request.suggestedSparePartId));
-    if (!part.isActive) throw new BadRequestException('Quoted spare part is no longer active');
+    const part = await this.sparePartsService.findById(
+      String(request.suggestedSparePartId),
+    );
+    if (!part.isActive)
+      throw new BadRequestException('Quoted spare part is no longer active');
     const acceptedPrice = request.quotedPrice;
-    if (acceptedPrice == null) throw new BadRequestException('Quoted price is missing');
+    if (acceptedPrice == null)
+      throw new BadRequestException('Quoted price is missing');
 
     if (request.status === 'QUOTED') {
       const claimed = await this.helpRequestModel
@@ -171,10 +198,14 @@ export class ShopPartHelpService {
       if (!claimed) {
         request = await this.findOwnedRequest(id, userId, false);
         if (request.convertedPartOrderId) {
-          return this.partOrdersService.findOne(String(request.convertedPartOrderId));
+          return this.partOrdersService.findOne(
+            String(request.convertedPartOrderId),
+          );
         }
         if (request.status !== 'ACCEPTED') {
-          throw new ConflictException('Request status changed; reload and retry');
+          throw new ConflictException(
+            'Request status changed; reload and retry',
+          );
         }
       } else {
         request = claimed;
@@ -206,21 +237,30 @@ export class ShopPartHelpService {
       },
     });
 
-    await this.markConverted(request._id, new Types.ObjectId(String((order as any)._id)));
+    await this.markConverted(
+      request._id,
+      new Types.ObjectId(String((order as any)._id)),
+    );
     return order;
   }
 
   async decline(id: string, userId: string) {
     const request = await this.helpRequestModel
       .findOneAndUpdate(
-        { _id: this.asObjectId(id), userId: new Types.ObjectId(userId), status: 'QUOTED' },
+        {
+          _id: this.asObjectId(id),
+          userId: new Types.ObjectId(userId),
+          status: 'QUOTED',
+        },
         { $set: { status: 'DECLINED', declinedAt: new Date() } },
         { returnDocument: 'after' },
       )
       .exec();
     if (!request) {
       const existing = await this.findOwnedRequest(id, userId);
-      throw new ConflictException(`Cannot decline a request in ${existing.status} state`);
+      throw new ConflictException(
+        `Cannot decline a request in ${existing.status} state`,
+      );
     }
     return request;
   }
@@ -239,15 +279,24 @@ export class ShopPartHelpService {
       .exec();
     if (!request) {
       const existing = await this.findOwnedRequest(id, userId);
-      throw new ConflictException(`Cannot cancel a request in ${existing.status} state`);
+      throw new ConflictException(
+        `Cannot cancel a request in ${existing.status} state`,
+      );
     }
     return request;
   }
 
-  private async markConverted(requestId: Types.ObjectId, orderId: Types.ObjectId) {
+  private async markConverted(
+    requestId: Types.ObjectId,
+    orderId: Types.ObjectId,
+  ) {
     return this.helpRequestModel
       .findOneAndUpdate(
-        { _id: requestId, status: 'ACCEPTED', convertedPartOrderId: { $exists: false } },
+        {
+          _id: requestId,
+          status: 'ACCEPTED',
+          convertedPartOrderId: { $exists: false },
+        },
         { $set: { status: 'CONVERTED', convertedPartOrderId: orderId } },
         { returnDocument: 'after' },
       )
@@ -259,22 +308,28 @@ export class ShopPartHelpService {
       _id: this.asObjectId(id),
       userId: new Types.ObjectId(userId),
     });
-    const request = await (populate
-      ? query.populate('suggestedSparePartId convertedPartOrderId')
-      : query
+    const request = await (
+      populate
+        ? query.populate('suggestedSparePartId convertedPartOrderId')
+        : query
     ).exec();
-    if (!request) throw new NotFoundException('Shop part-help request not found');
+    if (!request)
+      throw new NotFoundException('Shop part-help request not found');
     return request;
   }
 
   private async findRequest(id: string) {
-    const request = await this.helpRequestModel.findById(this.asObjectId(id)).exec();
-    if (!request) throw new NotFoundException('Shop part-help request not found');
+    const request = await this.helpRequestModel
+      .findById(this.asObjectId(id))
+      .exec();
+    if (!request)
+      throw new NotFoundException('Shop part-help request not found');
     return request;
   }
 
   private asObjectId(id: string) {
-    if (!Types.ObjectId.isValid(id)) throw new NotFoundException('Shop part-help request not found');
+    if (!Types.ObjectId.isValid(id))
+      throw new NotFoundException('Shop part-help request not found');
     return new Types.ObjectId(id);
   }
 }

@@ -17,7 +17,9 @@ import {
 import { SettlementReconciliationStatus } from './schemas/settlement.schema';
 
 export class PrepareSettlementsDto {
-  @ApiPropertyOptional({ description: 'IST business date to prepare, YYYY-MM-DD.' })
+  @ApiPropertyOptional({
+    description: 'IST business date to prepare, YYYY-MM-DD.',
+  })
   @IsOptional()
   @IsDateString()
   settlementDate?: string;
@@ -40,7 +42,9 @@ export class RejectSettlementDto {
 }
 
 export class RecordSettlementPaymentDto {
-  @ApiPropertyOptional({ description: 'Required for successful manual payment confirmation.' })
+  @ApiPropertyOptional({
+    description: 'Required for successful manual payment confirmation.',
+  })
   @ValidateIf((body: RecordSettlementPaymentDto) => body.successful === true)
   @IsString()
   @IsNotEmpty()
@@ -53,7 +57,10 @@ export class RecordSettlementPaymentDto {
   @MaxLength(100)
   paymentMethod?: string;
 
-  @ApiProperty({ description: 'Whether an admin has verified the manual bank/payment result.' })
+  @ApiProperty({
+    description:
+      'Whether an admin has verified the manual bank/payment result.',
+  })
   @IsDefined()
   @IsBoolean()
   successful: boolean;
@@ -87,11 +94,16 @@ export class MarkSettlementPayableDto {
 }
 
 export class AddSettlementAdjustmentDto {
-  @ApiProperty({ description: 'UUID used to make retries of this adjustment idempotent.' })
+  @ApiProperty({
+    description: 'UUID used to make retries of this adjustment idempotent.',
+  })
   @IsUUID()
   idempotencyKey: string;
 
-  @ApiProperty({ description: 'Signed INR amount. Positive adds to payable; negative deducts.' })
+  @ApiProperty({
+    description:
+      'Signed INR amount. Positive adds to payable; negative deducts.',
+  })
   @IsNumber({ maxDecimalPlaces: 2 })
   @NotEquals(0)
   amount: number;

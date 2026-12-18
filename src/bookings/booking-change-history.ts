@@ -49,7 +49,10 @@ export function buildChangeEvent(input: BookingChangeEventInput) {
     input.actorId && Types.ObjectId.isValid(input.actorId)
       ? new Types.ObjectId(input.actorId)
       : undefined;
-  const reason = String(input.reason || '').trim().slice(0, 2000) || undefined;
+  const reason =
+    String(input.reason || '')
+      .trim()
+      .slice(0, 2000) || undefined;
 
   return {
     at: input.at || new Date(),
@@ -86,9 +89,9 @@ export const TECHNICIAN_OMIT_BOOKING_FIELDS = [
   'reviewRemarks',
 ] as const;
 
-export function omitTechnicianForbiddenBookingFields<T extends Record<string, any>>(
-  booking: T,
-): T {
+export function omitTechnicianForbiddenBookingFields<
+  T extends Record<string, any>,
+>(booking: T): T {
   if (!booking || typeof booking !== 'object') return booking;
   const next = { ...booking };
   for (const key of TECHNICIAN_OMIT_BOOKING_FIELDS) {

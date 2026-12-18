@@ -3,7 +3,12 @@
  * Kept free of Nest DI so they can be unit-tested without Mongo.
  */
 
-export type CustomerStatusTone = 'pending' | 'active' | 'success' | 'danger' | 'neutral';
+export type CustomerStatusTone =
+  | 'pending'
+  | 'active'
+  | 'success'
+  | 'danger'
+  | 'neutral';
 
 export type CustomerStatusView = {
   code: string;
@@ -28,7 +33,8 @@ export function sanitizeTechnicianForCustomer(
 ): { _id: string; name: string; phone?: string } | null {
   if (!technician) return null;
   const id = technician._id ?? technician.id;
-  const name = typeof technician.name === 'string' ? technician.name.trim() : '';
+  const name =
+    typeof technician.name === 'string' ? technician.name.trim() : '';
   if (!id || !name) return null;
   return {
     _id: String(id),
@@ -46,7 +52,9 @@ export const STATUSES_REQUIRING_TECHNICIAN = [
   'IN_PROGRESS',
 ] as const;
 
-export function statusRequiresTechnician(status: string | undefined | null): boolean {
+export function statusRequiresTechnician(
+  status: string | undefined | null,
+): boolean {
   return (STATUSES_REQUIRING_TECHNICIAN as readonly string[]).includes(
     String(status || '').toUpperCase(),
   );
@@ -203,10 +211,9 @@ export function buildCustomerPricingSummary(booking: {
 }): CustomerPricingSummary {
   const serviceTotal = Number(booking.invoiceData?.serviceTotal || 0);
   const partsTotal = Number(booking.invoiceData?.partsTotal || 0);
-  const additionalChargesTotal = (booking.invoiceData?.additionalCharges || []).reduce(
-    (sum, c) => sum + Number(c?.amount || 0),
-    0,
-  );
+  const additionalChargesTotal = (
+    booking.invoiceData?.additionalCharges || []
+  ).reduce((sum, c) => sum + Number(c?.amount || 0), 0);
   const totalAmount =
     booking.invoiceData?.totalAmount != null
       ? Number(booking.invoiceData.totalAmount)
@@ -218,8 +225,7 @@ export function buildCustomerPricingSummary(booking: {
       : serviceTotal;
 
   const hasExtras = partsTotal > 0 || additionalChargesTotal > 0;
-  const billDiffersFromQuote =
-    Math.abs(serviceTotal - estimatedAmount) > 0.009;
+  const billDiffersFromQuote = Math.abs(serviceTotal - estimatedAmount) > 0.009;
   const isFinal =
     booking.isBilled === true ||
     booking.jobClosed === true ||
@@ -261,7 +267,11 @@ export function pickUpcomingVisitSchedule(
     status?: string;
     visitOrder?: number;
   }>,
-): { scheduledDate: Date | string; status: string; visitOrder?: number } | null {
+): {
+  scheduledDate: Date | string;
+  status: string;
+  visitOrder?: number;
+} | null {
   const open = visits
     .filter((v) => v.scheduledDate && v.status !== 'COMPLETED')
     .sort((a, b) => {

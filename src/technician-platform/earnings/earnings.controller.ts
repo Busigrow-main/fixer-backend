@@ -16,7 +16,11 @@ export class EarningsController {
   constructor(private readonly earningsService: EarningsService) {}
 
   @Get()
-  @ApiQuery({ name: 'period', required: false, enum: ['daily', 'weekly', 'monthly'] })
+  @ApiQuery({
+    name: 'period',
+    required: false,
+    enum: ['daily', 'weekly', 'monthly'],
+  })
   summary(
     @CurrentTechnician() technician: any,
     @Query('period') period?: 'daily' | 'weekly' | 'monthly',

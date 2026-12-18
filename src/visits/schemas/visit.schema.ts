@@ -33,7 +33,10 @@ export class Visit {
   })
   status: string;
 
-  @Prop({ type: [{ type: Types.ObjectId, ref: 'SparePartUsage' }], default: [] })
+  @Prop({
+    type: [{ type: Types.ObjectId, ref: 'SparePartUsage' }],
+    default: [],
+  })
   partsUsed: Types.ObjectId[];
 }
 

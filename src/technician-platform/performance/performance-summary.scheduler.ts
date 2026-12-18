@@ -13,7 +13,9 @@ export class PerformanceSummaryScheduler {
   async generatePreviousDaySummary() {
     try {
       const summary = await this.summaryService.generatePreviousDay();
-      this.logger.log(`Generated performance summary for ${summary.businessDate}`);
+      this.logger.log(
+        `Generated performance summary for ${summary.businessDate}`,
+      );
     } catch (error) {
       this.logger.error('Daily performance summary generation failed', error);
     }

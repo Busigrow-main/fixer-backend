@@ -121,7 +121,10 @@ export class TechnicianOnboardingService {
       purpose: 'JOINING_FEE',
       gateway: PAYMENT_GATEWAY,
       gatewayOrderId,
-      gatewayPayload: this.buildGatewayPayload(gatewayOrderId, JOINING_FEE_AMOUNT),
+      gatewayPayload: this.buildGatewayPayload(
+        gatewayOrderId,
+        JOINING_FEE_AMOUNT,
+      ),
     });
 
     await this.analyticsService.logEvent(
@@ -148,7 +151,8 @@ export class TechnicianOnboardingService {
       .exec();
 
     if (!order) throw new NotFoundException('Payment order not found');
-    if (order.status === 'PAID') return { success: true, alreadyProcessed: true };
+    if (order.status === 'PAID')
+      return { success: true, alreadyProcessed: true };
 
     const status = payload.status || payload.event;
     if (!['PAID', 'payment.captured', 'SUCCESS'].includes(status)) {
@@ -197,11 +201,23 @@ export class TechnicianOnboardingService {
     const base = { orderId, amount, currency: 'INR' };
     switch (PAYMENT_GATEWAY) {
       case 'PHONEPE':
-        return { ...base, merchantTransactionId: orderId, redirectUrl: `/pay/phonepe/${orderId}` };
+        return {
+          ...base,
+          merchantTransactionId: orderId,
+          redirectUrl: `/pay/phonepe/${orderId}`,
+        };
       case 'CASHFREE':
-        return { ...base, cfOrderId: orderId, paymentSessionId: crypto.randomBytes(16).toString('hex') };
+        return {
+          ...base,
+          cfOrderId: orderId,
+          paymentSessionId: crypto.randomBytes(16).toString('hex'),
+        };
       default:
-        return { ...base, razorpayOrderId: orderId, key: process.env.RAZORPAY_KEY_ID || 'rzp_test' };
+        return {
+          ...base,
+          razorpayOrderId: orderId,
+          key: process.env.RAZORPAY_KEY_ID || 'rzp_test',
+        };
     }
   }
 }

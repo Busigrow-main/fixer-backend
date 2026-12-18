@@ -3,8 +3,14 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Booking, BookingSchema } from '../../bookings/schemas/booking.schema';
 import { Service, ServiceSchema } from '../../services/schemas/service.schema';
-import { Technician, TechnicianSchema } from '../../technicians/schemas/technician.schema';
-import { Notification, NotificationSchema } from '../schemas/notification.schema';
+import {
+  Technician,
+  TechnicianSchema,
+} from '../../technicians/schemas/technician.schema';
+import {
+  Notification,
+  NotificationSchema,
+} from '../schemas/notification.schema';
 import { NotificationDispatchService } from '../common/notification-dispatch.service';
 import { JobDispatchService } from './job-dispatch.service';
 import { DispatchEscalationScheduler } from './dispatch-escalation.scheduler';
@@ -23,7 +29,11 @@ import { DispatchEscalationScheduler } from './dispatch-escalation.scheduler';
       { name: Notification.name, schema: NotificationSchema },
     ]),
   ],
-  providers: [NotificationDispatchService, JobDispatchService, DispatchEscalationScheduler],
+  providers: [
+    NotificationDispatchService,
+    JobDispatchService,
+    DispatchEscalationScheduler,
+  ],
   exports: [NotificationDispatchService, JobDispatchService, MongooseModule],
 })
 export class DispatchModule {}

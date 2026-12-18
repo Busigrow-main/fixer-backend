@@ -1,21 +1,14 @@
-
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 
-import {
-  Settlement,
-  SettlementSchema,
-} from './schemas/settlement.schema';
+import { Settlement, SettlementSchema } from './schemas/settlement.schema';
 
 import {
   SettlementItem,
   SettlementItemSchema,
 } from './schemas/settlement-item.schema';
 
-import {
-  Earning,
-  EarningSchema,
-} from '../schemas/earning.schema';
+import { Earning, EarningSchema } from '../schemas/earning.schema';
 import { SettlementsService } from './settlements.service';
 import { SettlementsController } from './settlements.controller';
 import { SettlementScheduler } from './settlement.scheduler';

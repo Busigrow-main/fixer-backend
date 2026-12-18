@@ -127,8 +127,10 @@ export function breakdownInvoice(input: {
   supplyType?: GstSupplyType;
 }): GstInvoiceBreakdown {
   const taxPercent = Math.max(0, Number(input.taxPercent) || 0);
-  const priceMode: GstPriceMode = input.priceMode === 'EXCLUSIVE' ? 'EXCLUSIVE' : 'INCLUSIVE';
-  const supplyType: GstSupplyType = input.supplyType === 'INTER' ? 'INTER' : 'INTRA';
+  const priceMode: GstPriceMode =
+    input.priceMode === 'EXCLUSIVE' ? 'EXCLUSIVE' : 'INCLUSIVE';
+  const supplyType: GstSupplyType =
+    input.supplyType === 'INTER' ? 'INTER' : 'INTRA';
 
   const lineItems = (input.lineItems || []).map((row) =>
     breakdownLine(row, taxPercent, priceMode, supplyType),

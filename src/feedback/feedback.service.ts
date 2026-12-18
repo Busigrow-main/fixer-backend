@@ -14,10 +14,7 @@ import {
 } from './schemas/feedback-follow-up.schema';
 import { Feedback, FeedbackDocument } from './schemas/feedback.schema';
 
-const FEEDBACK_ELIGIBLE_STATUSES = new Set([
-  'COMPLETED',
-  'PAYMENT_COLLECTED',
-]);
+const FEEDBACK_ELIGIBLE_STATUSES = new Set(['COMPLETED', 'PAYMENT_COLLECTED']);
 
 const DEFAULT_FOLLOW_UP_DAYS = 2;
 
@@ -38,7 +35,7 @@ export class FeedbackService {
     dto: SubmitFeedbackDto,
   ) {
     const booking = await this.findOwnedEligibleBooking(bookingId, userId);
-    const bookingObjectId = booking._id as Types.ObjectId;
+    const bookingObjectId = booking._id;
     const userObjectId = new Types.ObjectId(userId);
 
     const feedback = await this.feedbackModel
@@ -71,10 +68,7 @@ export class FeedbackService {
       .exec();
 
     if (this.needsFollowUp(dto.rating, dto.resolved)) {
-      await this.ensureFollowUp(
-        feedback._id as Types.ObjectId,
-        bookingObjectId,
-      );
+      await this.ensureFollowUp(feedback._id, bookingObjectId);
     }
 
     return feedback;
@@ -104,7 +98,10 @@ export class FeedbackService {
             path: 'feedbackId',
             populate: { path: 'userId', select: '-passwordHash' },
           },
-          { path: 'bookingId', select: 'status jobClosed addressData serviceId' },
+          {
+            path: 'bookingId',
+            select: 'status jobClosed addressData serviceId',
+          },
           { path: 'ownerId', select: '-passwordHash' },
         ])
         .sort({ dueDate: 1, createdAt: -1 })
@@ -209,7 +206,9 @@ export class FeedbackService {
     const booking = await this.findOwnedBooking(bookingId, userId);
     const eligible =
       booking.jobClosed === true ||
-      FEEDBACK_ELIGIBLE_STATUSES.has(String(booking.status || '').toUpperCase());
+      FEEDBACK_ELIGIBLE_STATUSES.has(
+        String(booking.status || '').toUpperCase(),
+      );
     if (!eligible) {
       throw new BadRequestException(
         'Feedback is only available after the job is completed',

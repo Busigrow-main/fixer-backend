@@ -23,9 +23,18 @@ describe('FIXXER CODE', () => {
 
   it('rejects a tampered blob and a wrong code', () => {
     const issued = issueFixxerCode();
-    expect(decryptFixxerCode({ ...issued.fields, fixxerCodeAuthTag: 'aaaa' })).toBeNull();
-    expect(fixxerCodesMatch(issued.code, '000000')).toBe(issued.code === '000000');
-    expect(fixxerCodesMatch(issued.code, `${issued.code.slice(0, 3)} ${issued.code.slice(3)}`)).toBe(true);
+    expect(
+      decryptFixxerCode({ ...issued.fields, fixxerCodeAuthTag: 'aaaa' }),
+    ).toBeNull();
+    expect(fixxerCodesMatch(issued.code, '000000')).toBe(
+      issued.code === '000000',
+    );
+    expect(
+      fixxerCodesMatch(
+        issued.code,
+        `${issued.code.slice(0, 3)} ${issued.code.slice(3)}`,
+      ),
+    ).toBe(true);
   });
 
   it('strips stored secrets and leaves the rest of the booking', () => {
@@ -59,7 +68,12 @@ describe('FIXXER CODE', () => {
     process.env.FIXXER_CODE_KEY = Buffer.alloc(32, 4).toString('hex');
     const issued = issueFixxerCode();
     expect(decryptFixxerCode(issued.fields)).toBe(issued.code);
-    expect(fixxerCodesMatch(issued.code, ` ${issued.code.slice(0, 3)}-${issued.code.slice(3)} `)).toBe(true);
+    expect(
+      fixxerCodesMatch(
+        issued.code,
+        ` ${issued.code.slice(0, 3)}-${issued.code.slice(3)} `,
+      ),
+    ).toBe(true);
     expect(fixxerCodesMatch(issued.code, '12345')).toBe(false);
     expect(fixxerCodesMatch(null, issued.code)).toBe(false);
     expect(fixxerCodesMatch(issued.code, '')).toBe(false);

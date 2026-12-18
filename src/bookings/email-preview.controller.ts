@@ -44,7 +44,10 @@ export class EmailPreviewController {
       warrantyPeriod: '60 Days',
     });
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', 'inline; filename="fixxer-service-bill.pdf"');
+    res.setHeader(
+      'Content-Disposition',
+      'inline; filename="fixxer-service-bill.pdf"',
+    );
     res.send(pdf);
   }
 

@@ -10,11 +10,15 @@ describe('service-category.util', () => {
 
   it('passes through matching slugs', () => {
     expect(categoriesForServiceSlug('refrigerator')).toEqual(['refrigerator']);
-    expect(categoriesForServiceSlug('washing-machine')).toEqual(['washing-machine']);
+    expect(categoriesForServiceSlug('washing-machine')).toEqual([
+      'washing-machine',
+    ]);
   });
 
   it('falls back to the slug itself when unknown', () => {
-    expect(categoriesForServiceSlug('custom-widget')).toEqual(['custom-widget']);
+    expect(categoriesForServiceSlug('custom-widget')).toEqual([
+      'custom-widget',
+    ]);
   });
 
   it('returns empty for missing slug', () => {

@@ -36,7 +36,9 @@ export class FeedbackController {
   constructor(private readonly feedbackService: FeedbackService) {}
 
   @Post('user/bookings/:id/feedback')
-  @ApiOperation({ summary: 'Submit or update feedback for a completed booking' })
+  @ApiOperation({
+    summary: 'Submit or update feedback for a completed booking',
+  })
   submit(
     @Request() req: any,
     @Param('id') id: string,

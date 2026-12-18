@@ -364,7 +364,7 @@ describe('PerformanceSummaryService', () => {
       visitOrder: 1,
       status: 'COMPLETED',
     });
-    repeated.visits = [visit._id as Types.ObjectId];
+    repeated.visits = [visit._id];
     await repeated.save();
     // Submitted after the reporting day — still counts for the job closed that day.
     await feedbackModel.create({

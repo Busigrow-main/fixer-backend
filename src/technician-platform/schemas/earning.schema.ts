@@ -5,7 +5,12 @@ export type EarningDocument = Earning & Document;
 
 @Schema({ timestamps: true })
 export class Earning {
-  @Prop({ type: Types.ObjectId, ref: 'Technician', required: true, index: true })
+  @Prop({
+    type: Types.ObjectId,
+    ref: 'Technician',
+    required: true,
+    index: true,
+  })
   technicianId: Types.ObjectId;
 
   @Prop({ type: Types.ObjectId, ref: 'Booking' })

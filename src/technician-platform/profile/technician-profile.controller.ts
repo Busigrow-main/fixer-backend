@@ -29,7 +29,10 @@ export class TechnicianProfileController {
     @CurrentTechnician() technician: any,
     @Body() body: PhotoUrlDto,
   ) {
-    return this.profileService.updateProfilePicture(technician._id.toString(), body.photoUrl);
+    return this.profileService.updateProfilePicture(
+      technician._id.toString(),
+      body.photoUrl,
+    );
   }
 
   @Post('availability')
@@ -37,6 +40,9 @@ export class TechnicianProfileController {
     @CurrentTechnician() technician: any,
     @Body() body: AvailabilityDto,
   ) {
-    return this.profileService.updateAvailability(technician._id.toString(), body.status);
+    return this.profileService.updateAvailability(
+      technician._id.toString(),
+      body.status,
+    );
   }
 }

@@ -36,7 +36,10 @@ export class AppliancesController {
    */
   @Get()
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'List appliances by type (ac, refrigerator, washing-machine, microwave)' })
+  @ApiOperation({
+    summary:
+      'List appliances by type (ac, refrigerator, washing-machine, microwave)',
+  })
   async listCatalog(@Query() filters: CatalogApplianceQueryDto) {
     return this.appliancesService.findCatalog(filters);
   }

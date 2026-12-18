@@ -95,10 +95,7 @@ export class TechnicianPlatformAdminController {
   }
 
   @Post('onboarding-call')
-  logOnboardingCall(
-    @Body() body: OnboardingCallDto,
-    @Request() req: any,
-  ) {
+  logOnboardingCall(@Body() body: OnboardingCallDto, @Request() req: any) {
     return this.analyticsService.logCall({
       ...body,
       calledBy: req.user.userId,

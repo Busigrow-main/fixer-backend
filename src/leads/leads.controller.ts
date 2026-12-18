@@ -25,14 +25,8 @@ export class LeadsController {
 
   @Post()
   @ApiOperation({ summary: 'Create a shop or technician lead' })
-  async createLead(
-    @Request() req: any,
-    @Body() createLeadDto: CreateLeadDto,
-  ) {
-    return this.leadsService.create(
-      createLeadDto,
-      req.user.userId,
-    );
+  async createLead(@Request() req: any, @Body() createLeadDto: CreateLeadDto) {
+    return this.leadsService.create(createLeadDto, req.user.userId);
   }
 
   @Get()

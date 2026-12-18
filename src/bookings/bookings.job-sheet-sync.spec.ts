@@ -3,10 +3,21 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import { MongooseModule, getModelToken } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { BookingsService } from './bookings.service';
-import { Booking, BookingSchema, BookingDocument } from './schemas/booking.schema';
-import { Service, ServiceSchema, ServiceDocument } from '../services/schemas/service.schema';
+import {
+  Booking,
+  BookingSchema,
+  BookingDocument,
+} from './schemas/booking.schema';
+import {
+  Service,
+  ServiceSchema,
+  ServiceDocument,
+} from '../services/schemas/service.schema';
 import { User, UserSchema } from '../users/schemas/user.schema';
-import { Technician, TechnicianSchema } from '../technicians/schemas/technician.schema';
+import {
+  Technician,
+  TechnicianSchema,
+} from '../technicians/schemas/technician.schema';
 import { WarrantiesService } from '../warranties/warranties.service';
 import { JobDispatchService } from '../technician-platform/dispatch/job-dispatch.service';
 import { NotificationDispatchService } from '../technician-platform/common/notification-dispatch.service';
@@ -24,7 +35,12 @@ describe('BookingsService – Job Sheet Sync (Dot-Path Merge)', () => {
   let mongod: MongoMemoryServer;
   let module: TestingModule;
 
-  const mockWarranties = { findByBooking: jest.fn().mockResolvedValue([]), registerPartsForBooking: jest.fn(), listInstalledParts: jest.fn().mockResolvedValue([]), listOriginalPartsForClaim: jest.fn().mockResolvedValue([]) };
+  const mockWarranties = {
+    findByBooking: jest.fn().mockResolvedValue([]),
+    registerPartsForBooking: jest.fn(),
+    listInstalledParts: jest.fn().mockResolvedValue([]),
+    listOriginalPartsForClaim: jest.fn().mockResolvedValue([]),
+  };
   const mockDispatch = { broadcastJob: jest.fn() };
   const mockNotification = { notify: jest.fn() };
   const mockVisits = {
@@ -51,8 +67,17 @@ describe('BookingsService – Job Sheet Sync (Dot-Path Merge)', () => {
         { provide: JobDispatchService, useValue: mockDispatch },
         { provide: NotificationDispatchService, useValue: mockNotification },
         { provide: VisitsService, useValue: mockVisits },
-        { provide: CustomerAppliancesService, useValue: { syncFromBooking: jest.fn(), linkBookingByPhone: jest.fn().mockResolvedValue([]) } },
-        { provide: ServiceablePincodesService, useValue: { isServiceable: jest.fn().mockResolvedValue(true) } },
+        {
+          provide: CustomerAppliancesService,
+          useValue: {
+            syncFromBooking: jest.fn(),
+            linkBookingByPhone: jest.fn().mockResolvedValue([]),
+          },
+        },
+        {
+          provide: ServiceablePincodesService,
+          useValue: { isServiceable: jest.fn().mockResolvedValue(true) },
+        },
       ],
     }).compile();
 
@@ -80,7 +105,14 @@ describe('BookingsService – Job Sheet Sync (Dot-Path Merge)', () => {
       icon: 'i',
       image: 'i',
       description: 'd',
-      subCategories: [{ _id: new Types.ObjectId(), name: 'Sub', price: '₹100', priceNumeric: 10000 }],
+      subCategories: [
+        {
+          _id: new Types.ObjectId(),
+          name: 'Sub',
+          price: '₹100',
+          priceNumeric: 10000,
+        },
+      ],
     });
     const booking = await bookingModel.create({
       userId: new Types.ObjectId(),
@@ -95,18 +127,30 @@ describe('BookingsService – Job Sheet Sync (Dot-Path Merge)', () => {
   });
 
   it('tech write merges without overwriting existing fields', async () => {
-    await service.updateJobDetails(bookingId, { workDone: 'Replaced compressor' }, 'TECHNICIAN');
+    await service.updateJobDetails(
+      bookingId,
+      { workDone: 'Replaced compressor' },
+      'TECHNICIAN',
+    );
     const doc = await bookingModel.findById(bookingId).lean().exec();
-    expect(doc!.jobDetails!.diagnosis).toBe('Initial diagnosis');
-    expect(doc!.jobDetails!.workDone).toBe('Replaced compressor');
+    expect(doc!.jobDetails.diagnosis).toBe('Initial diagnosis');
+    expect(doc!.jobDetails.workDone).toBe('Replaced compressor');
   });
 
   it('admin write merges without overwriting tech fields', async () => {
-    await service.updateJobDetails(bookingId, { workDone: 'Tech work' }, 'TECHNICIAN');
-    await service.updateJobDetails(bookingId, { recommendations: 'Replace unit' }, 'ADMIN');
+    await service.updateJobDetails(
+      bookingId,
+      { workDone: 'Tech work' },
+      'TECHNICIAN',
+    );
+    await service.updateJobDetails(
+      bookingId,
+      { recommendations: 'Replace unit' },
+      'ADMIN',
+    );
     const doc = await bookingModel.findById(bookingId).lean().exec();
-    expect(doc!.jobDetails!.workDone).toBe('Tech work');
-    expect(doc!.jobDetails!.recommendations).toBe('Replace unit');
+    expect(doc!.jobDetails.workDone).toBe('Tech work');
+    expect(doc!.jobDetails.recommendations).toBe('Replace unit');
   });
 
   it('bumps jobSheetRevision on each write', async () => {
@@ -127,28 +171,45 @@ describe('BookingsService – Job Sheet Sync (Dot-Path Merge)', () => {
   });
 
   it('rejects tech write when sheet is locked', async () => {
-    await bookingModel.findByIdAndUpdate(bookingId, { sheetLockedAt: new Date(), sheetLockedBy: 'ADMIN' });
+    await bookingModel.findByIdAndUpdate(bookingId, {
+      sheetLockedAt: new Date(),
+      sheetLockedBy: 'ADMIN',
+    });
     await expect(
       service.updateJobDetails(bookingId, { workDone: 'Nope' }, 'TECHNICIAN'),
     ).rejects.toThrow('locked');
   });
 
   it('allows admin write when sheet is locked', async () => {
-    await bookingModel.findByIdAndUpdate(bookingId, { sheetLockedAt: new Date(), sheetLockedBy: 'ADMIN' });
+    await bookingModel.findByIdAndUpdate(bookingId, {
+      sheetLockedAt: new Date(),
+      sheetLockedBy: 'ADMIN',
+    });
     await expect(
-      service.updateJobDetails(bookingId, { workDone: 'Admin override' }, 'ADMIN'),
+      service.updateJobDetails(
+        bookingId,
+        { workDone: 'Admin override' },
+        'ADMIN',
+      ),
     ).resolves.toBeDefined();
     const doc = await bookingModel.findById(bookingId).lean().exec();
-    expect(doc!.jobDetails!.workDone).toBe('Admin override');
+    expect(doc!.jobDetails.workDone).toBe('Admin override');
   });
 
   it('productDetails dot-path merge preserves other fields', async () => {
     await bookingModel.findByIdAndUpdate(bookingId, {
-      $set: { 'productDetails.brand': 'Samsung', 'productDetails.modelNumber': 'X100' },
+      $set: {
+        'productDetails.brand': 'Samsung',
+        'productDetails.modelNumber': 'X100',
+      },
     });
-    await service.updateProductDetails(bookingId, { serialNumber: 'SN123' }, 'TECHNICIAN');
+    await service.updateProductDetails(
+      bookingId,
+      { serialNumber: 'SN123' },
+      'TECHNICIAN',
+    );
     const doc = await bookingModel.findById(bookingId).lean().exec();
-    expect(doc!.productDetails!.brand).toBe('Samsung');
-    expect(doc!.productDetails!.serialNumber).toBe('SN123');
+    expect(doc!.productDetails.brand).toBe('Samsung');
+    expect(doc!.productDetails.serialNumber).toBe('SN123');
   });
 });

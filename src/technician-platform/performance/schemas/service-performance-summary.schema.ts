@@ -56,8 +56,9 @@ export class ServicePerformanceBreakdown {
   @Prop({ default: 0 }) disputedSettlements: number;
 }
 
-export const ServicePerformanceBreakdownSchema =
-  SchemaFactory.createForClass(ServicePerformanceBreakdown);
+export const ServicePerformanceBreakdownSchema = SchemaFactory.createForClass(
+  ServicePerformanceBreakdown,
+);
 
 @Schema({ _id: false })
 export class ServicePerformanceMetricBreakdown {
@@ -151,7 +152,9 @@ export class ServicePerformanceSummary {
   /** Null when the eligible cohort is empty (do not treat as zero). */
   @Prop({ type: Number, default: null }) backlogAgeAverageMs: number | null;
   @Prop({ default: 0 }) backlogAgeJobs: number;
-  @Prop({ type: Number, default: null }) assignmentDelayAverageMs: number | null;
+  @Prop({ type: Number, default: null }) assignmentDelayAverageMs:
+    | number
+    | null;
   @Prop({ default: 0 }) assignmentDelayJobs: number;
   @Prop({ type: Number, default: null }) completionTimeAverageMs: number | null;
   @Prop({ default: 0 }) completionTimeJobs: number;
@@ -161,7 +164,9 @@ export class ServicePerformanceSummary {
   @Prop({ type: Number, default: null }) repeatRepairRate: number | null;
   @Prop({ default: 0 }) repeatRepairJobs: number;
   @Prop({ default: 0 }) repeatRepairEligibleJobs: number;
-  @Prop({ type: Number, default: null }) firstVisitCompletionRate: number | null;
+  @Prop({ type: Number, default: null }) firstVisitCompletionRate:
+    | number
+    | null;
   @Prop({ default: 0 }) firstVisitCompletedJobs: number;
   @Prop({ default: 0 }) firstVisitEligibleJobs: number;
   @Prop({ type: Number, default: null }) averageFeedbackRating: number | null;
@@ -201,5 +206,6 @@ export class ServicePerformanceSummary {
   generationFailureReason?: string;
 }
 
-export const ServicePerformanceSummarySchema =
-  SchemaFactory.createForClass(ServicePerformanceSummary);
+export const ServicePerformanceSummarySchema = SchemaFactory.createForClass(
+  ServicePerformanceSummary,
+);

@@ -14,9 +14,9 @@ describe('calendar-date', () => {
   });
 
   it('assertValidCalendarDate throws BadRequestException', () => {
-    expect(() => assertValidCalendarDate('2026-02-31', 'preferredVisitDate')).toThrow(
-      BadRequestException,
-    );
+    expect(() =>
+      assertValidCalendarDate('2026-02-31', 'preferredVisitDate'),
+    ).toThrow(BadRequestException);
     expect(() => assertValidCalendarDate('2026-09-24')).not.toThrow();
   });
 });

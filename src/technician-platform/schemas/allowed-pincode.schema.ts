@@ -15,4 +15,5 @@ export class AllowedPincode {
   isActive: boolean;
 }
 
-export const AllowedPincodeSchema = SchemaFactory.createForClass(AllowedPincode);
+export const AllowedPincodeSchema =
+  SchemaFactory.createForClass(AllowedPincode);

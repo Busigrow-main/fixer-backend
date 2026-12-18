@@ -61,10 +61,7 @@ export class AdminOffersController {
 
   @Patch(':id/active')
   @ApiOperation({ summary: 'Activate or deactivate an offer' })
-  async setActive(
-    @Param('id') id: string,
-    @Body() body: ActiveBodyDto,
-  ) {
+  async setActive(@Param('id') id: string, @Body() body: ActiveBodyDto) {
     return this.offersService.setActive(id, Boolean(body.isActive));
   }
 

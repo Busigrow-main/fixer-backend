@@ -22,10 +22,7 @@ import { AuthModule } from '../auth/auth.module';
     ]),
     AuthModule,
   ],
-  controllers: [
-    CustomerAppliancesController,
-    AdminApplianceMappingsController,
-  ],
+  controllers: [CustomerAppliancesController, AdminApplianceMappingsController],
   providers: [CustomerAppliancesService],
   exports: [CustomerAppliancesService],
 })

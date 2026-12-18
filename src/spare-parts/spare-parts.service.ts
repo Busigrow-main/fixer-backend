@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, NotFoundException, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+  Logger,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { SparePart, SparePartDocument } from './schemas/spare-part.schema';
@@ -59,7 +64,10 @@ export class SparePartsService {
     const tree = await this.categoryTreeModel
       .findOne({ applianceTypeSlug })
       .exec();
-    if (!tree) throw new NotFoundException(`Appliance type '${applianceTypeSlug}' not found`);
+    if (!tree)
+      throw new NotFoundException(
+        `Appliance type '${applianceTypeSlug}' not found`,
+      );
     return tree;
   }
 
@@ -77,7 +85,10 @@ export class SparePartsService {
     const partCat = await this.partCategoryModel
       .findOne({ slug: partCategorySlug, applianceTypeSlug })
       .exec();
-    if (!partCat) throw new NotFoundException(`Part category '${partCategorySlug}' not found`);
+    if (!partCat)
+      throw new NotFoundException(
+        `Part category '${partCategorySlug}' not found`,
+      );
 
     const filter: any = {
       applianceTypeSlug,
@@ -132,7 +143,10 @@ export class SparePartsService {
 
   /** Bulk sync all active parts into Elasticsearch */
   async syncToElasticsearch(): Promise<{ indexed: number; errors: number }> {
-    const parts = await this.sparePartModel.find({ isActive: true }).lean().exec();
+    const parts = await this.sparePartModel
+      .find({ isActive: true })
+      .lean()
+      .exec();
     return this.searchService.bulkIndex(parts);
   }
 
@@ -143,7 +157,11 @@ export class SparePartsService {
     // Try Elasticsearch first
     if (this.searchService.isAvailable()) {
       const result = await this.searchService.suggest(q);
-      if (result.parts.length || result.categories.length || result.brands.length) {
+      if (
+        result.parts.length ||
+        result.categories.length ||
+        result.brands.length
+      ) {
         return result;
       }
     }
@@ -152,16 +170,22 @@ export class SparePartsService {
     const regex = literalSearchRegex(q);
     const [parts, categories, brands] = await Promise.all([
       this.sparePartModel
-        .find({ isActive: true, $or: [{ name: regex }, { partNumber: regex }, { sku: regex }] })
+        .find({
+          isActive: true,
+          $or: [{ name: regex }, { partNumber: regex }, { sku: regex }],
+        })
         .select('name sku partNumber price applianceTypeSlug partCategory')
         .limit(6)
         .exec(),
-      this.partCategoryModel.find({ name: regex, isActive: true }).limit(4).exec(),
+      this.partCategoryModel
+        .find({ name: regex, isActive: true })
+        .limit(4)
+        .exec(),
       this.brandModel.find({ name: regex, isActive: true }).limit(3).exec(),
     ]);
 
     return {
-      parts: parts.map(p => ({
+      parts: parts.map((p) => ({
         type: 'part',
         title: p.name,
         subtitle: p.partNumber ? `PN: ${p.partNumber}` : p.partCategory,
@@ -169,14 +193,14 @@ export class SparePartsService {
         price: p.price,
         appliance: p.applianceTypeSlug,
       })),
-      categories: categories.map(c => ({
+      categories: categories.map((c) => ({
         type: 'category',
         title: c.name,
         subtitle: `Browse ${c.applianceTypeSlug} spare parts`,
         slug: c.slug,
         appliance: c.applianceTypeSlug,
       })),
-      brands: brands.map(b => ({
+      brands: brands.map((b) => ({
         type: 'brand',
         title: b.name,
         subtitle: 'Shop by brand',
@@ -210,11 +234,7 @@ export class SparePartsService {
       // If q is long, use $text for better semantic matching
       if (q.length < 4) {
         const regex = literalSearchRegex(q);
-        filter.$or = [
-          { name: regex },
-          { partNumber: regex },
-          { sku: regex },
-        ];
+        filter.$or = [{ name: regex }, { partNumber: regex }, { sku: regex }];
         sortOptions = { name: 1 };
       } else {
         filter.$text = { $search: q };
@@ -314,7 +334,8 @@ export class SparePartsService {
   ): Promise<true | false | 'unlimited'> {
     if (!Types.ObjectId.isValid(id) || quantity < 1) return false;
     const part = await this.sparePartModel.findById(id).exec();
-    if (!part || part.isActive === false || part.isInStock === false) return false;
+    if (!part || part.isActive === false || part.isInStock === false)
+      return false;
     const stock = Number(part.stock);
     if (part.stock == null) return 'unlimited';
     if (!(stock > 0) || stock < quantity) return false;
@@ -338,7 +359,10 @@ export class SparePartsService {
     await this.sparePartModel
       .updateOne(
         { _id: id },
-        { $inc: { stock: quantity, soldCount: -quantity }, $set: { isInStock: true } },
+        {
+          $inc: { stock: quantity, soldCount: -quantity },
+          $set: { isInStock: true },
+        },
       )
       .exec();
   }
@@ -552,9 +576,12 @@ export class SparePartsService {
   }
 
   async updatePart(id: string, data: any) {
-    const part = await this.sparePartModel.findByIdAndUpdate(id, data, { new: true });
+    const part = await this.sparePartModel.findByIdAndUpdate(id, data, {
+      new: true,
+    });
     this.refreshCategoryTree();
-    if (part) this.searchService.indexPart(part.toObject ? part.toObject() : part);
+    if (part)
+      this.searchService.indexPart(part.toObject ? part.toObject() : part);
     return part;
   }
 

@@ -1,4 +1,12 @@
-import { Body, Controller, Param, Post, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Param,
+  Post,
+  UseGuards,
+  UsePipes,
+  ValidationPipe,
+} from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JobCompletionService } from './job-completion.service';
@@ -24,7 +32,10 @@ export class JobCompletionController {
   constructor(private readonly completionService: JobCompletionService) {}
 
   @Post(':jobId/generate-otp')
-  generateOtp(@CurrentTechnician() technician: any, @Param('jobId') jobId: string) {
+  generateOtp(
+    @CurrentTechnician() technician: any,
+    @Param('jobId') jobId: string,
+  ) {
     return this.completionService.generateOtp(jobId, technician._id.toString());
   }
 
@@ -34,7 +45,11 @@ export class JobCompletionController {
     @Param('jobId') jobId: string,
     @Body() body: OtpBodyDto,
   ) {
-    return this.completionService.verifyOtp(jobId, technician._id.toString(), body.otp);
+    return this.completionService.verifyOtp(
+      jobId,
+      technician._id.toString(),
+      body.otp,
+    );
   }
 
   @Post(':jobId/customer-signature')
@@ -56,12 +71,16 @@ export class JobCompletionController {
     @Param('jobId') jobId: string,
     @Body() body: JobCompletionBodyDto,
   ) {
-    return this.completionService.submitCompletion(jobId, technician._id.toString(), {
-      labourCharge: body.labourCharge,
-      partsCharge: body.partsCharge,
-      remarks: body.remarks || '',
-      images: body.images || [],
-    });
+    return this.completionService.submitCompletion(
+      jobId,
+      technician._id.toString(),
+      {
+        labourCharge: body.labourCharge,
+        partsCharge: body.partsCharge,
+        remarks: body.remarks || '',
+        images: body.images || [],
+      },
+    );
   }
 
   @Post(':jobId/payment')
@@ -70,7 +89,11 @@ export class JobCompletionController {
     @Param('jobId') jobId: string,
     @Body() body: PaymentMethodDto,
   ) {
-    return this.completionService.recordPayment(jobId, technician._id.toString(), body.method);
+    return this.completionService.recordPayment(
+      jobId,
+      technician._id.toString(),
+      body.method,
+    );
   }
 
   @Post(':jobId/close')
@@ -79,6 +102,10 @@ export class JobCompletionController {
     @Param('jobId') jobId: string,
     @Body() body: FixxerCodeDto,
   ) {
-    return this.completionService.closeJob(jobId, technician._id.toString(), body?.fixxerCode);
+    return this.completionService.closeJob(
+      jobId,
+      technician._id.toString(),
+      body?.fixxerCode,
+    );
   }
 }

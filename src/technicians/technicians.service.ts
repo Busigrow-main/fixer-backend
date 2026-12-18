@@ -1,7 +1,15 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { EMPLOYMENT_TYPES, Technician, TechnicianDocument } from './schemas/technician.schema';
+import {
+  EMPLOYMENT_TYPES,
+  Technician,
+  TechnicianDocument,
+} from './schemas/technician.schema';
 import { Booking, BookingDocument } from '../bookings/schemas/booking.schema';
 import {
   activeJobQuery,
@@ -17,7 +25,8 @@ import {
 @Injectable()
 export class TechniciansService {
   constructor(
-    @InjectModel(Technician.name) private technicianModel: Model<TechnicianDocument>,
+    @InjectModel(Technician.name)
+    private technicianModel: Model<TechnicianDocument>,
     @InjectModel(Booking.name) private bookingModel: Model<BookingDocument>,
     @InjectModel(VerificationDocument.name)
     private verificationDocModel: Model<VerificationDocumentDocument>,
@@ -45,9 +54,7 @@ export class TechniciansService {
 
     for (const technician of staff) {
       if (technician.availabilityStatus !== 'UNAVAILABLE') {
-        const hasLiveJob = liveTechnicianIdSet.has(
-          String(technician._id),
-        );
+        const hasLiveJob = liveTechnicianIdSet.has(String(technician._id));
         technician.availabilityStatus = hasLiveJob ? 'ON_JOB' : 'AVAILABLE';
       }
     }
@@ -66,7 +73,10 @@ export class TechniciansService {
         isActive: true,
         $or: [
           { availabilityStatus: 'AVAILABLE' },
-          { employmentType: 'FIXXER_STAFF', availabilityStatus: { $ne: 'UNAVAILABLE' } },
+          {
+            employmentType: 'FIXXER_STAFF',
+            availabilityStatus: { $ne: 'UNAVAILABLE' },
+          },
         ],
       })
       .exec();
@@ -91,7 +101,9 @@ export class TechniciansService {
   }
 
   async findByUserId(userId: string): Promise<TechnicianDocument | null> {
-    return this.technicianModel.findOne({ userId: new Types.ObjectId(userId) }).exec();
+    return this.technicianModel
+      .findOne({ userId: new Types.ObjectId(userId) })
+      .exec();
   }
 
   async getTechnicianWithJobs(id: string) {
@@ -146,7 +158,10 @@ export class TechniciansService {
   /**
    * True when the technician still holds an open booking (optionally ignoring one).
    */
-  async hasActiveJob(technicianId: string, excludeBookingId?: string): Promise<boolean> {
+  async hasActiveJob(
+    technicianId: string,
+    excludeBookingId?: string,
+  ): Promise<boolean> {
     if (!Types.ObjectId.isValid(technicianId)) return false;
     const filter: Record<string, unknown> = {
       ...activeJobQuery(),
@@ -216,9 +231,14 @@ export class TechniciansService {
    * PARTNER ↔ FIXXER_STAFF. Moving staff to PARTNER while they still hold scheduled,
    * not-finished jobs would leave slots no one manages — move/reassign those first.
    */
-  async assertCanChangeEmploymentType(technicianId: string, next: unknown): Promise<void> {
+  async assertCanChangeEmploymentType(
+    technicianId: string,
+    next: unknown,
+  ): Promise<void> {
     if (!(EMPLOYMENT_TYPES as readonly unknown[]).includes(next)) {
-      throw new BadRequestException(`employmentType must be ${EMPLOYMENT_TYPES.join(' or ')}`);
+      throw new BadRequestException(
+        `employmentType must be ${EMPLOYMENT_TYPES.join(' or ')}`,
+      );
     }
     if (next !== 'PARTNER' || !Types.ObjectId.isValid(technicianId)) return;
     const holdsSlots = await this.bookingModel
@@ -239,7 +259,9 @@ export class TechniciansService {
     const technician = await this.findOne(id);
 
     if (!['SUBMITTED', 'UNDER_REVIEW'].includes(technician.onboardingStatus)) {
-      throw new BadRequestException('Only submitted applications can be approved');
+      throw new BadRequestException(
+        'Only submitted applications can be approved',
+      );
     }
 
     return this.update(id, {
@@ -254,7 +276,9 @@ export class TechniciansService {
     const technician = await this.findOne(id);
 
     if (!['SUBMITTED', 'UNDER_REVIEW'].includes(technician.onboardingStatus)) {
-      throw new BadRequestException('Only submitted applications can be rejected');
+      throw new BadRequestException(
+        'Only submitted applications can be rejected',
+      );
     }
 
     return this.update(id, {

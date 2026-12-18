@@ -37,7 +37,9 @@ export function resolveApplianceCategory(
   return APPLIANCE_TYPE_ALIASES[key];
 }
 
-export function assertApplianceCategory(type?: string): ApplianceCategory | undefined {
+export function assertApplianceCategory(
+  type?: string,
+): ApplianceCategory | undefined {
   if (!type || !String(type).trim()) return undefined;
   const resolved = resolveApplianceCategory(type);
   if (!resolved) {

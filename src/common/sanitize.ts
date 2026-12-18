@@ -19,7 +19,9 @@ export function sanitizeContact(contact: {
 }) {
   return {
     name: plainText(contact.name, 80),
-    phone: String(contact.phone || '').replace(/\D/g, '').slice(-10),
+    phone: String(contact.phone || '')
+      .replace(/\D/g, '')
+      .slice(-10),
     email: contact.email ? plainText(contact.email, 120) : undefined,
     address: plainText(contact.address, 240),
     preferredDate: contact.preferredDate

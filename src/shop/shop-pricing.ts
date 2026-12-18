@@ -13,7 +13,7 @@ export const PROFESSIONAL_PART_INSTALL_CHARGE = 499;
 export const DELIVERY_CHARGE_RUPEES = 0;
 
 export function paiseToRupees(paise: unknown): number {
-  return Math.round((Number(paise) || 0)) / 100;
+  return Math.round(Number(paise) || 0) / 100;
 }
 
 function formatBrand(value: unknown): string | undefined {
@@ -72,9 +72,12 @@ export function applianceToShopCard(product: any): ShopCard {
     originalPrice,
     discount: discountPercent(price, originalPrice ?? undefined),
     rating: Number(product.customerRating?.average ?? product.rating ?? 0),
-    reviewCount: Number(product.customerRating?.count ?? product.reviewCount ?? 0),
+    reviewCount: Number(
+      product.customerRating?.count ?? product.reviewCount ?? 0,
+    ),
     isBestseller: Boolean(product.isBestseller),
-    isInStock: typeof product.inStock === 'boolean' ? product.inStock : undefined,
+    isInStock:
+      typeof product.inStock === 'boolean' ? product.inStock : undefined,
     warrantyMonths:
       Number(product.productWarrantyYears) > 0
         ? Number(product.productWarrantyYears) * 12
@@ -106,9 +109,10 @@ export function partToShopCard(part: any): ShopCard {
   };
 }
 
-export function parseOfferDiscount(offer: {
-  discountText?: string;
-}): { type: 'PERCENT' | 'FLAT'; value: number } {
+export function parseOfferDiscount(offer: { discountText?: string }): {
+  type: 'PERCENT' | 'FLAT';
+  value: number;
+} {
   const text = String(offer.discountText || '');
   const percent = text.match(/(\d+(?:\.\d+)?)\s*%/);
   if (percent) {
@@ -121,7 +125,10 @@ export function parseOfferDiscount(offer: {
   return { type: 'PERCENT', value: 0 };
 }
 
-export function applyDiscount(subtotal: number, offer: { discountText?: string }) {
+export function applyDiscount(
+  subtotal: number,
+  offer: { discountText?: string },
+) {
   const parsed = parseOfferDiscount(offer);
   if (parsed.type === 'PERCENT') {
     return money(subtotal * (parsed.value / 100));

@@ -107,7 +107,9 @@ export class WarrantiesService {
     for (const visit of visits) {
       for (const usage of (visit.partsUsed || []) as any[]) {
         if (usage.quantity != null && Number(usage.quantity) <= 0) continue;
-        const serialNumber = WarrantiesService.normalizeSerial(usage.serialNumber);
+        const serialNumber = WarrantiesService.normalizeSerial(
+          usage.serialNumber,
+        );
         const months = Number(usage.warrantyMonths);
         if (!serialNumber || !Number.isFinite(months) || months <= 0) continue;
 
@@ -134,7 +136,9 @@ export class WarrantiesService {
 
         const sparePartId =
           usage.sparePartId?._id ||
-          (Types.ObjectId.isValid(usage.sparePartId) ? usage.sparePartId : undefined);
+          (Types.ObjectId.isValid(usage.sparePartId)
+            ? usage.sparePartId
+            : undefined);
 
         try {
           const warranty = await this.create({
@@ -171,7 +175,10 @@ export class WarrantiesService {
     override?: number | null,
   ): number {
     if (override != null && Number.isFinite(Number(override))) {
-      return Math.min(MAX_PART_WARRANTY_MONTHS, Math.max(0, Math.floor(Number(override))));
+      return Math.min(
+        MAX_PART_WARRANTY_MONTHS,
+        Math.max(0, Math.floor(Number(override))),
+      );
     }
     if (catalogMonths != null && Number.isFinite(Number(catalogMonths))) {
       const n = Math.floor(Number(catalogMonths));
@@ -180,40 +187,36 @@ export class WarrantiesService {
     return 0;
   }
 
-  async listInstalledParts(bookingId: string): Promise<Array<{
-    usageId: string;
-    visitId?: string;
-    partName: string;
-    serialNumber?: string;
-    sparePartId?: string;
-    quantity: number;
-    cost?: number;
-    installedAt?: Date;
-    warrantyMonths?: number;
-    warrantyEnd?: Date;
-    warrantyStatus: 'ACTIVE' | 'EXPIRED' | 'CLAIMED' | 'NONE';
-    covered: boolean;
-    warrantyCovered?: boolean;
-    sourcedBy?: string;
-    isThirdParty?: boolean;
-  }>> {
+  async listInstalledParts(bookingId: string): Promise<
+    Array<{
+      usageId: string;
+      visitId?: string;
+      partName: string;
+      serialNumber?: string;
+      sparePartId?: string;
+      quantity: number;
+      cost?: number;
+      installedAt?: Date;
+      warrantyMonths?: number;
+      warrantyEnd?: Date;
+      warrantyStatus: 'ACTIVE' | 'EXPIRED' | 'CLAIMED' | 'NONE';
+      covered: boolean;
+      warrantyCovered?: boolean;
+      sourcedBy?: string;
+      isThirdParty?: boolean;
+    }>
+  > {
     const oid = Types.ObjectId.isValid(bookingId)
       ? new Types.ObjectId(bookingId)
       : null;
     const visits = await this.visitModel
-      .find(
-        oid
-          ? { $or: [{ bookingId: oid }, { bookingId }] }
-          : { bookingId },
-      )
+      .find(oid ? { $or: [{ bookingId: oid }, { bookingId }] } : { bookingId })
       .populate({ path: 'partsUsed', populate: { path: 'sparePartId' } })
       .sort({ visitOrder: 1 })
       .exec();
 
     const usageIds = visits.flatMap((v) =>
-      (v.partsUsed || [])
-        .map((u: any) => u?._id || u)
-        .filter(Boolean),
+      (v.partsUsed || []).map((u: any) => u?._id || u).filter(Boolean),
     );
     const warranties = usageIds.length
       ? await this.warrantyModel
@@ -240,7 +243,11 @@ export class WarrantiesService {
             new Date(warranty.endDate) >= now
           ) {
             covered = true;
-          } else if (warranty.status === 'ACTIVE' && warranty.endDate && new Date(warranty.endDate) < now) {
+          } else if (
+            warranty.status === 'ACTIVE' &&
+            warranty.endDate &&
+            new Date(warranty.endDate) < now
+          ) {
             warrantyStatus = 'EXPIRED';
           }
         } else if (usage.warrantyMonths && usage.installedAt) {
@@ -265,10 +272,7 @@ export class WarrantiesService {
         out.push({
           usageId: String(usage._id),
           visitId: String(visit._id),
-          partName:
-            usage.partName ||
-            usage.sparePartId?.name ||
-            'Spare part',
+          partName: usage.partName || usage.sparePartId?.name || 'Spare part',
           serialNumber: usage.serialNumber || undefined,
           sparePartId: spareId ? String(spareId) : undefined,
           quantity: usage.quantity ?? 1,
@@ -294,11 +298,17 @@ export class WarrantiesService {
    */
   async listOriginalPartsForClaim(parentId?: string | null) {
     if (!parentId || !Types.ObjectId.isValid(parentId)) return [];
-    const layers: Array<Awaited<ReturnType<WarrantiesService['listInstalledParts']>>> = [];
+    const layers: Array<
+      Awaited<ReturnType<WarrantiesService['listInstalledParts']>>
+    > = [];
     const seen = new Set<string>();
     let currentId: string | null = parentId;
 
-    while (currentId && !seen.has(currentId) && Types.ObjectId.isValid(currentId)) {
+    while (
+      currentId &&
+      !seen.has(currentId) &&
+      Types.ObjectId.isValid(currentId)
+    ) {
       seen.add(currentId);
       const installed = await this.listInstalledParts(currentId);
       const ancestor = await this.bookingModel
@@ -309,7 +319,8 @@ export class WarrantiesService {
       if (installed.length) {
         layers.push(installed);
       } else {
-        const invoiceParts = ((ancestor as any)?.invoiceData?.spareParts || []) as Array<{
+        const invoiceParts = ((ancestor as any)?.invoiceData?.spareParts ||
+          []) as Array<{
           partName?: string;
           quantity?: number;
           cost?: number;
@@ -333,7 +344,9 @@ export class WarrantiesService {
           );
         }
       }
-      currentId = (ancestor as any)?.parentId ? String((ancestor as any).parentId) : null;
+      currentId = (ancestor as any)?.parentId
+        ? String((ancestor as any).parentId)
+        : null;
     }
 
     return layers.reverse().flat();
@@ -350,7 +363,8 @@ export class WarrantiesService {
     if (!Types.ObjectId.isValid(replacedUsageId)) {
       throw new BadRequestException('replacedUsageId is invalid');
     }
-    const originalUsageQuery = this.sparePartUsageModel.findById(replacedUsageId);
+    const originalUsageQuery =
+      this.sparePartUsageModel.findById(replacedUsageId);
     if (session) originalUsageQuery.session(session);
     const originalUsage = await originalUsageQuery.exec();
     if (!originalUsage) {
@@ -377,7 +391,11 @@ export class WarrantiesService {
       covered = true;
       warranty.status = 'CLAIMED';
       await warranty.save(session ? { session } : undefined);
-    } else if (!warranty && originalUsage.warrantyMonths && originalUsage.installedAt) {
+    } else if (
+      !warranty &&
+      originalUsage.warrantyMonths &&
+      originalUsage.installedAt
+    ) {
       const end = new Date(originalUsage.installedAt);
       end.setMonth(end.getMonth() + Number(originalUsage.warrantyMonths));
       covered = end >= now;

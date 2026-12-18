@@ -57,7 +57,9 @@ export class WishlistController {
   }
 
   @Put('sync')
-  @ApiOperation({ summary: 'Merge local wishlist refs into the server wishlist' })
+  @ApiOperation({
+    summary: 'Merge local wishlist refs into the server wishlist',
+  })
   sync(@Request() req: any, @Body() dto: SyncWishlistDto) {
     return this.wishlistService.syncItems(req.user.userId, dto.items);
   }

@@ -1,12 +1,12 @@
-import {
-  BadRequestException,
-  Injectable,
-} from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { TechniciansService } from '../../technicians/technicians.service';
 import { BookingsService } from '../../bookings/bookings.service';
-import { Technician, TechnicianDocument } from '../../technicians/schemas/technician.schema';
+import {
+  Technician,
+  TechnicianDocument,
+} from '../../technicians/schemas/technician.schema';
 
 @Injectable()
 export class TechnicianAdminService {
@@ -59,7 +59,10 @@ export class TechnicianAdminService {
   }
 
   activate(id: string) {
-    return this.techniciansService.update(id, { isActive: true, idVerified: true });
+    return this.techniciansService.update(id, {
+      isActive: true,
+      idVerified: true,
+    });
   }
 
   deactivate(id: string) {

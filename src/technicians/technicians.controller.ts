@@ -133,7 +133,10 @@ export class TechniciansController {
 
   @Put(':id/reject')
   @UsePipes(new ValidationPipe({ whitelist: true, transform: true }))
-  rejectApplication(@Param('id') id: string, @Body() dto: RejectApplicationDto) {
+  rejectApplication(
+    @Param('id') id: string,
+    @Body() dto: RejectApplicationDto,
+  ) {
     return this.techniciansService.rejectApplication(id, dto.reason);
   }
 
@@ -147,10 +150,15 @@ export class TechniciansController {
       updateData?.availabilityStatus !== undefined &&
       !['AVAILABLE', 'UNAVAILABLE'].includes(updateData.availabilityStatus)
     ) {
-      throw new BadRequestException('availabilityStatus must be AVAILABLE or UNAVAILABLE');
+      throw new BadRequestException(
+        'availabilityStatus must be AVAILABLE or UNAVAILABLE',
+      );
     }
     if (updateData?.employmentType !== undefined) {
-      await this.techniciansService.assertCanChangeEmploymentType(id, updateData.employmentType);
+      await this.techniciansService.assertCanChangeEmploymentType(
+        id,
+        updateData.employmentType,
+      );
     }
     return this.techniciansService.update(id, updateData);
   }

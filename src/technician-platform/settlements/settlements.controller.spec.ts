@@ -6,7 +6,11 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import { Model, Types } from 'mongoose';
 import request from 'supertest';
 
-import { Earning, EarningDocument, EarningSchema } from '../schemas/earning.schema';
+import {
+  Earning,
+  EarningDocument,
+  EarningSchema,
+} from '../schemas/earning.schema';
 import { RolesGuard } from '../../auth/guards/roles.guard';
 import {
   Settlement,
@@ -50,7 +54,12 @@ describe('SettlementsController API', () => {
       .overrideGuard(jwtGuard)
       .useValue({
         canActivate: (context: {
-          switchToHttp: () => { getRequest: () => { headers: Record<string, string>; user?: object } };
+          switchToHttp: () => {
+            getRequest: () => {
+              headers: Record<string, string>;
+              user?: object;
+            };
+          };
         }) => {
           const request = context.switchToHttp().getRequest();
           const role = request.headers['x-test-role'];
@@ -66,11 +75,13 @@ describe('SettlementsController API', () => {
       .compile();
 
     app = moduleRef.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }));
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    );
     await app.init();
     earningModel = moduleRef.get(getModelToken(Earning.name));
     settlementModel = moduleRef.get(getModelToken(Settlement.name));
@@ -175,10 +186,12 @@ describe('SettlementsController API', () => {
       .send({ cutoffAt: '2026-11-10T16:00:00.000Z' })
       .expect(201);
     const byTechnician = new Map(
-      prepared.body.settlements.map((settlement: { technicianId: string; _id: string }) => [
-        settlement.technicianId,
-        settlement._id,
-      ]),
+      prepared.body.settlements.map(
+        (settlement: { technicianId: string; _id: string }) => [
+          settlement.technicianId,
+          settlement._id,
+        ],
+      ),
     );
     const paidId = byTechnician.get(paidTechnicianId.toString());
     const rejectedId = byTechnician.get(rejectedTechnicianId.toString());
@@ -205,7 +218,11 @@ describe('SettlementsController API', () => {
     await request(app.getHttpServer())
       .post(`/v1/admin/settlements/${paidId}/payment`)
       .set('x-test-role', 'ADMIN')
-      .send({ paymentReference: 'UTR-FAILED', successful: false, failureReason: 'Insufficient funds' })
+      .send({
+        paymentReference: 'UTR-FAILED',
+        successful: false,
+        failureReason: 'Insufficient funds',
+      })
       .expect(201);
 
     await request(app.getHttpServer())
@@ -230,11 +247,22 @@ describe('SettlementsController API', () => {
       .send({ reason: 'Duplicate batch' })
       .expect(201);
 
-    await expect(settlementModel.find({}).sort({ totalEarnings: 1 }).lean()).resolves.toEqual(
+    await expect(
+      settlementModel.find({}).sort({ totalEarnings: 1 }).lean(),
+    ).resolves.toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ status: SettlementStatus.PAID, totalEarnings: 100 }),
-        expect.objectContaining({ status: SettlementStatus.REJECTED, totalEarnings: 200 }),
-        expect.objectContaining({ status: SettlementStatus.CANCELLED, totalEarnings: 300 }),
+        expect.objectContaining({
+          status: SettlementStatus.PAID,
+          totalEarnings: 100,
+        }),
+        expect.objectContaining({
+          status: SettlementStatus.REJECTED,
+          totalEarnings: 200,
+        }),
+        expect.objectContaining({
+          status: SettlementStatus.CANCELLED,
+          totalEarnings: 300,
+        }),
       ]),
     );
   });

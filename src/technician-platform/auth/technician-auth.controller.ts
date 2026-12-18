@@ -1,7 +1,11 @@
 import { Body, Controller, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { TechnicianAuthService } from './technician-auth.service';
-import { PhoneBodyDto, RefreshTokenDto, VerifyOtpDto } from '../../common/body.dto';
+import {
+  PhoneBodyDto,
+  RefreshTokenDto,
+  VerifyOtpDto,
+} from '../../common/body.dto';
 
 @ApiTags('Technician auth')
 @Controller('v1/auth')

@@ -60,7 +60,10 @@ describe('CustomerAppliancesService', () => {
     expect(mapped.serialNumber).toBe('WM123456789');
     expect(mapped.phones).toEqual(['9835009701']);
 
-    const withExtra = await service.addPhoneToSerial('WM123456789', '7004771388');
+    const withExtra = await service.addPhoneToSerial(
+      'WM123456789',
+      '7004771388',
+    );
     expect(withExtra.phones.sort()).toEqual(['7004771388', '9835009701']);
 
     const byPhone = await service.findByPhone('7004771388');

@@ -5,7 +5,12 @@ export type VerificationDocumentDocument = VerificationDocument & Document;
 
 @Schema({ timestamps: true })
 export class VerificationDocument {
-  @Prop({ type: Types.ObjectId, ref: 'Technician', required: true, index: true })
+  @Prop({
+    type: Types.ObjectId,
+    ref: 'Technician',
+    required: true,
+    index: true,
+  })
   technicianId: Types.ObjectId;
 
   @Prop({

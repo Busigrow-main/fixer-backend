@@ -1,5 +1,14 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsArray, IsInt, IsNumber, IsOptional, IsString, Min, MaxLength, IsNotEmpty } from 'class-validator';
+import {
+  IsArray,
+  IsInt,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Min,
+  MaxLength,
+  IsNotEmpty,
+} from 'class-validator';
 
 export class OnboardingEventDto {
   @ApiProperty()

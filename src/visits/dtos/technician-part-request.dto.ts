@@ -64,8 +64,13 @@ export class TechnicianPartRequestReturnDto extends TechnicianPartRequestOperati
   @IsIn(['UNUSED', 'DEFECTIVE'])
   condition: 'UNUSED' | 'DEFECTIVE';
 
-  @ApiPropertyOptional({ maxLength: 500, description: 'Required for defective returns.' })
-  @ValidateIf((body: TechnicianPartRequestReturnDto) => body.condition === 'DEFECTIVE')
+  @ApiPropertyOptional({
+    maxLength: 500,
+    description: 'Required for defective returns.',
+  })
+  @ValidateIf(
+    (body: TechnicianPartRequestReturnDto) => body.condition === 'DEFECTIVE',
+  )
   @IsString()
   @IsNotEmpty()
   @MaxLength(500)

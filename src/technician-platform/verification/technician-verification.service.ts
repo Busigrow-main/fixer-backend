@@ -112,7 +112,11 @@ export class TechnicianVerificationService {
         approvedAt: new Date(),
       });
       await this.analyticsService.logEvent(technicianId, 'ID_VERIFIED', 5);
-      await this.analyticsService.logEvent(technicianId, 'ONBOARDING_COMPLETED', 5);
+      await this.analyticsService.logEvent(
+        technicianId,
+        'ONBOARDING_COMPLETED',
+        5,
+      );
     }
 
     return doc;

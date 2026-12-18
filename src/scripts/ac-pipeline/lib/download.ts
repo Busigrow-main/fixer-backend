@@ -16,7 +16,10 @@ export function listImageFiles(dir: string): string[] {
     .sort((a, b) => a.localeCompare(b));
 }
 
-export async function downloadImage(url: string, destPath: string): Promise<number> {
+export async function downloadImage(
+  url: string,
+  destPath: string,
+): Promise<number> {
   const res = await axios.get<ArrayBuffer>(url, {
     responseType: 'arraybuffer',
     timeout: 45_000,
@@ -33,7 +36,9 @@ export async function downloadImage(url: string, destPath: string): Promise<numb
   return buf.length;
 }
 
-export function normalizeImageUrl(src: string | null | undefined): string | null {
+export function normalizeImageUrl(
+  src: string | null | undefined,
+): string | null {
   if (!src || src.startsWith('data:')) return null;
   if (src.startsWith('//')) return `https:${src}`;
   return src;

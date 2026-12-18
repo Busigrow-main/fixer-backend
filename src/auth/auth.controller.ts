@@ -1,4 +1,11 @@
-import { Controller, Request, Post, UseGuards, Body, Get } from '@nestjs/common';
+import {
+  Controller,
+  Request,
+  Post,
+  UseGuards,
+  Body,
+  Get,
+} from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { QuickLoginRateLimitGuard } from './guards/quick-login-rate-limit.guard';
 import {
@@ -40,7 +47,9 @@ export class AuthController {
   /** Phone-only customer sign-in (creates account if needed). */
   @Post('quick-login')
   @UseGuards(QuickLoginRateLimitGuard)
-  @ApiOperation({ summary: 'Phone-only customer sign-in (creates account if needed)' })
+  @ApiOperation({
+    summary: 'Phone-only customer sign-in (creates account if needed)',
+  })
   @ApiOkResponse({ type: AuthTokenResponseDto })
   async quickLogin(@Body() body: QuickLoginDto) {
     return this.authService.quickLogin(body.phone, body.fullName);

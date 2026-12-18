@@ -14,7 +14,10 @@ import { TechniciansService } from '../../technicians/technicians.service';
 import { OtpService } from '../common/otp.service';
 import { TokenService } from '../common/token.service';
 import { OnboardingAnalyticsService } from '../analytics/onboarding-analytics.service';
-import { Technician, TechnicianDocument } from '../../technicians/schemas/technician.schema';
+import {
+  Technician,
+  TechnicianDocument,
+} from '../../technicians/schemas/technician.schema';
 
 @Injectable()
 export class TechnicianAuthService {
@@ -49,7 +52,10 @@ export class TechnicianAuthService {
 
     if (!user) {
       isNew = true;
-      const passwordHash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
+      const passwordHash = await bcrypt.hash(
+        crypto.randomBytes(32).toString('hex'),
+        10,
+      );
       user = await this.usersService.createOrFindByPhone({
         phone,
         passwordHash,
@@ -79,7 +85,9 @@ export class TechnicianAuthService {
     }
 
     if (!technician) {
-      throw new UnauthorizedException('Technician profile could not be created');
+      throw new UnauthorizedException(
+        'Technician profile could not be created',
+      );
     }
 
     await this.analyticsService.logEvent(

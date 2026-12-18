@@ -6,7 +6,13 @@ export type CustomerApplianceDocument = CustomerAppliance & Document;
 @Schema({ timestamps: true, collection: 'customer_appliances' })
 export class CustomerAppliance {
   /** Normalized unique identity of the physical appliance. */
-  @Prop({ required: true, unique: true, uppercase: true, trim: true, index: true })
+  @Prop({
+    required: true,
+    unique: true,
+    uppercase: true,
+    trim: true,
+    index: true,
+  })
   serialNumber: string;
 
   /** Associated contact phones (normalized 10-digit). */

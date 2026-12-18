@@ -7,11 +7,7 @@ import {
   ShopWishlistDocument,
   ShopWishlistItem,
 } from './schemas/wishlist.schema';
-import {
-  money,
-  paiseToRupees,
-  ShopProductType,
-} from './shop-pricing';
+import { money, paiseToRupees, ShopProductType } from './shop-pricing';
 
 @Injectable()
 export class WishlistService {
@@ -26,7 +22,11 @@ export class WishlistService {
     return this.present(wishlist);
   }
 
-  async addItem(userId: string, productType: ShopProductType, productId: string) {
+  async addItem(
+    userId: string,
+    productType: ShopProductType,
+    productId: string,
+  ) {
     const snapshot = await this.snapshotFromCatalog(productType, productId);
     const owner = new Types.ObjectId(userId);
     const pid = new Types.ObjectId(String(snapshot.productId));
@@ -34,14 +34,20 @@ export class WishlistService {
     const existing = await this.wishlistModel
       .findOne({
         userId: owner,
-        items: { $elemMatch: { productType: snapshot.productType, productId: pid } },
+        items: {
+          $elemMatch: { productType: snapshot.productType, productId: pid },
+        },
       })
       .exec();
 
     if (existing) {
       await this.wishlistModel
         .updateOne(
-          { userId: owner, 'items.productType': snapshot.productType, 'items.productId': pid },
+          {
+            userId: owner,
+            'items.productType': snapshot.productType,
+            'items.productId': pid,
+          },
           {
             $set: {
               'items.$.sku': snapshot.sku,
@@ -75,7 +81,11 @@ export class WishlistService {
     return this.getWishlist(userId);
   }
 
-  async removeItem(userId: string, productType: ShopProductType, productId: string) {
+  async removeItem(
+    userId: string,
+    productType: ShopProductType,
+    productId: string,
+  ) {
     if (!Types.ObjectId.isValid(productId)) {
       throw new NotFoundException('Wishlist item not found');
     }
@@ -108,7 +118,9 @@ export class WishlistService {
       if (seen.has(key) || !Types.ObjectId.isValid(ref.productId)) continue;
       seen.add(key);
       try {
-        next.push(await this.snapshotFromCatalog(ref.productType, ref.productId));
+        next.push(
+          await this.snapshotFromCatalog(ref.productType, ref.productId),
+        );
       } catch {
         // Drop unavailable catalog rows during sync.
       }
@@ -130,11 +142,17 @@ export class WishlistService {
     productType: ShopProductType,
     productId: string,
   ): Promise<ShopWishlistItem> {
-    const product = await this.installationService.loadProduct(productId, productType);
+    const product = await this.installationService.loadProduct(
+      productId,
+      productType,
+    );
     return this.snapshot(product);
   }
 
-  private snapshot(product: { productType: ShopProductType; doc: any }): ShopWishlistItem {
+  private snapshot(product: {
+    productType: ShopProductType;
+    doc: any;
+  }): ShopWishlistItem {
     if (product.productType === 'part') {
       const sku = product.doc.sku as string | undefined;
       return {

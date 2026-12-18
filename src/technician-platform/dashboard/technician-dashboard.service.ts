@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { Booking, BookingDocument } from '../../bookings/schemas/booking.schema';
+import {
+  Booking,
+  BookingDocument,
+} from '../../bookings/schemas/booking.schema';
 import { Earning, EarningDocument } from '../schemas/earning.schema';
 import { technicianIdQuery } from '../common/technician-id.util';
 

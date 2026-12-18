@@ -2,9 +2,17 @@ import { getModelToken, MongooseModule } from '@nestjs/mongoose';
 import { Test, TestingModule } from '@nestjs/testing';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { Model, Types } from 'mongoose';
-import { Booking, BookingDocument, BookingSchema } from '../bookings/schemas/booking.schema';
+import {
+  Booking,
+  BookingDocument,
+  BookingSchema,
+} from '../bookings/schemas/booking.schema';
 import { User, UserSchema } from '../users/schemas/user.schema';
-import { Visit, VisitDocument, VisitSchema } from '../visits/schemas/visit.schema';
+import {
+  Visit,
+  VisitDocument,
+  VisitSchema,
+} from '../visits/schemas/visit.schema';
 import { OpsQueueService } from './ops-queue.service';
 import { OpsSettingsService } from './ops-settings.service';
 import { OpsSettings, OpsSettingsSchema } from './schemas/ops-settings.schema';
@@ -45,10 +53,7 @@ describe('OpsQueueService', () => {
   });
 
   beforeEach(async () => {
-    await Promise.all([
-      bookingModel.deleteMany({}),
-      visitModel.deleteMany({}),
-    ]);
+    await Promise.all([bookingModel.deleteMany({}), visitModel.deleteMany({})]);
   });
 
   const baseBooking = (overrides: Record<string, unknown> = {}) => ({
@@ -131,8 +136,13 @@ describe('OpsQueueService', () => {
     expect(reasons.has('PARTS_WAIT')).toBe(true);
     expect(reasons.has('OVERDUE_VISIT')).toBe(true);
     expect(reasons.has('OVERDUE_REVIEW')).toBe(true);
-    expect(listed.data.every((row) => row.ageLabel && row.nextAction)).toBe(true);
-    expect(listed.data.find((row) => row.bookingId === String(unassigned._id))?.ageMs).toBeGreaterThan(0);
+    expect(listed.data.every((row) => row.ageLabel && row.nextAction)).toBe(
+      true,
+    );
+    expect(
+      listed.data.find((row) => row.bookingId === String(unassigned._id))
+        ?.ageMs,
+    ).toBeGreaterThan(0);
   });
 
   it('does not reset total job age when pending reason changes', async () => {
@@ -174,9 +184,9 @@ describe('OpsQueueService', () => {
     expect(first.notified).toBeGreaterThanOrEqual(1);
     const afterFirst = await bookingModel.findById(booking._id).lean().exec();
     expect(afterFirst?.opsAlertReason).toBe('UNASSIGNED');
-    expect(afterFirst?.adminNotes?.some((n) => String(n).includes('[OPS]'))).toBe(
-      true,
-    );
+    expect(
+      afterFirst?.adminNotes?.some((n) => String(n).includes('[OPS]')),
+    ).toBe(true);
 
     const second = await service.syncAndNotify();
     expect(second.notified).toBe(0);

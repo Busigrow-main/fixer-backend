@@ -22,12 +22,19 @@ export function parseArgs(argv: string[]): Record<string, string | boolean> {
   return out;
 }
 
-export function getArg(args: Record<string, string | boolean>, key: string): string | undefined {
+export function getArg(
+  args: Record<string, string | boolean>,
+  key: string,
+): string | undefined {
   const v = args[key];
   return typeof v === 'string' ? v : undefined;
 }
 
-export function getArgNumber(args: Record<string, string | boolean>, key: string, fallback: number): number {
+export function getArgNumber(
+  args: Record<string, string | boolean>,
+  key: string,
+  fallback: number,
+): number {
   const raw = getArg(args, key);
   if (!raw) return fallback;
   const n = Number(raw);

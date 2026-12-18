@@ -363,7 +363,7 @@ describe('BookingsService – Pricing', () => {
   });
 
   it('should expose technician, schedule, statusView and pricing on findAllByUser', async () => {
-    const techModel = module.get(getModelToken(Technician.name)) as Model<any>;
+    const techModel = module.get(getModelToken(Technician.name));
     const userId = new Types.ObjectId();
     const tech = await techModel.create({
       name: 'Anita Devi',
@@ -412,7 +412,7 @@ describe('BookingsService – Pricing', () => {
   });
 
   it('should expose an admin-updated customer total without exposing admin-only fields', async () => {
-    const techModel = module.get(getModelToken(Technician.name)) as Model<any>;
+    const techModel = module.get(getModelToken(Technician.name));
     const userId = new Types.ObjectId();
     const tech = await techModel.create({
       name: 'Customer Technician',
@@ -830,7 +830,7 @@ describe('BookingsService – Pricing', () => {
   });
 
   it('findAllByUser: EN_ROUTE without arrivalAt stays on-the-way', async () => {
-    const techModel = module.get(getModelToken(Technician.name)) as Model<any>;
+    const techModel = module.get(getModelToken(Technician.name));
     const userId = new Types.ObjectId();
     const tech = await techModel.create({
       name: 'Route Tech',
@@ -968,7 +968,7 @@ describe('BookingsService – Pricing', () => {
   });
 
   it('findAllByUser resolves technician name when technicianId is a legacy string', async () => {
-    const techModel = module.get(getModelToken(Technician.name)) as Model<any>;
+    const techModel = module.get(getModelToken(Technician.name));
     const userId = new Types.ObjectId();
     const tech = await techModel.create({
       name: 'Amit Sharma',

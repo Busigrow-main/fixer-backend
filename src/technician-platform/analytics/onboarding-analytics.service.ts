@@ -9,7 +9,10 @@ import {
   OnboardingCall,
   OnboardingCallDocument,
 } from '../schemas/onboarding-call.schema';
-import { Technician, TechnicianDocument } from '../../technicians/schemas/technician.schema';
+import {
+  Technician,
+  TechnicianDocument,
+} from '../../technicians/schemas/technician.schema';
 import { ONBOARDING_CALL_COST } from '../constants';
 
 @Injectable()
@@ -76,7 +79,9 @@ export class OnboardingAnalyticsService {
       this.technicianModel.find().exec(),
     ]);
 
-    const otpSent = await this.eventModel.countDocuments({ event: 'OTP_SENT' }).exec();
+    const otpSent = await this.eventModel
+      .countDocuments({ event: 'OTP_SENT' })
+      .exec();
     const totalCalls = calls.length;
     const totalOnboardingCost = totalCalls * ONBOARDING_CALL_COST;
     const activationRate = totalRegistrations
@@ -93,7 +98,9 @@ export class OnboardingAnalyticsService {
 
     return {
       totalRegistrations,
-      otpVerificationRate: otpSent ? Math.round((otpVerified / otpSent) * 100) : 0,
+      otpVerificationRate: otpSent
+        ? Math.round((otpVerified / otpSent) * 100)
+        : 0,
       profileCompletionRate: totalRegistrations
         ? Math.round((profileCompleted / totalRegistrations) * 100)
         : 0,
@@ -103,7 +110,9 @@ export class OnboardingAnalyticsService {
       idVerificationRate: joiningFeePaid
         ? Math.round((idVerified / joiningFeePaid) * 100)
         : 0,
-      averageOnboardingTimeHours: Math.round(avgOnboardingTimeMs / (1000 * 60 * 60)),
+      averageOnboardingTimeHours: Math.round(
+        avgOnboardingTimeMs / (1000 * 60 * 60),
+      ),
       callsMadePerTechnician: totalRegistrations
         ? +(totalCalls / totalRegistrations).toFixed(2)
         : 0,
@@ -116,17 +125,28 @@ export class OnboardingAnalyticsService {
     };
   }
 
-  private computeDropOff(events: OnboardingEventDocument[], technicians: TechnicianDocument[]) {
-    const stepEvents = ['OTP_VERIFIED', 'PROFILE_COMPLETED', 'JOINING_FEE_SUCCESS', 'ID_VERIFIED'];
+  private computeDropOff(
+    events: OnboardingEventDocument[],
+    technicians: TechnicianDocument[],
+  ) {
+    const stepEvents = [
+      'OTP_VERIFIED',
+      'PROFILE_COMPLETED',
+      'JOINING_FEE_SUCCESS',
+      'ID_VERIFIED',
+    ];
     const counts: Record<string, number> = {};
     for (const e of stepEvents) {
       counts[e] = events.filter((ev) => ev.event === e).length;
     }
     return {
       afterOtp: technicians.length - (counts.OTP_VERIFIED || 0),
-      afterProfile: (counts.OTP_VERIFIED || 0) - (counts.PROFILE_COMPLETED || 0),
-      afterJoiningFee: (counts.PROFILE_COMPLETED || 0) - (counts.JOINING_FEE_SUCCESS || 0),
-      afterIdVerification: (counts.JOINING_FEE_SUCCESS || 0) - (counts.ID_VERIFIED || 0),
+      afterProfile:
+        (counts.OTP_VERIFIED || 0) - (counts.PROFILE_COMPLETED || 0),
+      afterJoiningFee:
+        (counts.PROFILE_COMPLETED || 0) - (counts.JOINING_FEE_SUCCESS || 0),
+      afterIdVerification:
+        (counts.JOINING_FEE_SUCCESS || 0) - (counts.ID_VERIFIED || 0),
     };
   }
 

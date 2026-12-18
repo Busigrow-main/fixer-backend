@@ -4,7 +4,10 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
-import { RefreshToken, RefreshTokenDocument } from '../schemas/refresh-token.schema';
+import {
+  RefreshToken,
+  RefreshTokenDocument,
+} from '../schemas/refresh-token.schema';
 import { UsersService } from '../../users/users.service';
 import { UserDocument } from '../../users/schemas/user.schema';
 
@@ -30,13 +33,15 @@ export class TokenService {
     };
 
     const accessToken = this.jwtService.sign(payload, {
-      expiresIn: (process.env.JWT_ACCESS_EXPIRES_IN || '15m') as `${number}${'s' | 'm' | 'h' | 'd'}`,
+      expiresIn: (process.env.JWT_ACCESS_EXPIRES_IN ||
+        '15m') as `${number}${'s' | 'm' | 'h' | 'd'}`,
     });
 
     const refreshToken = crypto.randomBytes(48).toString('hex');
     const tokenHash = await bcrypt.hash(refreshToken, 10);
     const expiresAt = new Date(
-      Date.now() + this.parseDuration(process.env.JWT_REFRESH_EXPIRES_IN || '30d'),
+      Date.now() +
+        this.parseDuration(process.env.JWT_REFRESH_EXPIRES_IN || '30d'),
     );
 
     await this.refreshTokenModel.create({

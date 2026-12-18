@@ -93,7 +93,14 @@ export class CartService {
           .exec();
         if (updated) {
           if (this.collapseDuplicateLines(updated)) await updated.save();
-          await this.assertLineWithinLimits(updated, snapshot.productType, productId, installation.id, product, quantity);
+          await this.assertLineWithinLimits(
+            updated,
+            snapshot.productType,
+            productId,
+            installation.id,
+            product,
+            quantity,
+          );
           return this.present(updated);
         }
         continue;
@@ -118,12 +125,21 @@ export class CartService {
         .exec();
       if (pushed) {
         if (this.collapseDuplicateLines(pushed)) await pushed.save();
-        await this.assertLineWithinLimits(pushed, snapshot.productType, productId, installation.id, product, quantity);
+        await this.assertLineWithinLimits(
+          pushed,
+          snapshot.productType,
+          productId,
+          installation.id,
+          product,
+          quantity,
+        );
         return this.present(pushed);
       }
     }
 
-    throw new BadRequestException('Could not add this item to your cart. Try again.');
+    throw new BadRequestException(
+      'Could not add this item to your cart. Try again.',
+    );
   }
 
   async updateItem(userId: string, itemId: string, dto: UpdateCartItemDto) {
@@ -195,7 +211,9 @@ export class CartService {
 
   async removeCoupon(userId: string, code: string) {
     const cart = await this.getOrCreate(userId);
-    const normalized = String(code || '').trim().toUpperCase();
+    const normalized = String(code || '')
+      .trim()
+      .toUpperCase();
     const before = cart.coupons.length;
     cart.coupons = cart.coupons.filter((coupon) => coupon.code !== normalized);
     if (cart.coupons.length === before) {
@@ -249,7 +267,9 @@ export class CartService {
   present(cart: ShopCartDocument) {
     const items = cart.items.map((item) => {
       const lineTotal = money(item.unitPrice * item.quantity);
-      const installationTotal = money((item.installationCharge || 0) * item.quantity);
+      const installationTotal = money(
+        (item.installationCharge || 0) * item.quantity,
+      );
       return {
         itemId: String(item._id),
         productType: item.productType,
@@ -268,7 +288,9 @@ export class CartService {
       };
     });
 
-    const itemsSubtotal = money(items.reduce((sum, item) => sum + item.lineTotal, 0));
+    const itemsSubtotal = money(
+      items.reduce((sum, item) => sum + item.lineTotal, 0),
+    );
     const installationCharge = money(
       items.reduce((sum, item) => sum + item.installationTotal, 0),
     );
@@ -290,7 +312,14 @@ export class CartService {
       itemsSubtotal,
       installationCharge,
       discount: Math.min(discount, itemsSubtotal),
-      total: money(Math.max(0, itemsSubtotal + installationCharge - Math.min(discount, itemsSubtotal))),
+      total: money(
+        Math.max(
+          0,
+          itemsSubtotal +
+            installationCharge -
+            Math.min(discount, itemsSubtotal),
+        ),
+      ),
     };
   }
 
@@ -302,7 +331,12 @@ export class CartService {
     product: { productType: ShopProductType; doc: any },
     addedQty: number,
   ) {
-    const line = this.matchingLine(cart, productType, productId, installationOptionId);
+    const line = this.matchingLine(
+      cart,
+      productType,
+      productId,
+      installationOptionId,
+    );
     if (!line) return;
     const overCap = line.quantity > 99;
     const overStock =
@@ -314,13 +348,19 @@ export class CartService {
     if (lineId) {
       await this.cartModel
         .updateOne(
-          { _id: cart._id, 'items._id': lineId, 'items.quantity': { $gte: addedQty } },
+          {
+            _id: cart._id,
+            'items._id': lineId,
+            'items.quantity': { $gte: addedQty },
+          },
           { $inc: { 'items.$.quantity': -addedQty } },
         )
         .exec();
     }
     throw new BadRequestException(
-      overStock ? 'This spare part is out of stock' : 'Quantity must not be greater than 99',
+      overStock
+        ? 'This spare part is out of stock'
+        : 'Quantity must not be greater than 99',
     );
   }
 
@@ -349,10 +389,15 @@ export class CartService {
         order.push(key);
         continue;
       }
-      previous.quantity = Number(previous.quantity || 0) + Number(item.quantity || 0);
+      previous.quantity =
+        Number(previous.quantity || 0) + Number(item.quantity || 0);
     }
     if (order.length === cart.items.length) return false;
-    cart.items.splice(0, cart.items.length, ...order.map((key) => merged.get(key) as any));
+    cart.items.splice(
+      0,
+      cart.items.length,
+      ...order.map((key) => merged.get(key) as any),
+    );
     return true;
   }
 

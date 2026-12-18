@@ -15,7 +15,9 @@ export const SERVICE_SLUG_TO_CATEGORIES: Record<string, string[]> = {
 };
 
 /** Resolve technician category slugs that match a service document slug. */
-export function categoriesForServiceSlug(serviceSlug: string | null | undefined): string[] {
+export function categoriesForServiceSlug(
+  serviceSlug: string | null | undefined,
+): string[] {
   if (!serviceSlug) return [];
   const key = serviceSlug.trim().toLowerCase();
   if (SERVICE_SLUG_TO_CATEGORIES[key]) {
@@ -31,8 +33,8 @@ export function technicianOffersCategories(
 ): boolean {
   if (!requiredCategories.length) return false;
   const offered = new Set(
-    [...(technician.serviceCategories ?? []), ...(technician.skills ?? [])].map((s) =>
-      s.trim().toLowerCase(),
+    [...(technician.serviceCategories ?? []), ...(technician.skills ?? [])].map(
+      (s) => s.trim().toLowerCase(),
     ),
   );
   return requiredCategories.some((c) => offered.has(c.toLowerCase()));

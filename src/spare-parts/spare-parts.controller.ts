@@ -1,4 +1,14 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, UseGuards, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Body,
+  Param,
+  UseGuards,
+  Query,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { SparePartsService } from './spare-parts.service';
 import { AuthGuard } from '@nestjs/passport';
@@ -36,7 +46,10 @@ export class SparePartsController {
 
   /** GET /categories/:type/brands/:brand/models */
   @Get('categories/:type/brands/:brand/models')
-  async getModelsForBrand(@Param('type') type: string, @Param('brand') brand: string) {
+  async getModelsForBrand(
+    @Param('type') type: string,
+    @Param('brand') brand: string,
+  ) {
     return this.sparePartsService.getModelsForBrand(brand, type);
   }
 
@@ -109,7 +122,10 @@ export class SparePartsController {
   @ApiBearerAuth(JWT_AUTH)
   @Put(':id')
   @ApiOperation({ summary: 'Update a spare part (admin)' })
-  async update(@Param('id') id: string, @Body() updateSparePartDto: CreateSparePartDto) {
+  async update(
+    @Param('id') id: string,
+    @Body() updateSparePartDto: CreateSparePartDto,
+  ) {
     return this.sparePartsService.updatePart(id, updateSparePartDto);
   }
 

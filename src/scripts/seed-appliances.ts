@@ -13,7 +13,10 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as mongoose from 'mongoose';
 import * as dotenv from 'dotenv';
-import { Appliance, ApplianceSchema } from '../appliances/schemas/appliance.schema';
+import {
+  Appliance,
+  ApplianceSchema,
+} from '../appliances/schemas/appliance.schema';
 
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
@@ -35,11 +38,16 @@ const PLACEHOLDER_IMAGES = {
 };
 
 const SECTION_IMAGES = {
-  lifestyle: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=1200&h=800&fit=crop',
-  detail: 'https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?w=1200&h=800&fit=crop',
-  install: 'https://images.unsplash.com/photo-1585421514738-01798e348b17?w=1200&h=800&fit=crop',
-  banner: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=1600&h=500&fit=crop',
-  fullWidth: 'https://images.unsplash.com/photo-1545259741-2ea3ebf61fa3?w=1600&h=900&fit=crop',
+  lifestyle:
+    'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=1200&h=800&fit=crop',
+  detail:
+    'https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?w=1200&h=800&fit=crop',
+  install:
+    'https://images.unsplash.com/photo-1585421514738-01798e348b17?w=1200&h=800&fit=crop',
+  banner:
+    'https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=1600&h=500&fit=crop',
+  fullWidth:
+    'https://images.unsplash.com/photo-1545259741-2ea3ebf61fa3?w=1600&h=900&fit=crop',
 };
 
 type DescriptionSectionType =
@@ -109,18 +117,114 @@ interface SeedProduct {
 }
 
 const RAW_STOCK: StockRow[] = [
-  { sku: '40101701SD01777', desc: 'AC 1.5T DS WIC 18F5TG WA', nlc: 32089, stars: 5, type: 'Inverter', series: 'WIC', code: '18F5TG' },
-  { sku: '40101701SD01759', desc: 'AC 1.0T DS HIC 12Q3TH WA', nlc: 29514, stars: 3, type: 'Inverter', series: 'HIC', code: '12Q3TH' },
-  { sku: '40101701SD01765', desc: 'AC 1.0T DS HIC 12Q5TH WA', nlc: 34051, stars: 5, type: 'Inverter', series: 'HIC', code: '12Q5TH' },
-  { sku: '40101701SD01906', desc: 'AC 1.5T DS HIC 18Q3TG WA 4', nlc: 31500, stars: 3, type: 'Inverter', series: 'HIC', code: '18Q3TG' },
-  { sku: '40101701SD01900', desc: 'AC 1.5T DS HFC 18R2TH WA', nlc: 35504, stars: 3, type: 'Fixed Speed', series: 'HFC', code: '18R2TH' },
-  { sku: '40101701SD01744', desc: 'AC 1.5T DS HIC 18J5TG WA', nlc: 38000, stars: 5, type: 'Inverter', series: 'HIC', code: '18J5TG' },
-  { sku: '40101701SD01774', desc: 'AC 1.5T DS HIC 19J5TG WA', nlc: 38000, stars: 5, type: 'Inverter', series: 'HIC', code: '19J5TG' },
-  { sku: '40101701SD01909', desc: 'AC 1.7T DS HIC 20J5TG WA', nlc: 39913, stars: 5, type: 'Inverter', series: 'HIC', code: '20J5TG' },
-  { sku: '40101701SD01740', desc: 'AC 2.0T DS HIC 24J3TS WA', nlc: 40092, stars: 3, type: 'Inverter', series: 'HIC', code: '24J3TS' },
-  { sku: '40101701SD01892', desc: 'AC 2.0T DS HFC 24K2TG WA', nlc: 41009, stars: 3, type: 'Fixed Speed', series: 'HFC', code: '24K2TG' },
-  { sku: '40101701SD01751', desc: 'AC 2.5T DS HIC 30K3TG RA 4', nlc: 48859, stars: 3, type: 'Inverter', series: 'HIC', code: '30K3TG' },
-  { sku: '40101701SD01801', desc: 'AC 3.0T DS HIC 36B3TH WA 4', nlc: 55053, stars: 3, type: 'Inverter', series: 'HIC', code: '36B3TH' },
+  {
+    sku: '40101701SD01777',
+    desc: 'AC 1.5T DS WIC 18F5TG WA',
+    nlc: 32089,
+    stars: 5,
+    type: 'Inverter',
+    series: 'WIC',
+    code: '18F5TG',
+  },
+  {
+    sku: '40101701SD01759',
+    desc: 'AC 1.0T DS HIC 12Q3TH WA',
+    nlc: 29514,
+    stars: 3,
+    type: 'Inverter',
+    series: 'HIC',
+    code: '12Q3TH',
+  },
+  {
+    sku: '40101701SD01765',
+    desc: 'AC 1.0T DS HIC 12Q5TH WA',
+    nlc: 34051,
+    stars: 5,
+    type: 'Inverter',
+    series: 'HIC',
+    code: '12Q5TH',
+  },
+  {
+    sku: '40101701SD01906',
+    desc: 'AC 1.5T DS HIC 18Q3TG WA 4',
+    nlc: 31500,
+    stars: 3,
+    type: 'Inverter',
+    series: 'HIC',
+    code: '18Q3TG',
+  },
+  {
+    sku: '40101701SD01900',
+    desc: 'AC 1.5T DS HFC 18R2TH WA',
+    nlc: 35504,
+    stars: 3,
+    type: 'Fixed Speed',
+    series: 'HFC',
+    code: '18R2TH',
+  },
+  {
+    sku: '40101701SD01744',
+    desc: 'AC 1.5T DS HIC 18J5TG WA',
+    nlc: 38000,
+    stars: 5,
+    type: 'Inverter',
+    series: 'HIC',
+    code: '18J5TG',
+  },
+  {
+    sku: '40101701SD01774',
+    desc: 'AC 1.5T DS HIC 19J5TG WA',
+    nlc: 38000,
+    stars: 5,
+    type: 'Inverter',
+    series: 'HIC',
+    code: '19J5TG',
+  },
+  {
+    sku: '40101701SD01909',
+    desc: 'AC 1.7T DS HIC 20J5TG WA',
+    nlc: 39913,
+    stars: 5,
+    type: 'Inverter',
+    series: 'HIC',
+    code: '20J5TG',
+  },
+  {
+    sku: '40101701SD01740',
+    desc: 'AC 2.0T DS HIC 24J3TS WA',
+    nlc: 40092,
+    stars: 3,
+    type: 'Inverter',
+    series: 'HIC',
+    code: '24J3TS',
+  },
+  {
+    sku: '40101701SD01892',
+    desc: 'AC 2.0T DS HFC 24K2TG WA',
+    nlc: 41009,
+    stars: 3,
+    type: 'Fixed Speed',
+    series: 'HFC',
+    code: '24K2TG',
+  },
+  {
+    sku: '40101701SD01751',
+    desc: 'AC 2.5T DS HIC 30K3TG RA 4',
+    nlc: 48859,
+    stars: 3,
+    type: 'Inverter',
+    series: 'HIC',
+    code: '30K3TG',
+  },
+  {
+    sku: '40101701SD01801',
+    desc: 'AC 3.0T DS HIC 36B3TH WA 4',
+    nlc: 55053,
+    stars: 3,
+    type: 'Inverter',
+    series: 'HIC',
+    code: '36B3TH',
+  },
 ];
 
 function calcPrice(nlc: number) {
@@ -143,12 +247,22 @@ function roomSize(ton: number): string {
   return '300 – 360 sq. ft.';
 }
 
-function toSlug(ton: number, stars: number, isInverter: boolean, code: string): string {
+function toSlug(
+  ton: number,
+  stars: number,
+  isInverter: boolean,
+  code: string,
+): string {
   const typeStr = isInverter ? 'inverter' : 'fixed-speed';
   return `godrej-${ton.toString().replace('.', '-')}t-${stars}s-${typeStr}-split-${code.toLowerCase()}`;
 }
 
-function toName(ton: number, stars: number, isInverter: boolean, series: string): string {
+function toName(
+  ton: number,
+  stars: number,
+  isInverter: boolean,
+  series: string,
+): string {
   const techLabel = isInverter ? 'Inverter' : 'Fixed Speed';
   return `Godrej ${ton} Ton ${stars} Star ${techLabel} Split AC (${series})`;
 }
@@ -206,18 +320,56 @@ function buildDescriptionSections(
       type: 'feature_grid',
       title: 'Key Features',
       features: [
-        { icon: 'bolt', title: `${stars}-Star BEE Rated`, description: 'Certified energy efficiency for lower electricity bills' },
-        { icon: 'eco', title: 'R-32 Refrigerant', description: 'Lower global warming potential than legacy refrigerants' },
-        { icon: 'autorenew', title: 'Auto-Restart', description: 'Resumes with last settings after power cuts' },
-        { icon: 'verified', title: 'Free Installation', description: 'Certified Fixxer technicians at no extra cost' },
+        {
+          icon: 'bolt',
+          title: `${stars}-Star BEE Rated`,
+          description:
+            'Certified energy efficiency for lower electricity bills',
+        },
+        {
+          icon: 'eco',
+          title: 'R-32 Refrigerant',
+          description:
+            'Lower global warming potential than legacy refrigerants',
+        },
+        {
+          icon: 'autorenew',
+          title: 'Auto-Restart',
+          description: 'Resumes with last settings after power cuts',
+        },
+        {
+          icon: 'verified',
+          title: 'Free Installation',
+          description: 'Certified Fixxer technicians at no extra cost',
+        },
         ...(isInverter
           ? [
-              { icon: 'speed', title: 'Inverter Technology', description: 'Variable-speed compressor for efficient, quiet cooling' },
-              { icon: 'volume_off', title: 'Low Noise', description: 'Quieter indoor operation for bedrooms and living rooms' },
+              {
+                icon: 'speed',
+                title: 'Inverter Technology',
+                description:
+                  'Variable-speed compressor for efficient, quiet cooling',
+              },
+              {
+                icon: 'volume_off',
+                title: 'Low Noise',
+                description:
+                  'Quieter indoor operation for bedrooms and living rooms',
+              },
             ]
           : [
-              { icon: 'thermostat', title: 'Reliable Cooling', description: 'Consistent temperature control across operating modes' },
-              { icon: 'savings', title: 'Value Performance', description: 'Dependable fixed-speed design at a competitive price' },
+              {
+                icon: 'thermostat',
+                title: 'Reliable Cooling',
+                description:
+                  'Consistent temperature control across operating modes',
+              },
+              {
+                icon: 'savings',
+                title: 'Value Performance',
+                description:
+                  'Dependable fixed-speed design at a competitive price',
+              },
             ]),
       ],
       order: 3,
@@ -225,7 +377,8 @@ function buildDescriptionSections(
     {
       type: 'banner',
       title: 'Free Standard Installation',
-      subtitle: 'Includes indoor & outdoor mounting, copper piping up to 3 m, and commissioning by Fixxer experts.',
+      subtitle:
+        'Includes indoor & outdoor mounting, copper piping up to 3 m, and commissioning by Fixxer experts.',
       imageUrl: SECTION_IMAGES.banner,
       imageAlt: 'Professional AC installation',
       order: 4,
@@ -318,16 +471,46 @@ function buildTechnicalDescription(
 
 function buildHighlights(isInverter: boolean, stars: number) {
   return [
-    { icon: 'bolt', title: `${stars}-Star BEE Rated`, description: `${stars === 5 ? 'Highest' : 'Standard'} BEE energy efficiency certification` },
-    { icon: 'eco', title: 'R-32 Refrigerant', description: 'Eco-friendly coolant with low GWP' },
-    { icon: 'autorenew', title: 'Auto-Restart', description: 'Resumes operation after power interruption' },
-    { icon: 'verified', title: 'Free Installation', description: 'Certified Fixxer technicians included' },
+    {
+      icon: 'bolt',
+      title: `${stars}-Star BEE Rated`,
+      description: `${stars === 5 ? 'Highest' : 'Standard'} BEE energy efficiency certification`,
+    },
+    {
+      icon: 'eco',
+      title: 'R-32 Refrigerant',
+      description: 'Eco-friendly coolant with low GWP',
+    },
+    {
+      icon: 'autorenew',
+      title: 'Auto-Restart',
+      description: 'Resumes operation after power interruption',
+    },
+    {
+      icon: 'verified',
+      title: 'Free Installation',
+      description: 'Certified Fixxer technicians included',
+    },
     ...(isInverter
       ? [
-          { icon: 'speed', title: 'Inverter Technology', description: 'Variable speed for energy savings up to 40%' },
-          { icon: 'volume_off', title: 'Silent Operation', description: 'Whisper-quiet inverter motor' },
+          {
+            icon: 'speed',
+            title: 'Inverter Technology',
+            description: 'Variable speed for energy savings up to 40%',
+          },
+          {
+            icon: 'volume_off',
+            title: 'Silent Operation',
+            description: 'Whisper-quiet inverter motor',
+          },
         ]
-      : [{ icon: 'thermostat', title: 'Precise Cooling', description: 'Consistent temperature control' }]),
+      : [
+          {
+            icon: 'thermostat',
+            title: 'Precise Cooling',
+            description: 'Consistent temperature control',
+          },
+        ]),
   ];
 }
 
@@ -337,9 +520,27 @@ function buildProduct(row: StockRow): SeedProduct {
   const { price, originalPrice, nlcPrice } = calcPrice(row.nlc);
   const slug = toSlug(ton, row.stars, isInverter, row.code);
   const name = toName(ton, row.stars, isInverter, row.series);
-  const images = isInverter ? PLACEHOLDER_IMAGES.split : PLACEHOLDER_IMAGES.fixedSpeed;
-  const descriptionSections = buildDescriptionSections(name, ton, row.stars, isInverter, row.series, row.code, images);
-  const technicalDescription = buildTechnicalDescription(name, ton, row.stars, isInverter, row.series, row.code, row.sku);
+  const images = isInverter
+    ? PLACEHOLDER_IMAGES.split
+    : PLACEHOLDER_IMAGES.fixedSpeed;
+  const descriptionSections = buildDescriptionSections(
+    name,
+    ton,
+    row.stars,
+    isInverter,
+    row.series,
+    row.code,
+    images,
+  );
+  const technicalDescription = buildTechnicalDescription(
+    name,
+    ton,
+    row.stars,
+    isInverter,
+    row.series,
+    row.code,
+    row.sku,
+  );
 
   return {
     slug,
@@ -376,7 +577,13 @@ function buildProduct(row: StockRow): SeedProduct {
       operatingModes: ['Cool', 'Dry', 'Fan', 'Auto', 'Sleep'],
     },
     highlights: buildHighlights(isInverter, row.stars),
-    whatsInBox: ['Indoor Unit', 'Outdoor Unit', 'Remote Control', 'Connecting Pipe', 'User Manual'],
+    whatsInBox: [
+      'Indoor Unit',
+      'Outdoor Unit',
+      'Remote Control',
+      'Connecting Pipe',
+      'User Manual',
+    ],
     inStock: true,
     installationIncluded: true,
     compressorWarrantyYears: 10,
@@ -396,14 +603,20 @@ function applyPricing(doc: SeedProduct & { nlc?: number }): SeedProduct {
 
 function loadProducts(): SeedProduct[] {
   if (fs.existsSync(DATA_JSON)) {
-    const raw = JSON.parse(fs.readFileSync(DATA_JSON, 'utf-8')) as { products?: SeedProduct[] };
+    const raw = JSON.parse(fs.readFileSync(DATA_JSON, 'utf-8')) as {
+      products?: SeedProduct[];
+    };
     const products = raw.products ?? (raw as unknown as SeedProduct[]);
     if (!Array.isArray(products) || products.length === 0) {
-      throw new Error(`Invalid seed JSON at ${DATA_JSON}: expected "products" array`);
+      throw new Error(
+        `Invalid seed JSON at ${DATA_JSON}: expected "products" array`,
+      );
     }
     return products.map(applyPricing);
   }
-  console.log(`ℹ️  ${DATA_JSON} not found — using inline stock data (${RAW_STOCK.length} SKUs)`);
+  console.log(
+    `ℹ️  ${DATA_JSON} not found — using inline stock data (${RAW_STOCK.length} SKUs)`,
+  );
   return RAW_STOCK.map(buildProduct);
 }
 
@@ -413,14 +626,20 @@ async function main() {
   await mongoose.connect(uri);
   console.log('✅ Connected');
 
-  const ApplianceModel = mongoose.models.Appliance ?? mongoose.model(Appliance.name, ApplianceSchema);
+  const ApplianceModel =
+    mongoose.models.Appliance ??
+    mongoose.model(Appliance.name, ApplianceSchema);
 
   const deleted = await ApplianceModel.deleteMany({});
-  console.log(`🗑  Deleted ${deleted.deletedCount} existing appliance documents`);
+  console.log(
+    `🗑  Deleted ${deleted.deletedCount} existing appliance documents`,
+  );
 
   const docs = loadProducts();
   const expectedSkus = new Set(RAW_STOCK.map((r) => r.sku));
-  const missing = [...expectedSkus].filter((sku) => !docs.some((d) => d.sku === sku));
+  const missing = [...expectedSkus].filter(
+    (sku) => !docs.some((d) => d.sku === sku),
+  );
   if (missing.length) {
     throw new Error(`Seed missing required SKUs: ${missing.join(', ')}`);
   }

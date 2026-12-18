@@ -63,7 +63,12 @@ describe('AuthService', () => {
       role: 'CUSTOMER',
       fullName: 'Alex',
       save: jest.fn(),
-      toObject: () => ({ _id: 'user1', phone: '9876543210', role: 'CUSTOMER', fullName: 'Alex' }),
+      toObject: () => ({
+        _id: 'user1',
+        phone: '9876543210',
+        role: 'CUSTOMER',
+        fullName: 'Alex',
+      }),
     } as any);
 
     const result = await service.quickLogin('9876543210');
@@ -86,6 +91,8 @@ describe('AuthService', () => {
   });
 
   it('quickLogin rejects invalid phone', async () => {
-    await expect(service.quickLogin('123')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.quickLogin('123')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
   });
 });

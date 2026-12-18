@@ -7,12 +7,21 @@ import { Model, Types } from 'mongoose';
 import request from 'supertest';
 
 import { Booking, BookingSchema } from '../../bookings/schemas/booking.schema';
-import { Feedback, FeedbackSchema } from '../../feedback/schemas/feedback.schema';
+import {
+  Feedback,
+  FeedbackSchema,
+} from '../../feedback/schemas/feedback.schema';
 import { Visit, VisitSchema } from '../../visits/schemas/visit.schema';
 import { RolesGuard } from '../../auth/guards/roles.guard';
 import { Earning, EarningSchema } from '../schemas/earning.schema';
-import { Settlement, SettlementSchema } from '../settlements/schemas/settlement.schema';
-import { SettlementItem, SettlementItemSchema } from '../settlements/schemas/settlement-item.schema';
+import {
+  Settlement,
+  SettlementSchema,
+} from '../settlements/schemas/settlement.schema';
+import {
+  SettlementItem,
+  SettlementItemSchema,
+} from '../settlements/schemas/settlement-item.schema';
 import { PerformanceSummaryController } from './performance-summary.controller';
 import { PerformanceSummaryService } from './performance-summary.service';
 import {
@@ -55,22 +64,30 @@ describe('PerformanceSummaryController API', () => {
       .overrideGuard(jwtGuard)
       .useValue({
         canActivate: (context: {
-          switchToHttp: () => { getRequest: () => { headers: Record<string, string>; user?: object } };
+          switchToHttp: () => {
+            getRequest: () => {
+              headers: Record<string, string>;
+              user?: object;
+            };
+          };
         }) => {
           const req = context.switchToHttp().getRequest();
           const role = req.headers['x-test-role'];
-          if (role) req.user = { userId: new Types.ObjectId().toString(), role };
+          if (role)
+            req.user = { userId: new Types.ObjectId().toString(), role };
           return true;
         },
       })
       .compile();
 
     app = moduleRef.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }));
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    );
     await app.init();
     summaryModel = moduleRef.get(getModelToken(ServicePerformanceSummary.name));
   });
@@ -145,7 +162,16 @@ describe('PerformanceSummaryController API', () => {
         generationStatus: PerformanceSummaryGenerationStatus.COMPLETED,
         technicianBreakdown: [{ technicianId, completedJobs: 1, earnings: 10 }],
         serviceBreakdown: [{ serviceType: 'REPAIR', totalJobs: 1 }],
-        metricsByTechnicianAndServiceType: [{ technicianId, serviceType: 'REPAIR', totalJobs: 1, completedJobs: 1, completionRateNumerator: 1, earnings: 10 }],
+        metricsByTechnicianAndServiceType: [
+          {
+            technicianId,
+            serviceType: 'REPAIR',
+            totalJobs: 1,
+            completedJobs: 1,
+            completionRateNumerator: 1,
+            earnings: 10,
+          },
+        ],
       },
       {
         businessDate: '2026-11-12',
@@ -157,17 +183,27 @@ describe('PerformanceSummaryController API', () => {
     ]);
 
     const response = await request(app.getHttpServer())
-      .get(`/api/v1/admin/performance-summaries?technicianId=${technicianId}&serviceType=REPAIR`)
+      .get(
+        `/api/v1/admin/performance-summaries?technicianId=${technicianId}&serviceType=REPAIR`,
+      )
       .set('x-test-role', 'ADMIN')
       .expect(200);
 
     expect(response.body.total).toBe(2);
-    expect(response.body.data.map((row: { businessDate: string }) => row.businessDate)).toEqual(['2026-11-12', '2026-11-11']);
+    expect(
+      response.body.data.map(
+        (row: { businessDate: string }) => row.businessDate,
+      ),
+    ).toEqual(['2026-11-12', '2026-11-11']);
     await request(app.getHttpServer())
       .get('/api/v1/admin/performance-summaries/2026-11-12')
       .set('x-test-role', 'ADMIN')
       .expect(200)
-      .expect(({ body }) => expect(body.generationStatus).toBe(PerformanceSummaryGenerationStatus.PREPARING));
+      .expect(({ body }) =>
+        expect(body.generationStatus).toBe(
+          PerformanceSummaryGenerationStatus.PREPARING,
+        ),
+      );
   });
 
   it('allows admins to retry a failed report date', async () => {
@@ -185,6 +221,8 @@ describe('PerformanceSummaryController API', () => {
       .post('/api/v1/admin/performance-summaries/2026-11-11/generate')
       .set('x-test-role', 'ADMIN')
       .expect(201);
-    expect(result.body.generationStatus).toBe(PerformanceSummaryGenerationStatus.COMPLETED);
+    expect(result.body.generationStatus).toBe(
+      PerformanceSummaryGenerationStatus.COMPLETED,
+    );
   });
 });

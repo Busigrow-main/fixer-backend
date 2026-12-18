@@ -17,7 +17,9 @@ export class AuthService {
   ) {}
 
   normalizeEmail(raw: string): string {
-    return String(raw || '').trim().toLowerCase();
+    return String(raw || '')
+      .trim()
+      .toLowerCase();
   }
 
   private isValidEmail(email: string): boolean {
@@ -98,7 +100,10 @@ export class AuthService {
     let user = await this.findUserByPhone(normalized);
     if (!user) {
       const salt = await bcrypt.genSalt();
-      const passwordHash = await bcrypt.hash(this.defaultCustomerPassword(), salt);
+      const passwordHash = await bcrypt.hash(
+        this.defaultCustomerPassword(),
+        salt,
+      );
       user = await this.usersService.createOrFindByPhone({
         phone: normalized,
         passwordHash,

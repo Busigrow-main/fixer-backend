@@ -394,7 +394,7 @@ export class CustomerServiceHistoryService {
 
     // Index feedback by ID for follow-up enrichment.
     const feedbackById = new Map<string, any>();
-    for (const feedback of feedbackRows as any[]) {
+    for (const feedback of feedbackRows) {
       feedbackById.set(String(feedback._id), feedback);
     }
 

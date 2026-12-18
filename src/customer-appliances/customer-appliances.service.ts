@@ -75,7 +75,9 @@ export class CustomerAppliancesService {
   async findByPhone(phoneRaw: string) {
     const phone = this.normalizePhone(phoneRaw);
     if (!phone || phone.length < 10) {
-      throw new BadRequestException('A valid 10-digit phone number is required');
+      throw new BadRequestException(
+        'A valid 10-digit phone number is required',
+      );
     }
     const docs = await this.applianceModel
       .find({ phones: phone })
@@ -110,7 +112,9 @@ export class CustomerAppliancesService {
   async searchByPhone(phoneRaw: string) {
     const phone = this.normalizePhone(phoneRaw);
     if (!phone || phone.length < 10) {
-      throw new BadRequestException('A valid 10-digit phone number is required');
+      throw new BadRequestException(
+        'A valid 10-digit phone number is required',
+      );
     }
 
     const phoneVariants = [phone, `+91${phone}`, `91${phone}`];
@@ -129,7 +133,10 @@ export class CustomerAppliancesService {
         .limit(50)
         .lean()
         .exec(),
-      this.applianceModel.find({ phones: phone }).sort({ updatedAt: -1 }).exec(),
+      this.applianceModel
+        .find({ phones: phone })
+        .sort({ updatedAt: -1 })
+        .exec(),
     ]);
 
     // Also include bookings where contactPhone ends with the same 10 digits
@@ -180,7 +187,9 @@ export class CustomerAppliancesService {
     const source = input.source || 'ADMIN';
 
     if (!phone || phone.length < 10) {
-      throw new BadRequestException('A valid 10-digit phone number is required');
+      throw new BadRequestException(
+        'A valid 10-digit phone number is required',
+      );
     }
     if (!serialNumber) {
       throw new BadRequestException('Serial number is required');
@@ -265,7 +274,9 @@ export class CustomerAppliancesService {
       throw new BadRequestException('Serial number is required');
     }
     if (!phone || phone.length < 10) {
-      throw new BadRequestException('A valid 10-digit phone number is required');
+      throw new BadRequestException(
+        'A valid 10-digit phone number is required',
+      );
     }
 
     const existing = await this.applianceModel.findOne({ serialNumber }).exec();
@@ -348,7 +359,10 @@ export class CustomerAppliancesService {
     }
 
     // If booking already has a serial, prefer serial-based upsert
-    const booking = await this.bookingModel.findById(bookingObjectId).lean().exec();
+    const booking = await this.bookingModel
+      .findById(bookingObjectId)
+      .lean()
+      .exec();
     if (booking?.productDetails?.serialNumber) {
       const synced = await this.syncFromBooking(booking as any, 'SYSTEM');
       if (synced) return [synced];

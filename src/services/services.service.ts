@@ -5,7 +5,9 @@ import { Service, ServiceDocument } from './schemas/service.schema';
 
 @Injectable()
 export class ServicesService {
-  constructor(@InjectModel(Service.name) private serviceModel: Model<ServiceDocument>) {}
+  constructor(
+    @InjectModel(Service.name) private serviceModel: Model<ServiceDocument>,
+  ) {}
 
   async findAll(): Promise<Service[]> {
     return this.serviceModel.find().exec();
@@ -23,7 +25,9 @@ export class ServicesService {
   }
 
   async update(id: string, updateServiceDto: any): Promise<Service> {
-    const updatedService = await this.serviceModel.findByIdAndUpdate(id, updateServiceDto, { returnDocument: 'after' }).exec();
+    const updatedService = await this.serviceModel
+      .findByIdAndUpdate(id, updateServiceDto, { returnDocument: 'after' })
+      .exec();
     if (!updatedService) throw new NotFoundException('Service not found');
     return updatedService;
   }

@@ -26,7 +26,10 @@ const TIME_ZONE = 'Asia/Kolkata';
 const SYNTHETIC_MARKER = 'P2-10-TEST';
 const TECH_PHONE_PREFIX = '9001000';
 
-function windowForBusinessDate(settlementDate: string): { startAt: Date; cutoffAt: Date } {
+function windowForBusinessDate(settlementDate: string): {
+  startAt: Date;
+  cutoffAt: Date;
+} {
   const utcDate = new Date(`${settlementDate}T00:00:00.000Z`);
   const startAt = new Date(utcDate.getTime() - (5 * 60 + 30) * 60 * 1000);
   const cutoffAt = new Date(startAt.getTime() + 24 * 60 * 60 * 1000);
@@ -39,7 +42,9 @@ function parseBusinessDate(value: string): Date {
     console.error('❌ Invalid date. Use YYYY-MM-DD format.');
     process.exit(1);
   }
-  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  const date = new Date(
+    Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])),
+  );
   if (date.toISOString().slice(0, 10) !== value) {
     console.error('❌ Invalid calendar date.');
     process.exit(1);
@@ -98,7 +103,9 @@ async function main() {
   const args = process.argv.slice(2);
   const isCleanup = args.includes('--cleanup');
 
-  const dateIndex = args.findIndex((a) => a === '--date' || a.startsWith('--date='));
+  const dateIndex = args.findIndex(
+    (a) => a === '--date' || a.startsWith('--date='),
+  );
   let settlementDate: string | undefined;
   if (dateIndex !== -1) {
     const dateArg = args[dateIndex];
@@ -120,8 +127,12 @@ async function main() {
 
   const mongoUri = process.env.MONGO_URI;
   if (!mongoUri) {
-    console.error('❌ CONFIG ERROR: MONGO_URI environment variable is required.');
-    console.error('   Set MONGO_URI to the same MongoDB connection string used by the backend.');
+    console.error(
+      '❌ CONFIG ERROR: MONGO_URI environment variable is required.',
+    );
+    console.error(
+      '   Set MONGO_URI to the same MongoDB connection string used by the backend.',
+    );
     process.exit(1);
   }
 
@@ -132,14 +143,18 @@ async function main() {
 
   if (dbName !== 'test') {
     console.error('❌ SAFETY ABORT: Database name is not exactly "test".');
-    console.error('   This dedicated P2-10 seeder only runs against the Atlas "test" database.');
+    console.error(
+      '   This dedicated P2-10 seeder only runs against the Atlas "test" database.',
+    );
     console.error(`   Current database: ${dbName}`);
     process.exit(1);
   }
 
   console.log(`🔒 Safety check passed: Using database "${dbName}"`);
   console.log(`📅 Target settlement date: ${settlementDate}`);
-  console.log(`🪟 IST earning window: ${window.startAt.toISOString()} to ${window.cutoffAt.toISOString()}`);
+  console.log(
+    `🪟 IST earning window: ${window.startAt.toISOString()} to ${window.cutoffAt.toISOString()}`,
+  );
 
   const client = new MongoClient(mongoUri);
   await client.connect();
@@ -151,7 +166,15 @@ async function main() {
   const settlementItems = db.collection('settlementitems');
 
   if (isCleanup) {
-    await runCleanup(db, technicians, earnings, settlements, settlementItems, settlementDate, window);
+    await runCleanup(
+      db,
+      technicians,
+      earnings,
+      settlements,
+      settlementItems,
+      settlementDate,
+      window,
+    );
     await client.close();
     return;
   }
@@ -171,7 +194,10 @@ async function runSeed(
 
   // Scenario C: Multiple synthetic technicians
   const techNames = [
-    'SettleTech Alpha', 'SettleTech Bravo', 'SettleTech Charlie', 'SettleTech Delta',
+    'SettleTech Alpha',
+    'SettleTech Bravo',
+    'SettleTech Charlie',
+    'SettleTech Delta',
   ];
 
   for (let i = 0; i < techNames.length; i++) {
@@ -227,7 +253,9 @@ async function runSeed(
   for (const tech of techList) {
     // 3 eligible earnings inside window
     for (let i = 0; i < 3; i++) {
-      const earnedAt = new Date(startAt.getTime() + randInt(0, 23 * 60 * 60 * 1000 - 1));
+      const earnedAt = new Date(
+        startAt.getTime() + randInt(0, 23 * 60 * 60 * 1000 - 1),
+      );
       const earning: EarningDoc = {
         _id: new ObjectId(),
         technicianId: tech._id,
@@ -275,8 +303,12 @@ async function runSeed(
   console.log(`   Technicians: ${techList.length}`);
   console.log(`   Eligible earnings (inside window): ${eligibleEarnings}`);
   console.log(`   Outside-window earnings: ${outsideEarnings}`);
-  console.log(`\n💡 Next step: Call POST /v1/admin/settlements/prepare with settlementDate "${settlementDate}"`);
-  console.log('   This will create Settlement and SettlementItem records via prepareTechnician().');
+  console.log(
+    `\n💡 Next step: Call POST /v1/admin/settlements/prepare with settlementDate "${settlementDate}"`,
+  );
+  console.log(
+    '   This will create Settlement and SettlementItem records via prepareTechnician().',
+  );
 }
 
 async function runCleanup(
@@ -291,7 +323,9 @@ async function runCleanup(
   console.log('🧹 Running P2-10 cleanup...');
 
   // Find P2-10 technicians by phone prefix
-  const p210Techs = await technicians.find({ phone: { $regex: `^${TECH_PHONE_PREFIX}` } }).toArray();
+  const p210Techs = await technicians
+    .find({ phone: { $regex: `^${TECH_PHONE_PREFIX}` } })
+    .toArray();
   const p210TechIds = p210Techs.map((t: any) => t._id);
 
   if (p210TechIds.length === 0) {
@@ -302,12 +336,16 @@ async function runCleanup(
   console.log(`   Found ${p210Techs.length} P2-10 synthetic technician(s)`);
 
   // Find settlements for P2-10 technicians on the target date
-  const p210Settlements = await settlements.find({
-    technicianId: { $in: p210TechIds },
-    settlementDate,
-  }).toArray();
+  const p210Settlements = await settlements
+    .find({
+      technicianId: { $in: p210TechIds },
+      settlementDate,
+    })
+    .toArray();
 
-  console.log(`   Found ${p210Settlements.length} settlement(s) for date ${settlementDate}`);
+  console.log(
+    `   Found ${p210Settlements.length} settlement(s) for date ${settlementDate}`,
+  );
 
   // Safety: check that no settlement is in a non-cleanable terminal state
   const CLEANABLE_STATUSES = ['PREPARING', 'PREPARED', 'PREPARATION_FAILED'];
@@ -316,11 +354,17 @@ async function runCleanup(
   );
 
   if (nonCleanable.length > 0) {
-    console.error('❌ SAFETY ABORT: Some settlements are in non-cleanable states:');
+    console.error(
+      '❌ SAFETY ABORT: Some settlements are in non-cleanable states:',
+    );
     for (const s of nonCleanable) {
-      console.error(`      Settlement ${s._id}: status=${s.status}, paymentStatus=${s.paymentStatus}, reconciliationStatus=${s.reconciliationStatus}`);
+      console.error(
+        `      Settlement ${s._id}: status=${s.status}, paymentStatus=${s.paymentStatus}, reconciliationStatus=${s.reconciliationStatus}`,
+      );
     }
-    console.error('   Refusing to delete approved/payable/paid/reconciled/cancelled settlements.');
+    console.error(
+      '   Refusing to delete approved/payable/paid/reconciled/cancelled settlements.',
+    );
     process.exit(1);
   }
 
@@ -329,7 +373,9 @@ async function runCleanup(
   // Delete settlement items for P2-10 settlements
   let itemsDeleted = 0;
   if (settlementIds.length > 0) {
-    const itemsResult = await settlementItems.deleteMany({ settlementId: { $in: settlementIds } });
+    const itemsResult = await settlementItems.deleteMany({
+      settlementId: { $in: settlementIds },
+    });
     itemsDeleted = itemsResult.deletedCount;
   }
 
@@ -344,11 +390,15 @@ async function runCleanup(
   }
 
   // Delete P2-10 earnings within the target date's extended window.
-// Covers eligible earnings (inside [startAt, cutoffAt)) and outside-window earnings
-// created by this seed run (startAt - 2h, cutoffAt + 2h). Scoped by date to avoid
-// deleting earnings created by a separate seed run for a different date.
-  const earningsWindowStart = new Date(window.startAt.getTime() - 3 * 60 * 60 * 1000);
-  const earningsWindowEnd = new Date(window.cutoffAt.getTime() + 3 * 60 * 60 * 1000);
+  // Covers eligible earnings (inside [startAt, cutoffAt)) and outside-window earnings
+  // created by this seed run (startAt - 2h, cutoffAt + 2h). Scoped by date to avoid
+  // deleting earnings created by a separate seed run for a different date.
+  const earningsWindowStart = new Date(
+    window.startAt.getTime() - 3 * 60 * 60 * 1000,
+  );
+  const earningsWindowEnd = new Date(
+    window.cutoffAt.getTime() + 3 * 60 * 60 * 1000,
+  );
   const earningsResult = await earnings.deleteMany({
     technicianId: { $in: p210TechIds },
     description: { $regex: `^${SYNTHETIC_MARKER}` },
@@ -366,7 +416,9 @@ async function runCleanup(
     if (remainingSettlements === 0) {
       techsToDelete.push(tech.phone);
     } else {
-      techsKept.push(`${tech.phone} (${remainingSettlements} remaining settlement(s))`);
+      techsKept.push(
+        `${tech.phone} (${remainingSettlements} remaining settlement(s))`,
+      );
     }
   }
 
@@ -392,6 +444,9 @@ async function runCleanup(
 }
 
 main().catch((error) => {
-  console.error('❌ Seed script failed:', error instanceof Error ? error.message : String(error));
+  console.error(
+    '❌ Seed script failed:',
+    error instanceof Error ? error.message : String(error),
+  );
   process.exit(1);
 });

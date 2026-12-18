@@ -5,7 +5,12 @@ export type OnboardingEventDocument = OnboardingEvent & Document;
 
 @Schema({ timestamps: true })
 export class OnboardingEvent {
-  @Prop({ type: Types.ObjectId, ref: 'Technician', required: true, index: true })
+  @Prop({
+    type: Types.ObjectId,
+    ref: 'Technician',
+    required: true,
+    index: true,
+  })
   technicianId: Types.ObjectId;
 
   @Prop({ required: true })
@@ -18,4 +23,5 @@ export class OnboardingEvent {
   metadata: Record<string, unknown>;
 }
 
-export const OnboardingEventSchema = SchemaFactory.createForClass(OnboardingEvent);
+export const OnboardingEventSchema =
+  SchemaFactory.createForClass(OnboardingEvent);

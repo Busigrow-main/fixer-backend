@@ -4,12 +4,25 @@ import { MongooseModule, getModelToken } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { JobSheetService } from './job-sheet.service';
 import { BookingsService } from '../../bookings/bookings.service';
-import { Booking, BookingSchema, BookingDocument } from '../../bookings/schemas/booking.schema';
+import {
+  Booking,
+  BookingSchema,
+  BookingDocument,
+} from '../../bookings/schemas/booking.schema';
 import { Service, ServiceSchema } from '../../services/schemas/service.schema';
 import { User, UserSchema } from '../../users/schemas/user.schema';
-import { Technician, TechnicianSchema } from '../../technicians/schemas/technician.schema';
-import { SparePart, SparePartSchema } from '../../spare-parts/schemas/spare-part.schema';
-import { SparePartUsage, SparePartUsageSchema } from '../../visits/schemas/spare-part-usage.schema';
+import {
+  Technician,
+  TechnicianSchema,
+} from '../../technicians/schemas/technician.schema';
+import {
+  SparePart,
+  SparePartSchema,
+} from '../../spare-parts/schemas/spare-part.schema';
+import {
+  SparePartUsage,
+  SparePartUsageSchema,
+} from '../../visits/schemas/spare-part-usage.schema';
 import { Visit, VisitSchema } from '../../visits/schemas/visit.schema';
 import { VisitsService } from '../../visits/visits.service';
 import { SparePartsService } from '../../spare-parts/spare-parts.service';
@@ -43,7 +56,9 @@ describe('JobSheetService', () => {
     returnInventoryPart: jest.fn(),
     removeSparePartFromVisit: jest.fn(),
   };
-  const mockSpareParts = { searchParts: jest.fn().mockResolvedValue({ data: [] }) };
+  const mockSpareParts = {
+    searchParts: jest.fn().mockResolvedValue({ data: [] }),
+  };
   const mockWarranties = {
     findByBooking: jest.fn().mockResolvedValue([]),
     registerPartsForBooking: jest.fn(),
@@ -55,7 +70,8 @@ describe('JobSheetService', () => {
     applyReplacementCoverage: jest.fn().mockResolvedValue({ covered: false }),
   };
   // Make static normalizeSerial available
-  (WarrantiesService as any).normalizeSerial = (s: string) => s?.trim().toUpperCase() || '';
+  (WarrantiesService as any).normalizeSerial = (s: string) =>
+    s?.trim().toUpperCase() || '';
 
   const mockDispatch = { broadcastJob: jest.fn() };
   const mockNotification = { notify: jest.fn() };
@@ -84,7 +100,13 @@ describe('JobSheetService', () => {
         { provide: WarrantiesService, useValue: mockWarranties },
         { provide: JobDispatchService, useValue: mockDispatch },
         { provide: NotificationDispatchService, useValue: mockNotification },
-        { provide: CustomerAppliancesService, useValue: { syncFromBooking: jest.fn(), linkBookingByPhone: jest.fn().mockResolvedValue([]) } },
+        {
+          provide: CustomerAppliancesService,
+          useValue: {
+            syncFromBooking: jest.fn(),
+            linkBookingByPhone: jest.fn().mockResolvedValue([]),
+          },
+        },
         {
           provide: ServiceablePincodesService,
           useValue: {
@@ -126,7 +148,14 @@ describe('JobSheetService', () => {
       icon: 'i',
       image: 'i',
       description: 'd',
-      subCategories: [{ _id: new Types.ObjectId(), name: 'Sub', price: '₹100', priceNumeric: 10000 }],
+      subCategories: [
+        {
+          _id: new Types.ObjectId(),
+          name: 'Sub',
+          price: '₹100',
+          priceNumeric: 10000,
+        },
+      ],
     });
 
     const booking = await bookingModel.create({
@@ -155,8 +184,8 @@ describe('JobSheetService', () => {
       });
 
       const doc = await bookingModel.findById(bookingId).lean().exec();
-      expect(doc!.jobDetails!.diagnosis).toBe('Existing diagnosis');
-      expect(doc!.jobDetails!.workDone).toBe('Replaced filter');
+      expect(doc!.jobDetails.diagnosis).toBe('Existing diagnosis');
+      expect(doc!.jobDetails.workDone).toBe('Replaced filter');
     });
 
     it('bumps revision on each save without demoting job status', async () => {
@@ -192,16 +221,23 @@ describe('JobSheetService', () => {
       };
       const visitId = new Types.ObjectId().toString();
       const sparePartId = new Types.ObjectId().toString();
-      await bookingModel.findByIdAndUpdate(bookingId, { sheetLockedAt: new Date() });
+      await bookingModel.findByIdAndUpdate(bookingId, {
+        sheetLockedAt: new Date(),
+      });
       mockVisits.findOne.mockReset();
       mockVisits.findExistingInventoryIssue.mockResolvedValue(existingUsage);
 
-      const result = await service.addPart(bookingId, techId.toString(), visitId, {
-        sparePartId,
-        quantity: 10,
-        idempotencyKey: 'retry-after-stock-exhausted',
-        isThirdParty: false,
-      });
+      const result = await service.addPart(
+        bookingId,
+        techId.toString(),
+        visitId,
+        {
+          sparePartId,
+          quantity: 10,
+          idempotencyKey: 'retry-after-stock-exhausted',
+          isThirdParty: false,
+        },
+      );
 
       expect(result).toBe(existingUsage);
       expect(mockVisits.findExistingInventoryIssue).toHaveBeenCalledWith({
@@ -295,7 +331,9 @@ describe('JobSheetService', () => {
           quantity: 1,
           isThirdParty: false,
         }),
-      ).rejects.toThrow('Serial number is required for inventory parts under warranty');
+      ).rejects.toThrow(
+        'Serial number is required for inventory parts under warranty',
+      );
     });
   });
 
@@ -321,7 +359,10 @@ describe('JobSheetService', () => {
         { quantity: 2, idempotencyKey: 'return-retry-key' },
       );
 
-      expect(response).toEqual({ transaction: result.transaction, usage: result.usage });
+      expect(response).toEqual({
+        transaction: result.transaction,
+        usage: result.usage,
+      });
       expect(mockVisits.returnInventoryPart).toHaveBeenCalledWith({
         bookingId,
         technicianId: techId.toString(),
@@ -357,7 +398,10 @@ describe('JobSheetService', () => {
         { quantity: 2, idempotencyKey: 'return-retry-key' },
       );
 
-      expect(response).toEqual({ transaction: result.transaction, usage: result.usage });
+      expect(response).toEqual({
+        transaction: result.transaction,
+        usage: result.usage,
+      });
       expect(mockVisits.returnInventoryPart).toHaveBeenCalledWith({
         bookingId,
         technicianId: techId.toString(),
@@ -399,7 +443,10 @@ describe('JobSheetService', () => {
       });
 
       expect(mockVisits.create).toHaveBeenCalled();
-      const args = mockVisits.create.mock.calls[mockVisits.create.mock.calls.length - 1][0];
+      const args =
+        mockVisits.create.mock.calls[
+          mockVisits.create.mock.calls.length - 1
+        ][0];
       expect(args.timeIn).toBeInstanceOf(Date);
       expect(args.timeIn.getHours()).toBe(10);
       expect(args.timeIn.getMinutes()).toBe(30);

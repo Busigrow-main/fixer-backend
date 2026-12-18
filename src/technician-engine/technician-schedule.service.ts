@@ -23,7 +23,11 @@ import {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function slotCheckHasClash(check: SlotCheck): boolean {
-  return check.conflicts.length > 0 || check.technicianUnavailable || check.outsideWorkingHours;
+  return (
+    check.conflicts.length > 0 ||
+    check.technicianUnavailable ||
+    check.outsideWorkingHours
+  );
 }
 
 /**
@@ -55,8 +59,10 @@ export interface SlotCheck {
 @Injectable()
 export class TechnicianScheduleService {
   constructor(
-    @InjectModel(Booking.name) private readonly bookingModel: Model<BookingDocument>,
-    @InjectModel(Technician.name) private readonly technicianModel: Model<TechnicianDocument>,
+    @InjectModel(Booking.name)
+    private readonly bookingModel: Model<BookingDocument>,
+    @InjectModel(Technician.name)
+    private readonly technicianModel: Model<TechnicianDocument>,
   ) {}
 
   private toJob(b: any): ScheduledJob {
@@ -71,7 +77,9 @@ export class TechnicianScheduleService {
 
   /** IST calendar day [00:00, 24:00) containing `at`. */
   private dayRange(at: Date): { from: Date; to: Date } {
-    const from = new Date(workdayBounds(at).start.getTime() - 8 * 60 * 60 * 1000);
+    const from = new Date(
+      workdayBounds(at).start.getTime() - 8 * 60 * 60 * 1000,
+    );
     return { from, to: new Date(from.getTime() + DAY_MS) };
   }
 
@@ -86,13 +94,22 @@ export class TechnicianScheduleService {
     return this.bookingModel
       .find(
         {
-          technicianId: { $in: technicianIds.map((id) => new Types.ObjectId(id)) },
+          technicianId: {
+            $in: technicianIds.map((id) => new Types.ObjectId(id)),
+          },
           status: { $in: [...SLOT_HOLDING_STATUSES] },
           assignmentStatus: { $ne: 'DECLINED' },
           scheduledStart: { $lt: to },
           scheduledEnd: { $gt: from },
         },
-        { _id: 1, technicianId: 1, status: 1, scheduledStart: 1, scheduledEnd: 1, opsPartsWait: 1 },
+        {
+          _id: 1,
+          technicianId: 1,
+          status: 1,
+          scheduledStart: 1,
+          scheduledEnd: 1,
+          opsPartsWait: 1,
+        },
       )
       .session(session ?? null)
       .lean()
@@ -129,10 +146,14 @@ export class TechnicianScheduleService {
       .lean()
       .exec();
     const staff = allStaff.filter((t) => fitsBooking(t, eligibility));
-    const ids = staff.map((t) => String(t._id)).filter((id) => id !== excludeTechnicianId);
+    const ids = staff
+      .map((t) => String(t._id))
+      .filter((id) => id !== excludeTechnicianId);
     const busy = await this.holdingJobs(ids, window.start, window.end);
     const busyIds = new Set(
-      busy.filter((b) => String(b._id) !== excludeBookingId).map((b) => String(b.technicianId)),
+      busy
+        .filter((b) => String(b._id) !== excludeBookingId)
+        .map((b) => String(b.technicianId)),
     );
     return staff
       .filter((t) => ids.includes(String(t._id)) && !busyIds.has(String(t._id)))
@@ -153,21 +174,31 @@ export class TechnicianScheduleService {
       .session(session ?? null)
       .lean()
       .exec();
-    const jobs = await this.jobsForTechnicianDay(technicianId, window.start, session);
+    const jobs = await this.jobsForTechnicianDay(
+      technicianId,
+      window.start,
+      session,
+    );
     const conflicts = slotConflicts(window, jobs, excludeBookingId);
     const technicianUnavailable = tech?.availabilityStatus === 'UNAVAILABLE';
     const outsideWorkingHours = !isWithinWorkingHours(window);
     const clash = conflicts.length > 0 || technicianUnavailable;
-    const nextAvailable = conflicts.length && !technicianUnavailable
-      ? nextAvailableHourlySlot(window, jobs, excludeBookingId)
-      : null;
+    const nextAvailable =
+      conflicts.length && !technicianUnavailable
+        ? nextAvailableHourlySlot(window, jobs, excludeBookingId)
+        : null;
     return {
       conflicts,
       technicianUnavailable,
       outsideWorkingHours,
       nextFreeStart: nextAvailable?.window.start ?? null,
       freeTechnicians: clash
-        ? await this.freeStaffFor(window, technicianId, excludeBookingId, eligibility)
+        ? await this.freeStaffFor(
+            window,
+            technicianId,
+            excludeBookingId,
+            eligibility,
+          )
         : [],
     };
   }
@@ -191,7 +222,11 @@ export class TechnicianScheduleService {
       let out!: T;
       await session.withTransaction(async () => {
         await this.technicianModel
-          .updateOne({ _id: technicianId }, { $inc: { scheduleVersion: 1 } }, { session })
+          .updateOne(
+            { _id: technicianId },
+            { $inc: { scheduleVersion: 1 } },
+            { session },
+          )
           .exec();
         out = await fn(session);
       });
@@ -277,15 +312,23 @@ export class TechnicianScheduleService {
 
     const now = new Date();
     const technicians = staff.map((t) => {
-      const rows = scheduled.filter((b) => String(b.technicianId) === String(t._id));
-      const { overflow } = planOverrunShift(rows.map((b) => this.toJob(b)), now);
+      const rows = scheduled.filter(
+        (b) => String(b.technicianId) === String(t._id),
+      );
+      const { overflow } = planOverrunShift(
+        rows.map((b) => this.toJob(b)),
+        now,
+      );
       const overflowIds = new Set(overflow);
       return {
         _id: String(t._id),
         name: t.name,
         phone: t.phone,
         availabilityStatus: t.availabilityStatus,
-        bookings: rows.map((b) => ({ ...b, overflow: overflowIds.has(String(b._id)) })),
+        bookings: rows.map((b) => ({
+          ...b,
+          overflow: overflowIds.has(String(b._id)),
+        })),
       };
     });
 
@@ -326,7 +369,11 @@ export class TechnicianScheduleService {
 }
 
 function fitsBooking(
-  tech: { serviceCategories?: string[]; serviceAreas?: string[]; pincode?: string },
+  tech: {
+    serviceCategories?: string[];
+    serviceAreas?: string[];
+    pincode?: string;
+  },
   eligibility?: SlotEligibility,
 ): boolean {
   if (!eligibility) return true;
@@ -335,7 +382,10 @@ function fitsBooking(
     if (!tech.serviceCategories.some((c) => cats.includes(c))) return false;
   }
   const zip = eligibility.zip?.trim();
-  const areas = [...(tech.serviceAreas ?? []), ...(tech.pincode ? [tech.pincode] : [])];
+  const areas = [
+    ...(tech.serviceAreas ?? []),
+    ...(tech.pincode ? [tech.pincode] : []),
+  ];
   if (zip && areas.length && !areas.includes(zip)) return false;
   return true;
 }

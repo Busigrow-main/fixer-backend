@@ -40,7 +40,8 @@ export function upscaleMarketplaceImageUrl(url: string): string {
 
 export function isRejectedImageUrl(url: string): boolean {
   if (REJECT_URL_RE.test(url)) return true;
-  if (!PRODUCT_CDN_RE.test(url) && !/\.(jpe?g|png|webp)(\?|$)/i.test(url)) return true;
+  if (!PRODUCT_CDN_RE.test(url) && !/\.(jpe?g|png|webp)(\?|$)/i.test(url))
+    return true;
   const m = url.match(/\/image\/(\d+)\/(\d+)\//i);
   if (m) {
     const w = Number(m[1]);

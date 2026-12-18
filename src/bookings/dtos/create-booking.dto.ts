@@ -44,7 +44,10 @@ export class CreateBookingDto {
   @ApiPropertyOptional()
   contactEmail?: string;
 
-  @ApiPropertyOptional({ example: '2026-12-05', description: 'Preferred visit date (YYYY-MM-DD)' })
+  @ApiPropertyOptional({
+    example: '2026-12-05',
+    description: 'Preferred visit date (YYYY-MM-DD)',
+  })
   preferredVisitDate?: string;
 
   @ApiPropertyOptional({ enum: ['MORNING', 'AFTERNOON', 'EVENING'] })

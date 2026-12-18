@@ -23,9 +23,17 @@ import { TechnicianPartRequestsService } from './technician-part-requests.servic
 @Controller('api/v1/admin/part-requests')
 @UseGuards(AuthGuard('jwt'), RolesGuard)
 @Roles('ADMIN')
-@UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
+@UsePipes(
+  new ValidationPipe({
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    transform: true,
+  }),
+)
 export class AdminPartRequestsController {
-  constructor(private readonly partRequestsService: TechnicianPartRequestsService) {}
+  constructor(
+    private readonly partRequestsService: TechnicianPartRequestsService,
+  ) {}
 
   @Get()
   list(
@@ -33,32 +41,51 @@ export class AdminPartRequestsController {
     @Query('page') page = '1',
     @Query('limit') limit = '20',
   ) {
-    return this.partRequestsService.listForAdmin(status, Number(page), Number(limit));
+    return this.partRequestsService.listForAdmin(
+      status,
+      Number(page),
+      Number(limit),
+    );
   }
 
   @Post(':requestId/approve')
-  @ApiOperation({ summary: 'Approve a technician request and reserve saleable inventory atomically' })
+  @ApiOperation({
+    summary:
+      'Approve a technician request and reserve saleable inventory atomically',
+  })
   approve(@Param('requestId') requestId: string, @Req() request: any) {
     return this.partRequestsService.approve(requestId, request.user.userId);
   }
 
   @Post(':requestId/deny')
-  @ApiOperation({ summary: 'Deny a pending technician part request with a reason' })
+  @ApiOperation({
+    summary: 'Deny a pending technician part request with a reason',
+  })
   deny(
     @Param('requestId') requestId: string,
     @Body() body: TechnicianPartRequestReasonDto,
     @Req() request: any,
   ) {
-    return this.partRequestsService.deny(requestId, request.user.userId, body.reason);
+    return this.partRequestsService.deny(
+      requestId,
+      request.user.userId,
+      body.reason,
+    );
   }
 
   @Post(':requestId/cancel')
-  @ApiOperation({ summary: 'Cancel an approved request and release unissued reserved stock' })
+  @ApiOperation({
+    summary: 'Cancel an approved request and release unissued reserved stock',
+  })
   cancel(
     @Param('requestId') requestId: string,
     @Body() body: TechnicianPartRequestReasonDto,
     @Req() request: any,
   ) {
-    return this.partRequestsService.cancel(requestId, request.user.userId, body.reason);
+    return this.partRequestsService.cancel(
+      requestId,
+      request.user.userId,
+      body.reason,
+    );
   }
 }

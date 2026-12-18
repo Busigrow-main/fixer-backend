@@ -9,7 +9,11 @@ describe('WarrantiesService returned inventory handling', () => {
       serialNumber: 'RETURNED-UNIT',
       warrantyMonths: 12,
     };
-    const populate = jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue([{ _id: new Types.ObjectId(), partsUsed: [usage] }]) });
+    const populate = jest.fn().mockReturnValue({
+      exec: jest
+        .fn()
+        .mockResolvedValue([{ _id: new Types.ObjectId(), partsUsed: [usage] }]),
+    });
     const visits = { find: jest.fn().mockReturnValue({ populate }) };
     const warranties = { findOne: jest.fn() };
     const service = new WarrantiesService(
@@ -19,7 +23,9 @@ describe('WarrantiesService returned inventory handling', () => {
       {} as any,
     );
 
-    await expect(service.registerPartsForBooking(new Types.ObjectId().toString())).resolves.toEqual([]);
+    await expect(
+      service.registerPartsForBooking(new Types.ObjectId().toString()),
+    ).resolves.toEqual([]);
     expect(warranties.findOne).not.toHaveBeenCalled();
   });
 
@@ -39,9 +45,11 @@ describe('WarrantiesService returned inventory handling', () => {
       find: jest.fn().mockReturnValue({
         populate: jest.fn().mockReturnValue({
           sort: jest.fn().mockReturnValue({
-            exec: jest.fn().mockResolvedValue([
-              { _id: new Types.ObjectId(), partsUsed: [usage] },
-            ]),
+            exec: jest
+              .fn()
+              .mockResolvedValue([
+                { _id: new Types.ObjectId(), partsUsed: [usage] },
+              ]),
           }),
         }),
       }),

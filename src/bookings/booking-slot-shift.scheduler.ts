@@ -32,10 +32,14 @@ export class BookingSlotShiftScheduler {
         try {
           shifted += (await this.bookings.applyOverrunShift(id, now)).shifted;
         } catch (err) {
-          this.logger.error(`Overrun shift failed for technician ${id}`, err as Error);
+          this.logger.error(
+            `Overrun shift failed for technician ${id}`,
+            err as Error,
+          );
         }
       }
-      if (shifted > 0) this.logger.log(`Overrun shift: moved ${shifted} booking(s)`);
+      if (shifted > 0)
+        this.logger.log(`Overrun shift: moved ${shifted} booking(s)`);
     } catch (err) {
       this.logger.error('Overrun shift cron failed', err as Error);
     } finally {

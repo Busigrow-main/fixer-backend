@@ -17,7 +17,7 @@ export class SearchService implements OnModuleInit {
       this.logger.log('Elasticsearch connection established');
     } catch (err) {
       this.logger.warn(
-        `Elasticsearch not available: ${(err as any).message}. Search will fall back to MongoDB.`,
+        `Elasticsearch not available: ${err.message}. Search will fall back to MongoDB.`,
       );
       this.esAvailable = false;
     }
@@ -82,7 +82,10 @@ export class SearchService implements OnModuleInit {
             brandName: { type: 'keyword' },
             partNumber: { type: 'keyword' },
             tags: { type: 'text', analyzer: 'autocomplete_analyzer' } as any,
-            searchKeywords: { type: 'text', analyzer: 'autocomplete_analyzer' } as any,
+            searchKeywords: {
+              type: 'text',
+              analyzer: 'autocomplete_analyzer',
+            } as any,
             price: { type: 'integer' },
             mrp: { type: 'integer' },
             isUniversal: { type: 'boolean' },
@@ -109,7 +112,7 @@ export class SearchService implements OnModuleInit {
         document: this.mapPartToDoc(part),
       });
     } catch (err) {
-      this.logger.warn(`Failed to index part ${part.sku}: ${(err as any).message}`);
+      this.logger.warn(`Failed to index part ${part.sku}: ${err.message}`);
     }
   }
 
@@ -168,14 +171,24 @@ export class SearchService implements OnModuleInit {
     categories: any[];
     brands: any[];
   }> {
-    if (!this.esAvailable || !q) return { parts: [], categories: [], brands: [] };
+    if (!this.esAvailable || !q)
+      return { parts: [], categories: [], brands: [] };
 
     try {
       // Fetch part hits
       const hitsResponse = await this.esService.search({
         index: PARTS_INDEX,
         size: 6,
-        _source: ['sku', 'name', 'partNumber', 'price', 'applianceTypeSlug', 'brandSlug', 'partCategory', '_mongoId'],
+        _source: [
+          'sku',
+          'name',
+          'partNumber',
+          'price',
+          'applianceTypeSlug',
+          'brandSlug',
+          'partCategory',
+          '_mongoId',
+        ],
         query: {
           bool: {
             must: [{ term: { isActive: true } }],
@@ -185,14 +198,25 @@ export class SearchService implements OnModuleInit {
                 multi_match: {
                   query: q,
                   type: 'bool_prefix',
-                  fields: ['name.suggest', 'name.suggest._2gram', 'name.suggest._3gram'],
+                  fields: [
+                    'name.suggest',
+                    'name.suggest._2gram',
+                    'name.suggest._3gram',
+                  ],
                   boost: 3,
                 } as any,
               },
               {
                 multi_match: {
                   query: q,
-                  fields: ['partNumber', 'sku', 'tags', 'searchKeywords', 'partCategory', 'brandSlug'],
+                  fields: [
+                    'partNumber',
+                    'sku',
+                    'tags',
+                    'searchKeywords',
+                    'partCategory',
+                    'brandSlug',
+                  ],
                   fuzziness: 'AUTO',
                 } as any,
               },
@@ -200,7 +224,10 @@ export class SearchService implements OnModuleInit {
             minimum_should_match: 1,
           },
         } as any,
-        sort: [{ _score: { order: 'desc' } }, { isFeatured: { order: 'desc' } }] as any,
+        sort: [
+          { _score: { order: 'desc' } },
+          { isFeatured: { order: 'desc' } },
+        ] as any,
       });
 
       // Aggregation for categories + brands
@@ -212,14 +239,22 @@ export class SearchService implements OnModuleInit {
             must: [{ term: { isActive: true } }],
             should: [
               { match_phrase_prefix: { name: { query: q } as any } },
-              { multi_match: { query: q, fields: ['partCategory', 'brandSlug', 'brandName', 'tags'] } as any },
+              {
+                multi_match: {
+                  query: q,
+                  fields: ['partCategory', 'brandSlug', 'brandName', 'tags'],
+                } as any,
+              },
             ] as any,
             minimum_should_match: 1,
           },
         } as any,
         aggs: {
-          categories: { terms: { field: 'partCategory', size: 4 },
-            aggs: { appliance: { terms: { field: 'applianceTypeSlug', size: 1 } } },
+          categories: {
+            terms: { field: 'partCategory', size: 4 },
+            aggs: {
+              appliance: { terms: { field: 'applianceTypeSlug', size: 1 } },
+            },
           },
           brands: { terms: { field: 'brandSlug', size: 3 } },
         } as any,
@@ -261,7 +296,7 @@ export class SearchService implements OnModuleInit {
 
       return { parts, categories, brands };
     } catch (err) {
-      this.logger.warn(`Search suggest error: ${(err as any).message}`);
+      this.logger.warn(`Search suggest error: ${err.message}`);
       return { parts: [], categories: [], brands: [] };
     }
   }
@@ -289,26 +324,54 @@ export class SearchService implements OnModuleInit {
     const from = (page - 1) * limit;
 
     const mustClauses: any[] = [{ term: { isActive: true } }];
-    if (rest.applianceType) mustClauses.push({ term: { applianceTypeSlug: rest.applianceType } });
+    if (rest.applianceType)
+      mustClauses.push({ term: { applianceTypeSlug: rest.applianceType } });
     if (rest.brand) mustClauses.push({ term: { brandSlug: rest.brand } });
-    if (rest.partCategory) mustClauses.push({ term: { partCategory: rest.partCategory } });
-    if (rest.isUniversal !== undefined) mustClauses.push({ term: { isUniversal: rest.isUniversal } });
-    if (rest.isFeatured !== undefined) mustClauses.push({ term: { isFeatured: rest.isFeatured } });
+    if (rest.partCategory)
+      mustClauses.push({ term: { partCategory: rest.partCategory } });
+    if (rest.isUniversal !== undefined)
+      mustClauses.push({ term: { isUniversal: rest.isUniversal } });
+    if (rest.isFeatured !== undefined)
+      mustClauses.push({ term: { isFeatured: rest.isFeatured } });
 
     const shouldClauses: any[] = q
       ? [
           { match_phrase_prefix: { name: { query: q, boost: 5 } } },
-          { multi_match: { query: q, type: 'bool_prefix', fields: ['name.suggest', 'name.suggest._2gram'], boost: 3 } },
-          { multi_match: { query: q, fields: ['partNumber', 'sku', 'tags', 'searchKeywords', 'brandSlug', 'partCategory'], fuzziness: 'AUTO' } },
+          {
+            multi_match: {
+              query: q,
+              type: 'bool_prefix',
+              fields: ['name.suggest', 'name.suggest._2gram'],
+              boost: 3,
+            },
+          },
+          {
+            multi_match: {
+              query: q,
+              fields: [
+                'partNumber',
+                'sku',
+                'tags',
+                'searchKeywords',
+                'brandSlug',
+                'partCategory',
+              ],
+              fuzziness: 'AUTO',
+            },
+          },
         ]
       : [];
 
     const sortClause: any[] =
-      sort === 'price_asc' ? [{ price: 'asc' }]
-        : sort === 'price_desc' ? [{ price: 'desc' }]
-        : sort === 'popular' ? [{ isFeatured: 'desc' }, { _score: 'desc' }]
-        : q ? [{ _score: 'desc' }, { isFeatured: 'desc' }]
-        : [{ isFeatured: 'desc' }];
+      sort === 'price_asc'
+        ? [{ price: 'asc' }]
+        : sort === 'price_desc'
+          ? [{ price: 'desc' }]
+          : sort === 'popular'
+            ? [{ isFeatured: 'desc' }, { _score: 'desc' }]
+            : q
+              ? [{ _score: 'desc' }, { isFeatured: 'desc' }]
+              : [{ isFeatured: 'desc' }];
 
     try {
       const response = await this.esService.search({
@@ -330,7 +393,7 @@ export class SearchService implements OnModuleInit {
         total: (response.hits?.total as any)?.value || 0,
       };
     } catch (err) {
-      this.logger.warn(`Full search error: ${(err as any).message}`);
+      this.logger.warn(`Full search error: ${err.message}`);
       return null;
     }
   }

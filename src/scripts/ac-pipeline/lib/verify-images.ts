@@ -2,7 +2,11 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { listImageFiles } from './download';
-import { fileSha256, validateImageFile, type ImageValidationResult } from './image-meta';
+import {
+  fileSha256,
+  validateImageFile,
+  type ImageValidationResult,
+} from './image-meta';
 import { skuImageDir } from './paths';
 import type { ParsedStockItem } from './types';
 
@@ -89,10 +93,17 @@ function validateRole(
     });
   }
 
-  return validateImageFile(filePath, { minBytes: minGalleryBytes, minWidth, minHeight });
+  return validateImageFile(filePath, {
+    minBytes: minGalleryBytes,
+    minWidth,
+    minHeight,
+  });
 }
 
-export function verifySkuFolder(item: ParsedStockItem, opts: VerifyOptions = {}): SkuVerifyResult {
+export function verifySkuFolder(
+  item: ParsedStockItem,
+  opts: VerifyOptions = {},
+): SkuVerifyResult {
   const dir = skuImageDir(item.itemCode);
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -121,14 +132,19 @@ export function verifySkuFolder(item: ParsedStockItem, opts: VerifyOptions = {})
   if (gallery.length === 0) {
     errors.push('no 02-gallery-* images');
   } else if (gallery.length > MAX_GALLERY_IMAGES) {
-    warnings.push(`more than ${MAX_GALLERY_IMAGES} gallery images (${gallery.length})`);
+    warnings.push(
+      `more than ${MAX_GALLERY_IMAGES} gallery images (${gallery.length})`,
+    );
   }
 
   for (const name of names) {
     const role = roleForFile(name);
     const filePath = path.join(dir, name);
     const validation = validateRole(filePath, role, opts);
-    const sha256 = validation.ok || role !== 'description' ? fileSha256(filePath) : undefined;
+    const sha256 =
+      validation.ok || role !== 'description'
+        ? fileSha256(filePath)
+        : undefined;
 
     const check: FileCheck = {
       file: name,
@@ -184,20 +200,31 @@ export function findCrossSkuDuplicateHashes(
     }));
 }
 
-export function buildVerifyReport(items: ParsedStockItem[], opts: VerifyOptions = {}): VerifyReport {
+export function buildVerifyReport(
+  items: ParsedStockItem[],
+  opts: VerifyOptions = {},
+): VerifyReport {
   const skuResults = items.map((item) => verifySkuFolder(item, opts));
-  const duplicateHashes = opts.checkCrossSkuDuplicates !== false
-    ? findCrossSkuDuplicateHashes(skuResults)
-    : [];
+  const duplicateHashes =
+    opts.checkCrossSkuDuplicates !== false
+      ? findCrossSkuDuplicateHashes(skuResults)
+      : [];
 
   for (const dup of duplicateHashes) {
     for (const sku of dup.skus) {
       const r = skuResults.find((s) => s.sku === sku);
       if (r) {
-        r.warnings.push(`duplicate image hash shared with: ${dup.skus.filter((s) => s !== sku).join(', ')}`);
-        if (dup.skus.length > 1 && dup.files.some((f) => f.includes('/01-hero'))) {
+        r.warnings.push(
+          `duplicate image hash shared with: ${dup.skus.filter((s) => s !== sku).join(', ')}`,
+        );
+        if (
+          dup.skus.length > 1 &&
+          dup.files.some((f) => f.includes('/01-hero'))
+        ) {
           if (!r.errors.some((e) => e.includes('duplicate'))) {
-            r.errors.push('hero/gallery hash duplicated across SKUs (likely wrong listing URL)');
+            r.errors.push(
+              'hero/gallery hash duplicated across SKUs (likely wrong listing URL)',
+            );
           }
           r.pass = false;
         }

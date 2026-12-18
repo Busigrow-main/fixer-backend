@@ -16,15 +16,27 @@ describe('TechniciansService – availability helpers', () => {
         exec: jest.fn().mockResolvedValue({ modifiedCount: 1 }),
       }),
       findByIdAndUpdate: jest.fn().mockReturnValue({
-        exec: jest.fn().mockResolvedValue({ _id: technicianId, isActive: false }),
+        exec: jest
+          .fn()
+          .mockResolvedValue({ _id: technicianId, isActive: false }),
       }),
     };
     const bookingModel: any = {
-      exists: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
-      countDocuments: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(7) }),
-      distinct: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue([]) }),
+      exists: jest
+        .fn()
+        .mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+      countDocuments: jest
+        .fn()
+        .mockReturnValue({ exec: jest.fn().mockResolvedValue(7) }),
+      distinct: jest
+        .fn()
+        .mockReturnValue({ exec: jest.fn().mockResolvedValue([]) }),
     };
-    const service = new TechniciansService(technicianModel, bookingModel, {} as any);
+    const service = new TechniciansService(
+      technicianModel,
+      bookingModel,
+      {} as any,
+    );
     return { service, technicianModel, bookingModel };
   }
 
@@ -166,7 +178,9 @@ describe('TechniciansService – availability helpers', () => {
     const { service, bookingModel } = build();
     const excludeId = new Types.ObjectId().toString();
 
-    await expect(service.hasActiveJob(technicianId, excludeId)).resolves.toBe(false);
+    await expect(service.hasActiveJob(technicianId, excludeId)).resolves.toBe(
+      false,
+    );
 
     const filter = bookingModel.exists.mock.calls[0][0];
     expect(String(filter.technicianId)).toBe(technicianId);

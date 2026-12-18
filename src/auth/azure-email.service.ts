@@ -1,4 +1,8 @@
-import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { EmailClient } from '@azure/communication-email';
 import { buildOtpEmail } from './templates/otp-email.template';
 

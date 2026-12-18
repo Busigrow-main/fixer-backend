@@ -49,7 +49,12 @@ export class ShopPartHelpRequest {
   @Prop({ required: true, min: 1, default: 1 })
   quantity: number;
 
-  @Prop({ type: String, enum: SHOP_PART_HELP_STATUSES, default: 'PENDING', index: true })
+  @Prop({
+    type: String,
+    enum: SHOP_PART_HELP_STATUSES,
+    default: 'PENDING',
+    index: true,
+  })
   status: (typeof SHOP_PART_HELP_STATUSES)[number];
 
   @Prop({ type: Types.ObjectId, ref: 'SparePart' })

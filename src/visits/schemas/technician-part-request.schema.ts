@@ -17,7 +17,12 @@ export type TechnicianPartRequestDocument = TechnicianPartRequest & Document;
 
 @Schema({ timestamps: true, collection: 'technician_part_requests' })
 export class TechnicianPartRequest {
-  @Prop({ type: Types.ObjectId, ref: 'Technician', required: true, index: true })
+  @Prop({
+    type: Types.ObjectId,
+    ref: 'Technician',
+    required: true,
+    index: true,
+  })
   technicianId: Types.ObjectId;
 
   @Prop({ type: Types.ObjectId, ref: 'Booking', required: true, index: true })
@@ -47,7 +52,12 @@ export class TechnicianPartRequest {
   @Prop({ default: 0, min: 0, validate: Number.isInteger })
   defectiveReturnedQuantity: number;
 
-  @Prop({ type: String, enum: TECHNICIAN_PART_REQUEST_STATUSES, default: 'PENDING', index: true })
+  @Prop({
+    type: String,
+    enum: TECHNICIAN_PART_REQUEST_STATUSES,
+    default: 'PENDING',
+    index: true,
+  })
   status: TechnicianPartRequestStatus;
 
   @Prop({ required: true, unique: true, trim: true, maxlength: 200 })
@@ -71,8 +81,9 @@ export class TechnicianPartRequest {
   }>;
 }
 
-export const TechnicianPartRequestSchema =
-  SchemaFactory.createForClass(TechnicianPartRequest);
+export const TechnicianPartRequestSchema = SchemaFactory.createForClass(
+  TechnicianPartRequest,
+);
 
 TechnicianPartRequestSchema.index({ technicianId: 1, createdAt: -1 });
 TechnicianPartRequestSchema.index({ bookingId: 1, status: 1, createdAt: -1 });

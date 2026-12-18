@@ -1552,16 +1552,16 @@ export class BookingsService {
             autoShiftedHours = plan.shiftedHours;
             slotCheck = await this.schedule().checkSlot(
               technicianId,
-              staffSlot!,
+              staffSlot,
               id,
               session,
               eligibility,
             );
             this.assertSlotCheck(slotCheck, !!slot?.override);
             Object.assign($set, {
-              scheduledStart: staffSlot!.start,
-              scheduledEnd: staffSlot!.end,
-              expectedArrivalAt: staffSlot!.start,
+              scheduledStart: staffSlot.start,
+              scheduledEnd: staffSlot.end,
+              expectedArrivalAt: staffSlot.start,
             });
             return this.bookingModel
               .findOneAndUpdate(
@@ -1632,8 +1632,7 @@ export class BookingsService {
       );
     }
 
-    const actorRole = (audit?.actorRole ||
-      'ADMIN') as BookingAuditContext['actorRole'];
+    const actorRole = audit?.actorRole || 'ADMIN';
     const events: BookingChangeEventInput[] = [];
     if (previousTechnicianId !== String(technicianId)) {
       events.push({
@@ -1826,8 +1825,7 @@ export class BookingsService {
     const scheduleAudit = autoShiftedHours
       ? {
           ...audit,
-          actorRole: (audit?.actorRole ||
-            'ADMIN') as BookingAuditContext['actorRole'],
+          actorRole: audit?.actorRole || 'ADMIN',
           reason: `Automatically moved ${autoShiftedHours} hour${autoShiftedHours === 1 ? '' : 's'} to avoid an overlap`,
         }
       : audit;
@@ -1835,7 +1833,7 @@ export class BookingsService {
       this.scheduleEvent(
         existing,
         window,
-        (audit?.actorRole || 'ADMIN') as BookingAuditContext['actorRole'],
+        audit?.actorRole || 'ADMIN',
         scheduleAudit,
         slotCheck,
       ),

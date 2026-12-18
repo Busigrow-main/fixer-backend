@@ -9,7 +9,12 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { chromium, type Page } from 'playwright';
 import { getArg, getArgNumber, parseArgs } from './lib/cli';
-import { downloadImage, extFromUrl, normalizeImageUrl, sleep } from './lib/download';
+import {
+  downloadImage,
+  extFromUrl,
+  normalizeImageUrl,
+  sleep,
+} from './lib/download';
 import { filterAndRankImageUrls } from './lib/image-urls';
 import { validateImageFile } from './lib/image-meta';
 import { ENV_PATH, skuImageDir } from './lib/paths';
@@ -37,7 +42,11 @@ function searchQuery(item: ParsedStockItem): string {
   return `Godrej ${item.modelCode} split air conditioner`;
 }
 
-function productUrlForItem(item: ParsedStockItem, singleSku: boolean, cliOverride?: string): string | undefined {
+function productUrlForItem(
+  item: ParsedStockItem,
+  singleSku: boolean,
+  cliOverride?: string,
+): string | undefined {
   if (item.productUrl?.trim()) return item.productUrl.trim();
   if (singleSku && cliOverride?.trim()) return cliOverride.trim();
   return undefined;
@@ -83,22 +92,32 @@ async function collectRawImageUrls(page: Page): Promise<string[]> {
       });
     }
 
-    document.querySelectorAll('img[src*="rukminim"], img[src*="media-amazon"]').forEach((img) => {
-      add(img.getAttribute('src'));
-      add(img.getAttribute('data-src'));
-    });
+    document
+      .querySelectorAll('img[src*="rukminim"], img[src*="media-amazon"]')
+      .forEach((img) => {
+        add(img.getAttribute('src'));
+        add(img.getAttribute('data-src'));
+      });
 
     return out;
   });
 }
 
-async function findProductUrl(page: Page, query: string, modelCode: string, host: string): Promise<string | null> {
+async function findProductUrl(
+  page: Page,
+  query: string,
+  modelCode: string,
+  host: string,
+): Promise<string | null> {
   const searchUrl =
     host === 'flipkart'
       ? `https://www.flipkart.com/search?q=${encodeURIComponent(query)}`
       : `https://www.amazon.in/s?k=${encodeURIComponent(query)}`;
 
-  await page.goto(searchUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+  await page.goto(searchUrl, {
+    waitUntil: 'domcontentloaded',
+    timeout: 60_000,
+  });
   await sleep(2000);
 
   const modelUpper = modelCode.toUpperCase();
@@ -106,14 +125,28 @@ async function findProductUrl(page: Page, query: string, modelCode: string, host
   const candidates = await page.evaluate(
     ({ h, model }) => {
       const results: { href: string; score: number }[] = [];
-      const anchors = Array.from(document.querySelectorAll('a[href]')) as HTMLAnchorElement[];
+      const anchors = Array.from(
+        document.querySelectorAll<HTMLAnchorElement>('a[href]'),
+      );
 
       for (const a of anchors) {
         const href = a.href.split('?')[0];
-        if (h === 'flipkart' && (!/\/p\//.test(href) || !href.includes('flipkart.com'))) continue;
-        if (h === 'amazon' && (!/\/dp\//.test(href) || !href.includes('amazon.in'))) continue;
+        if (
+          h === 'flipkart' &&
+          (!/\/p\//.test(href) || !href.includes('flipkart.com'))
+        )
+          continue;
+        if (
+          h === 'amazon' &&
+          (!/\/dp\//.test(href) || !href.includes('amazon.in'))
+        )
+          continue;
 
-        const text = (a.innerText || a.getAttribute('title') || '').toUpperCase();
+        const text = (
+          a.innerText ||
+          a.getAttribute('title') ||
+          ''
+        ).toUpperCase();
         const hrefUpper = href.toUpperCase();
         let score = 0;
         if (text.includes(model) || hrefUpper.includes(model)) score += 10;
@@ -137,8 +170,14 @@ async function findProductUrl(page: Page, query: string, modelCode: string, host
   return best?.href ?? null;
 }
 
-async function scrapeFromUrl(page: Page, productUrl: string): Promise<string[]> {
-  await page.goto(productUrl, { waitUntil: 'domcontentloaded', timeout: 90_000 });
+async function scrapeFromUrl(
+  page: Page,
+  productUrl: string,
+): Promise<string[]> {
+  await page.goto(productUrl, {
+    waitUntil: 'domcontentloaded',
+    timeout: 90_000,
+  });
   await sleep(3000);
 
   for (let i = 0; i < 4; i++) {
@@ -147,7 +186,9 @@ async function scrapeFromUrl(page: Page, productUrl: string): Promise<string[]> 
   }
 
   const raw = await collectRawImageUrls(page);
-  const normalized = raw.map((u) => normalizeImageUrl(u)).filter((u): u is string => Boolean(u));
+  const normalized = raw
+    .map((u) => normalizeImageUrl(u))
+    .filter((u): u is string => Boolean(u));
   return filterAndRankImageUrls(normalized);
 }
 
@@ -158,20 +199,29 @@ async function saveImage(
 ): Promise<boolean> {
   try {
     const bytes = await downloadImage(url, dest);
-    const minBytes = role === 'hero' ? MIN_HERO_BYTES : role === 'gallery' ? MIN_GALLERY_BYTES : MIN_DESC_BYTES;
+    const minBytes =
+      role === 'hero'
+        ? MIN_HERO_BYTES
+        : role === 'gallery'
+          ? MIN_GALLERY_BYTES
+          : MIN_DESC_BYTES;
     const minWidth = role === 'description' ? 200 : 400;
     const minHeight = role === 'description' ? 200 : 400;
 
     const check = validateImageFile(dest, { minBytes, minWidth, minHeight });
     if (!check.ok) {
       fs.unlinkSync(dest);
-      console.warn(`   ⚠ rejected ${path.basename(dest)}: ${check.reason} (downloaded ${bytes} bytes)`);
+      console.warn(
+        `   ⚠ rejected ${path.basename(dest)}: ${check.reason} (downloaded ${bytes} bytes)`,
+      );
       return false;
     }
     return true;
   } catch (e) {
     if (fs.existsSync(dest)) fs.unlinkSync(dest);
-    console.warn(`   ⚠ failed ${path.basename(dest)}: ${e instanceof Error ? e.message : e}`);
+    console.warn(
+      `   ⚠ failed ${path.basename(dest)}: ${e instanceof Error ? e.message : e}`,
+    );
     return false;
   }
 }
@@ -185,9 +235,13 @@ async function scrapeSku(
   const dir = skuImageDir(item.itemCode);
   fs.mkdirSync(dir, { recursive: true });
 
-  const existing = fs.readdirSync(dir).filter((f) => /\.(jpe?g|png|webp)$/i.test(f));
+  const existing = fs
+    .readdirSync(dir)
+    .filter((f) => /\.(jpe?g|png|webp)$/i.test(f));
   if (existing.length > 0 && !productUrlOverride && !force) {
-    console.log(`⏭  ${item.itemCode}: ${existing.length} images already on disk — skip (use --force to re-scrape)`);
+    console.log(
+      `⏭  ${item.itemCode}: ${existing.length} images already on disk — skip (use --force to re-scrape)`,
+    );
     return { sku: item.itemCode, ok: true, saved: existing };
   }
 
@@ -215,7 +269,12 @@ async function scrapeSku(
     } else {
       for (const host of ['flipkart', 'amazon'] as const) {
         try {
-          const productUrl = await findProductUrl(page, query, item.modelCode, host);
+          const productUrl = await findProductUrl(
+            page,
+            query,
+            item.modelCode,
+            host,
+          );
           if (!productUrl) continue;
           imageUrls = await scrapeFromUrl(page, productUrl);
           if (imageUrls.length >= 2) {
@@ -230,7 +289,9 @@ async function scrapeSku(
     }
 
     if (imageUrls.length === 0) {
-      throw new Error(lastError ?? 'No product images found on Flipkart/Amazon');
+      throw new Error(
+        lastError ?? 'No product images found on Flipkart/Amazon',
+      );
     }
 
     let heroUrl: string | undefined;
@@ -260,7 +321,9 @@ async function scrapeSku(
     }
 
     if (galleryIndex === 0) {
-      throw new Error('No valid gallery images (all rejected as thumbnails or too small)');
+      throw new Error(
+        'No valid gallery images (all rejected as thumbnails or too small)',
+      );
     }
 
     let descIndex = 0;
@@ -280,7 +343,9 @@ async function scrapeSku(
       throw new Error('All image downloads failed');
     }
 
-    console.log(`✅ ${item.itemCode} (${item.modelCode}): saved ${saved.length} images from ${source ?? 'unknown'}`);
+    console.log(
+      `✅ ${item.itemCode} (${item.modelCode}): saved ${saved.length} images from ${source ?? 'unknown'}`,
+    );
     return { sku: item.itemCode, ok: true, saved, source };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
@@ -306,7 +371,9 @@ async function main() {
   const singleSku = items.length === 1;
 
   if (productUrlArg && !singleSku) {
-    console.warn('⚠  --product-url applies only when scraping a single SKU; use productUrl per item in ac-stock-upload.json');
+    console.warn(
+      '⚠  --product-url applies only when scraping a single SKU; use productUrl per item in ac-stock-upload.json',
+    );
   }
 
   if (force) {
@@ -333,9 +400,13 @@ async function main() {
   }
 
   const failed = results.filter((r) => !r.ok);
-  console.log(`\n📊 Done: ${results.length - failed.length} ok, ${failed.length} failed`);
+  console.log(
+    `\n📊 Done: ${results.length - failed.length} ok, ${failed.length} failed`,
+  );
   if (failed.length) {
-    console.log('   Run ac:verify after fixing URLs. Failed SKUs keep Unsplash placeholders after merge-and-seed.');
+    console.log(
+      '   Run ac:verify after fixing URLs. Failed SKUs keep Unsplash placeholders after merge-and-seed.',
+    );
     process.exitCode = 1;
   }
 }

@@ -97,7 +97,7 @@ export class JobDispatchService {
       const now = new Date();
       const expiresAt = new Date(now.getTime() + DISPATCH_TTL_MS);
       const eligible = await this.findEligibleTechnicians(booking);
-      const ids = eligible.map((t) => t._id as Types.ObjectId);
+      const ids = eligible.map((t) => t._id);
 
       // Conditional update: only rebroadcast if the booking is still unclaimed.
       // A technician may have claimed it between the read above and this write.
@@ -139,7 +139,7 @@ export class JobDispatchService {
       await Promise.all(
         eligible.map((tech) =>
           this.notificationDispatch.notify(
-            (tech._id as Types.ObjectId).toString(),
+            tech._id.toString(),
             'NEW_JOB',
             'New job available',
             `${serviceName} job in ${pin} — claim it before another technician does.`,

@@ -23,7 +23,9 @@ export class EarningsService {
   }) {
     return this.earningModel.create({
       technicianId: new Types.ObjectId(data.technicianId),
-      bookingId: data.bookingId ? new Types.ObjectId(data.bookingId) : undefined,
+      bookingId: data.bookingId
+        ? new Types.ObjectId(data.bookingId)
+        : undefined,
       amount: data.amount,
       type: data.type,
       paymentMethod: data.paymentMethod,
@@ -68,10 +70,13 @@ export class EarningsService {
     );
   }
 
-  async getSummary(technicianId: string, period: 'daily' | 'weekly' | 'monthly' = 'daily') {
+  async getSummary(
+    technicianId: string,
+    period: 'daily' | 'weekly' | 'monthly' = 'daily',
+  ) {
     const techObjectId = new Types.ObjectId(technicianId);
     const now = new Date();
-    let from = new Date();
+    const from = new Date();
 
     if (period === 'weekly') from.setDate(now.getDate() - 7);
     else if (period === 'monthly') from.setMonth(now.getMonth() - 1);
@@ -80,7 +85,9 @@ export class EarningsService {
     const [totals, byType] = await Promise.all([
       this.earningModel.aggregate([
         { $match: { technicianId: techObjectId, earnedAt: { $gte: from } } },
-        { $group: { _id: null, total: { $sum: '$amount' }, count: { $sum: 1 } } },
+        {
+          $group: { _id: null, total: { $sum: '$amount' }, count: { $sum: 1 } },
+        },
       ]),
       this.earningModel.aggregate([
         { $match: { technicianId: techObjectId, earnedAt: { $gte: from } } },
@@ -88,7 +95,9 @@ export class EarningsService {
       ]),
     ]);
 
-    const typeMap = Object.fromEntries(byType.map((row) => [row._id, row.total]));
+    const typeMap = Object.fromEntries(
+      byType.map((row) => [row._id, row.total]),
+    );
     return {
       period,
       total: totals[0]?.total || 0,
@@ -112,10 +121,12 @@ export class EarningsService {
   }
 
   async getById(technicianId: string, id: string) {
-    const earning = await this.earningModel.findOne({
-      _id: id,
-      technicianId: new Types.ObjectId(technicianId),
-    }).lean();
+    const earning = await this.earningModel
+      .findOne({
+        _id: id,
+        technicianId: new Types.ObjectId(technicianId),
+      })
+      .lean();
     if (!earning) throw new NotFoundException('Transaction not found');
     return this.toHistoryItem(earning);
   }

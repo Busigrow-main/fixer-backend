@@ -12,7 +12,12 @@ import { AuthGuard } from '@nestjs/passport';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CustomerAppliancesService } from './customer-appliances.service';
-import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { JWT_AUTH } from '../common/swagger';
 import { PhoneBodyDto } from '../common/body.dto';
 import { MapSerialDto } from '../technician-platform/dtos/technician-api.dto';
@@ -74,10 +79,7 @@ export class AdminApplianceMappingsController {
 
   @Post(':serial/phones')
   @ApiOperation({ summary: 'Add another phone to a serial mapping' })
-  async addPhone(
-    @Param('serial') serial: string,
-    @Body() body: PhoneBodyDto,
-  ) {
+  async addPhone(@Param('serial') serial: string, @Body() body: PhoneBodyDto) {
     return this.customerAppliancesService.addPhoneToSerial(serial, body.phone);
   }
 }

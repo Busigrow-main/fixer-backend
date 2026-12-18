@@ -24,7 +24,10 @@ async function seed() {
     for (const entry of PINCODES) {
       await collection.updateOne(
         { pincode: entry.pincode },
-        { $set: { ...entry, isActive: true, updatedAt: now }, $setOnInsert: { createdAt: now } },
+        {
+          $set: { ...entry, isActive: true, updatedAt: now },
+          $setOnInsert: { createdAt: now },
+        },
         { upsert: true },
       );
     }
@@ -32,7 +35,9 @@ async function seed() {
       { pincode: { $nin: codes }, isActive: { $ne: false } },
       { $set: { isActive: false, updatedAt: now } },
     );
-    console.log(`${name}: active = ${codes.join(', ')}; deactivated ${off.modifiedCount} others`);
+    console.log(
+      `${name}: active = ${codes.join(', ')}; deactivated ${off.modifiedCount} others`,
+    );
   }
   await mongoose.disconnect();
 }

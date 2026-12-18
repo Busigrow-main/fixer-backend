@@ -19,7 +19,9 @@ export class InstallationController {
   constructor(private readonly installationService: InstallationService) {}
 
   @Get('options')
-  @ApiOperation({ summary: 'Installation options and charges for a product and pincode' })
+  @ApiOperation({
+    summary: 'Installation options and charges for a product and pincode',
+  })
   getOptions(@Query() query: InstallationOptionsQueryDto) {
     return this.installationService.getOptions(
       query.productId,

@@ -9,13 +9,25 @@ import { execSync } from 'child_process';
 import * as path from 'path';
 import { getArg, parseArgs } from './lib/cli';
 import { MANIFEST_JSON, SEED_JSON, ENV_PATH } from './lib/paths';
-import type { CloudinaryManifest, DescriptionSection, SeedApplianceDoc } from './lib/types';
+import type {
+  CloudinaryManifest,
+  DescriptionSection,
+  SeedApplianceDoc,
+} from './lib/types';
 
 dotenv.config({ path: ENV_PATH });
 
-const SECTION_TYPES_WITH_IMAGE = new Set(['hero', 'image_text', 'banner', 'image_full']);
+const SECTION_TYPES_WITH_IMAGE = new Set([
+  'hero',
+  'image_text',
+  'banner',
+  'image_full',
+]);
 
-function sortCloudinaryUrls(urls: string[], files: Record<string, string>): string[] {
+function sortCloudinaryUrls(
+  urls: string[],
+  files: Record<string, string>,
+): string[] {
   const order = Object.keys(files).sort();
   const byUrl = new Map(Object.entries(files).map(([k, v]) => [v, k]));
   return [...urls].sort((a, b) => {
@@ -46,8 +58,13 @@ function applyImagesToSections(
   });
 }
 
-function mergeManifestIntoSeed(manifest: CloudinaryManifest): { updated: string[]; skipped: string[] } {
-  const products = JSON.parse(fs.readFileSync(SEED_JSON, 'utf-8')) as SeedApplianceDoc[];
+function mergeManifestIntoSeed(manifest: CloudinaryManifest): {
+  updated: string[];
+  skipped: string[];
+} {
+  const products = JSON.parse(
+    fs.readFileSync(SEED_JSON, 'utf-8'),
+  ) as SeedApplianceDoc[];
   const updated: string[] = [];
   const skipped: string[] = [];
 
@@ -55,13 +72,19 @@ function mergeManifestIntoSeed(manifest: CloudinaryManifest): { updated: string[
     const entry = manifest.skus[doc.sku];
     if (!entry?.images?.length) {
       skipped.push(doc.sku);
-      console.log(`   ⏭  ${doc.sku}: no Cloudinary images — keeping Unsplash placeholders`);
+      console.log(
+        `   ⏭  ${doc.sku}: no Cloudinary images — keeping Unsplash placeholders`,
+      );
       continue;
     }
 
     const images = sortCloudinaryUrls(entry.images, entry.files);
     doc.images = images;
-    doc.descriptionSections = applyImagesToSections(doc.descriptionSections, images, doc.name);
+    doc.descriptionSections = applyImagesToSections(
+      doc.descriptionSections,
+      images,
+      doc.name,
+    );
     if (doc.descriptionSections?.[0]?.type === 'hero' && images[0]) {
       const hero = doc.descriptionSections[0];
       hero.imageUrl = images[0];
@@ -88,19 +111,29 @@ async function main() {
     process.env.npm_lifecycle_event === 'ac:seed';
 
   if (!fs.existsSync(MANIFEST_JSON)) {
-    throw new Error(`Manifest not found: ${MANIFEST_JSON}. Run npm run ac:upload first.`);
+    throw new Error(
+      `Manifest not found: ${MANIFEST_JSON}. Run npm run ac:upload first.`,
+    );
   }
 
-  const manifest = JSON.parse(fs.readFileSync(MANIFEST_JSON, 'utf-8')) as CloudinaryManifest;
-  console.log(`📝 Merging manifest (${Object.keys(manifest.skus).length} SKUs) into ${SEED_JSON}\n`);
+  const manifest = JSON.parse(
+    fs.readFileSync(MANIFEST_JSON, 'utf-8'),
+  ) as CloudinaryManifest;
+  console.log(
+    `📝 Merging manifest (${Object.keys(manifest.skus).length} SKUs) into ${SEED_JSON}\n`,
+  );
 
   const { updated, skipped } = mergeManifestIntoSeed(manifest);
-  console.log(`\n📊 Merge: ${updated.length} updated, ${skipped.length} unchanged (fallbacks)`);
+  console.log(
+    `\n📊 Merge: ${updated.length} updated, ${skipped.length} unchanged (fallbacks)`,
+  );
 
   if (shouldSeed) {
     await runSeed();
   } else {
-    console.log('\nℹ️  Skipping MongoDB seed (pass --seed or use npm run ac:seed)');
+    console.log(
+      '\nℹ️  Skipping MongoDB seed (pass --seed or use npm run ac:seed)',
+    );
   }
 }
 

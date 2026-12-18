@@ -1,4 +1,3 @@
-
 import {
   BadRequestException,
   Injectable,
@@ -23,7 +22,9 @@ export class OffersService {
   ) {}
 
   private cleanText(value: unknown, maxLength: number): string {
-    return String(value ?? '').trim().slice(0, maxLength);
+    return String(value ?? '')
+      .trim()
+      .slice(0, maxLength);
   }
 
   private cleanHref(value: unknown): string {
@@ -70,9 +71,7 @@ export class OffersService {
     const endsAt = this.cleanDate(input.endsAt);
 
     if (startsAt && endsAt && endsAt <= startsAt) {
-      throw new BadRequestException(
-        'End date must be after start date',
-      );
+      throw new BadRequestException('End date must be after start date');
     }
 
     // Normalize and validate the offer theme.
@@ -82,8 +81,7 @@ export class OffersService {
       throw new BadRequestException('Invalid offer theme');
     }
 
-    const normalizedTheme =
-      theme as (typeof OFFER_THEMES)[number];
+    const normalizedTheme = theme as (typeof OFFER_THEMES)[number];
 
     // Normalize and validate the offer audience.
     const audience = String(input.audience || 'ALL').toUpperCase();
@@ -92,8 +90,7 @@ export class OffersService {
       throw new BadRequestException('Invalid offer audience');
     }
 
-    const normalizedAudience =
-      audience as (typeof OFFER_AUDIENCES)[number];
+    const normalizedAudience = audience as (typeof OFFER_AUDIENCES)[number];
 
     return {
       title,
@@ -102,10 +99,7 @@ export class OffersService {
       badge: this.cleanText(input.badge || 'Limited time', 32),
       couponCode: this.cleanText(input.couponCode, 24).toUpperCase(),
       imageUrl: this.cleanImageUrl(input.imageUrl),
-      ctaLabel: this.cleanText(
-        input.ctaLabel || 'Explore offer',
-        32,
-      ),
+      ctaLabel: this.cleanText(input.ctaLabel || 'Explore offer', 32),
       ctaHref: this.cleanHref(input.ctaHref),
       theme: normalizedTheme,
       audience: normalizedAudience,
@@ -118,7 +112,9 @@ export class OffersService {
   }
 
   async findLiveShopCoupon(code: string) {
-    const couponCode = String(code || '').trim().toUpperCase();
+    const couponCode = String(code || '')
+      .trim()
+      .toUpperCase();
 
     if (!couponCode) {
       throw new BadRequestException('Coupon code is required');
@@ -133,16 +129,10 @@ export class OffersService {
         audience: { $in: ['ALL', 'SHOP'] },
         $and: [
           {
-            $or: [
-              { startsAt: null },
-              { startsAt: { $lte: now } },
-            ],
+            $or: [{ startsAt: null }, { startsAt: { $lte: now } }],
           },
           {
-            $or: [
-              { endsAt: null },
-              { endsAt: { $gt: now } },
-            ],
+            $or: [{ endsAt: null }, { endsAt: { $gt: now } }],
           },
         ],
       })
@@ -164,16 +154,10 @@ export class OffersService {
         isActive: true,
         $and: [
           {
-            $or: [
-              { startsAt: null },
-              { startsAt: { $lte: now } },
-            ],
+            $or: [{ startsAt: null }, { startsAt: { $lte: now } }],
           },
           {
-            $or: [
-              { endsAt: null },
-              { endsAt: { $gt: now } },
-            ],
+            $or: [{ endsAt: null }, { endsAt: { $gt: now } }],
           },
         ],
       })
@@ -256,9 +240,7 @@ export class OffersService {
       throw new BadRequestException('Invalid offer id');
     }
 
-    const offer = await this.offerModel
-      .findByIdAndDelete(id)
-      .exec();
+    const offer = await this.offerModel.findByIdAndDelete(id).exec();
 
     if (!offer) {
       throw new NotFoundException('Offer not found');

@@ -35,7 +35,9 @@ export class EmailOtpService {
     }
 
     if (isProd) {
-      throw new Error('Email is not configured in production (set SES_FROM_EMAIL)');
+      throw new Error(
+        'Email is not configured in production (set SES_FROM_EMAIL)',
+      );
     }
 
     this.logger.log(`[EMAIL OTP] ${email}: ${code}`);

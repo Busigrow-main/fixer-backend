@@ -22,7 +22,8 @@ export function setupSwagger(app: INestApplication) {
         type: 'http',
         scheme: 'bearer',
         bearerFormat: 'JWT',
-        description: 'Paste the access_token from login / quick-login / technician verify-otp.',
+        description:
+          'Paste the access_token from login / quick-login / technician verify-otp.',
       },
       JWT_AUTH,
     )

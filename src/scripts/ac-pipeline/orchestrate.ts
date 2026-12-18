@@ -25,7 +25,11 @@ function runNpm(script: string, extraArgs: string[] = []): Promise<number> {
   });
 }
 
-async function runParallelScrapes(skus: string[], parallel: number, extraArgs: string[]): Promise<number> {
+async function runParallelScrapes(
+  skus: string[],
+  parallel: number,
+  extraArgs: string[],
+): Promise<number> {
   const queue = [...skus];
   let failed = 0;
 
@@ -39,7 +43,9 @@ async function runParallelScrapes(skus: string[], parallel: number, extraArgs: s
     }
   }
 
-  await Promise.all(Array.from({ length: Math.min(parallel, skus.length) }, () => worker()));
+  await Promise.all(
+    Array.from({ length: Math.min(parallel, skus.length) }, () => worker()),
+  );
   return failed;
 }
 
@@ -58,7 +64,9 @@ async function main() {
   for (const item of items) {
     fs.mkdirSync(path.join(IMAGES_ROOT, item.itemCode), { recursive: true });
   }
-  console.log(`📁 Prepared ${items.length} image folder(s) under ${IMAGES_ROOT}`);
+  console.log(
+    `📁 Prepared ${items.length} image folder(s) under ${IMAGES_ROOT}`,
+  );
 
   const steps =
     step === 'all' ? ['scrape', 'verify', 'upload', 'seed'] : [step];
@@ -84,17 +92,24 @@ async function main() {
       }
       const code = await runNpm('ac:verify', passArgs);
       if (code !== 0) {
-        console.error('Verify step failed — fix images/URLs before upload. Use --skip-verify to override.');
+        console.error(
+          'Verify step failed — fix images/URLs before upload. Use --skip-verify to override.',
+        );
         process.exit(code);
       }
     } else if (s === 'upload') {
       const code = await runNpm('ac:upload', passArgs);
       if (code !== 0) process.exit(code);
     } else if (s === 'merge' || s === 'seed') {
-      const code = await runNpm(s === 'seed' ? 'ac:seed' : 'ac:merge', passArgs);
+      const code = await runNpm(
+        s === 'seed' ? 'ac:seed' : 'ac:merge',
+        passArgs,
+      );
       if (code !== 0) process.exit(code);
     } else {
-      throw new Error(`Unknown step: ${s}. Use scrape|verify|upload|merge|seed|all`);
+      throw new Error(
+        `Unknown step: ${s}. Use scrape|verify|upload|merge|seed|all`,
+      );
     }
   }
 

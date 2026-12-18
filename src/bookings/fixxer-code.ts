@@ -19,9 +19,9 @@ export type FixxerCodeFields = {
   fixxerCodeIssuedAt: Date;
 };
 
-export function stripFixxerCodeSecrets<T extends Record<string, any> | null | undefined>(
-  doc: T,
-): T {
+export function stripFixxerCodeSecrets<
+  T extends Record<string, any> | null | undefined,
+>(doc: T): T {
   if (!doc || typeof doc !== 'object') return doc;
   for (const field of SECRET_FIELDS) {
     delete (doc as Record<string, unknown>)[field];
@@ -67,7 +67,10 @@ export function issueFixxerCode(): { code: string; fields: FixxerCodeFields } {
   const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
   const iv = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', encryptionKey(), iv);
-  const ciphertext = Buffer.concat([cipher.update(code, 'utf8'), cipher.final()]);
+  const ciphertext = Buffer.concat([
+    cipher.update(code, 'utf8'),
+    cipher.final(),
+  ]);
   return {
     code,
     fields: {
@@ -79,12 +82,21 @@ export function issueFixxerCode(): { code: string; fields: FixxerCodeFields } {
   };
 }
 
-export function decryptFixxerCode(booking: {
-  fixxerCodeCiphertext?: string;
-  fixxerCodeIv?: string;
-  fixxerCodeAuthTag?: string;
-} | null | undefined): string | null {
-  if (!booking?.fixxerCodeCiphertext || !booking.fixxerCodeIv || !booking.fixxerCodeAuthTag) {
+export function decryptFixxerCode(
+  booking:
+    | {
+        fixxerCodeCiphertext?: string;
+        fixxerCodeIv?: string;
+        fixxerCodeAuthTag?: string;
+      }
+    | null
+    | undefined,
+): string | null {
+  if (
+    !booking?.fixxerCodeCiphertext ||
+    !booking.fixxerCodeIv ||
+    !booking.fixxerCodeAuthTag
+  ) {
     return null;
   }
   try {
@@ -103,7 +115,10 @@ export function decryptFixxerCode(booking: {
   }
 }
 
-export function fixxerCodesMatch(stored: string | null, submitted: unknown): boolean {
+export function fixxerCodesMatch(
+  stored: string | null,
+  submitted: unknown,
+): boolean {
   const left = String(stored || '').replace(/\D/g, '');
   const right = String(submitted || '').replace(/\D/g, '');
   if (left.length !== 6 || right.length !== 6) return false;

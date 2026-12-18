@@ -41,7 +41,9 @@ export class OtpService {
 
     const valid = await bcrypt.compare(code, session.codeHash);
     if (!valid) {
-      await this.otpModel.findByIdAndUpdate(session._id, { $inc: { attempts: 1 } });
+      await this.otpModel.findByIdAndUpdate(session._id, {
+        $inc: { attempts: 1 },
+      });
       return false;
     }
 

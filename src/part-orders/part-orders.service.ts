@@ -193,7 +193,7 @@ export class PartOrdersService {
 
   async findTrackingForUser(id: string, userId: string) {
     const order = await this.findOneForUser(id, userId);
-    const doc = order as any;
+    const doc = order;
     return {
       orderId: String(doc._id),
       orderType: doc.orderType,

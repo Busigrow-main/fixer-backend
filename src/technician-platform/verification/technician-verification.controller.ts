@@ -10,7 +10,9 @@ import { UploadVerificationDocumentDto } from '../dtos/technician-api.dto';
 @ApiTags('Technician verification')
 @Controller('v1/verification')
 export class TechnicianVerificationController {
-  constructor(private readonly verificationService: TechnicianVerificationService) {}
+  constructor(
+    private readonly verificationService: TechnicianVerificationService,
+  ) {}
 
   @UseGuards(AuthGuard('jwt'), TechnicianGuard)
   @ApiBearerAuth(JWT_AUTH)

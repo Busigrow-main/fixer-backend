@@ -24,7 +24,10 @@ export class NotificationsController {
     @CurrentTechnician() technician: any,
     @Body() body: NotificationReadDto,
   ) {
-    return this.notificationsService.markRead(technician._id.toString(), body.notificationIds);
+    return this.notificationsService.markRead(
+      technician._id.toString(),
+      body.notificationIds,
+    );
   }
 
   @Post('register-token')
@@ -32,6 +35,9 @@ export class NotificationsController {
     @CurrentTechnician() technician: any,
     @Body() body: PushTokenDto,
   ) {
-    return this.notificationsService.registerPushToken(technician._id.toString(), body.token);
+    return this.notificationsService.registerPushToken(
+      technician._id.toString(),
+      body.token,
+    );
   }
 }

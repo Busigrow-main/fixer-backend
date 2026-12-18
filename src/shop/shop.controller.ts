@@ -13,14 +13,18 @@ export class ShopController {
   ) {}
 
   @Get('status')
-  @ApiOperation({ summary: 'Public Fixxer Shop availability / maintenance flag' })
+  @ApiOperation({
+    summary: 'Public Fixxer Shop availability / maintenance flag',
+  })
   getStatus() {
     return this.shopSettings.getPublicStatus();
   }
 
   @Get('home')
   @UseGuards(ShopMaintenanceGuard)
-  @ApiOperation({ summary: 'Shop hub cards: appliances and spare parts in rupees' })
+  @ApiOperation({
+    summary: 'Shop hub cards: appliances and spare parts in rupees',
+  })
   @ApiQuery({ name: 'limit', required: false, example: 8 })
   @ApiQuery({ name: 'page', required: false, example: 1 })
   getHome(@Query('limit') limit?: string, @Query('page') page?: string) {

@@ -5,7 +5,12 @@ export type NotificationDocument = Notification & Document;
 
 @Schema({ timestamps: true })
 export class Notification {
-  @Prop({ type: Types.ObjectId, ref: 'Technician', required: true, index: true })
+  @Prop({
+    type: Types.ObjectId,
+    ref: 'Technician',
+    required: true,
+    index: true,
+  })
   technicianId: Types.ObjectId;
 
   @Prop({ required: true })

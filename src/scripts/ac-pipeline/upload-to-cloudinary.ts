@@ -41,14 +41,22 @@ async function uploadFile(
         resource_type: 'image',
       },
       (err, result) => {
-        if (err || !result?.secure_url) reject(err ?? new Error('No upload result'));
-        else resolve({ secure_url: result.secure_url, public_id: result.public_id });
+        if (err || !result?.secure_url)
+          reject(err ?? new Error('No upload result'));
+        else
+          resolve({
+            secure_url: result.secure_url,
+            public_id: result.public_id,
+          });
       },
     );
   });
 }
 
-async function uploadSkuFolder(sku: string, slug: string): Promise<CloudinarySkuManifest | null> {
+async function uploadSkuFolder(
+  sku: string,
+  slug: string,
+): Promise<CloudinarySkuManifest | null> {
   const dir = skuImageDir(sku);
   const files = listImageFiles(dir);
   if (!files.length) {
@@ -74,8 +82,10 @@ async function uploadSkuFolder(sku: string, slug: string): Promise<CloudinarySku
   }
 
   manifest.images.sort((a, b) => {
-    const fa = Object.entries(manifest.files).find(([, url]) => url === a)?.[0] ?? '';
-    const fb = Object.entries(manifest.files).find(([, url]) => url === b)?.[0] ?? '';
+    const fa =
+      Object.entries(manifest.files).find(([, url]) => url === a)?.[0] ?? '';
+    const fb =
+      Object.entries(manifest.files).find(([, url]) => url === b)?.[0] ?? '';
     return fa.localeCompare(fb);
   });
 
@@ -106,14 +116,18 @@ async function main() {
 
   if (fs.existsSync(MANIFEST_JSON) && !skuFilter) {
     try {
-      const prev = JSON.parse(fs.readFileSync(MANIFEST_JSON, 'utf-8')) as CloudinaryManifest;
+      const prev = JSON.parse(
+        fs.readFileSync(MANIFEST_JSON, 'utf-8'),
+      ) as CloudinaryManifest;
       manifest.skus = { ...prev.skus };
     } catch {
       /* fresh manifest */
     }
   }
 
-  console.log(`☁️  Uploading to Cloudinary folder: ${manifest.cloudinaryFolder}\n`);
+  console.log(
+    `☁️  Uploading to Cloudinary folder: ${manifest.cloudinaryFolder}\n`,
+  );
 
   for (const item of items) {
     const slug = slugForSku(item.itemCode);

@@ -13,17 +13,16 @@ import { TechnicianGuard } from '../common/technician.guard';
 import { CurrentTechnician } from '../common/decorators';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JWT_AUTH } from '../../common/swagger';
-import {
-  PincodeBodyDto,
-  ServiceCategoriesDto,
-} from '../../common/body.dto';
+import { PincodeBodyDto, ServiceCategoriesDto } from '../../common/body.dto';
 import { OnboardingEventDto } from '../dtos/technician-api.dto';
 import { webhookSecretMatches } from '../../common/webhook-secret';
 
 @ApiTags('Technician onboarding')
 @Controller('v1/onboarding')
 export class TechnicianOnboardingController {
-  constructor(private readonly onboardingService: TechnicianOnboardingService) {}
+  constructor(
+    private readonly onboardingService: TechnicianOnboardingService,
+  ) {}
 
   @UseGuards(AuthGuard('jwt'), TechnicianGuard)
   @ApiBearerAuth(JWT_AUTH)
@@ -74,7 +73,9 @@ export class TechnicianOnboardingController {
   @ApiBearerAuth(JWT_AUTH)
   @Post('pay-joining-fee')
   payJoiningFee(@CurrentTechnician() technician: any) {
-    return this.onboardingService.createJoiningFeeOrder(technician._id.toString());
+    return this.onboardingService.createJoiningFeeOrder(
+      technician._id.toString(),
+    );
   }
 
   @Post('payment/webhook')

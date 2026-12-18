@@ -15,11 +15,17 @@ import { buildVerifyReport, type VerifyReport } from './lib/verify-images';
 dotenv.config({ path: ENV_PATH });
 
 function printReport(report: VerifyReport): void {
-  console.log(`\n📋 Verify report: ${report.passCount} pass, ${report.failCount} fail`);
+  console.log(
+    `\n📋 Verify report: ${report.passCount} pass, ${report.failCount} fail`,
+  );
   if (report.duplicateHashes.length) {
-    console.log(`\n⚠  Cross-SKU duplicate hashes (${report.duplicateHashes.length}):`);
+    console.log(
+      `\n⚠  Cross-SKU duplicate hashes (${report.duplicateHashes.length}):`,
+    );
     for (const dup of report.duplicateHashes.slice(0, 10)) {
-      console.log(`   ${dup.hash.slice(0, 12)}… → SKUs: ${dup.skus.join(', ')}`);
+      console.log(
+        `   ${dup.hash.slice(0, 12)}… → SKUs: ${dup.skus.join(', ')}`,
+      );
     }
     if (report.duplicateHashes.length > 10) {
       console.log(`   … and ${report.duplicateHashes.length - 10} more`);
@@ -50,7 +56,9 @@ async function main() {
   printReport(report);
 
   if (report.failCount > 0 && !warnOnly) {
-    console.error(`\n❌ ${report.failCount} SKU(s) failed verification. Fix images or URLs, then re-scrape.`);
+    console.error(
+      `\n❌ ${report.failCount} SKU(s) failed verification. Fix images or URLs, then re-scrape.`,
+    );
     console.error('   npm run ac:scrape -- --sku=<code> --force');
     console.error('   npm run ac:verify -- --sku=<code>');
     process.exitCode = 1;

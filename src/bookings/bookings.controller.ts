@@ -38,11 +38,7 @@ export class BookingsController {
     @Param('id') id: string,
     @Body() body: ReasonDto,
   ) {
-    return this.bookingsService.cancelBooking(
-      id,
-      req.user.userId,
-      body.reason,
-    );
+    return this.bookingsService.cancelBooking(id, req.user.userId, body.reason);
   }
 
   @Post('bookings')
@@ -51,10 +47,7 @@ export class BookingsController {
     @Request() req: any,
     @Body() createBookingDto: CreateBookingDto,
   ) {
-    return this.bookingsService.create(
-      createBookingDto,
-      req.user.userId,
-    );
+    return this.bookingsService.create(createBookingDto, req.user.userId);
   }
 
   @Post('user/bookings/:id/claim-warranty')

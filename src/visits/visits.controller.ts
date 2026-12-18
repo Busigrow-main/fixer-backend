@@ -30,7 +30,11 @@ export class VisitsController {
   }
 
   @Post(':id/parts')
-  addSparePart(@Param('id') id: string, @Body() partData: any, @Req() req: any) {
+  addSparePart(
+    @Param('id') id: string,
+    @Body() partData: any,
+    @Req() req: any,
+  ) {
     return this.visitsService.addSparePartToVisit(id, partData, {
       actorRole: 'ADMIN',
       actorId: req.user?.userId || req.user?.sub,

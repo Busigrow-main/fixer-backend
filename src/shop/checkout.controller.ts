@@ -23,7 +23,9 @@ export class CheckoutController {
   constructor(private readonly checkoutService: CheckoutService) {}
 
   @Post('quote')
-  @ApiOperation({ summary: 'Validate cart, delivery, installation, and discounts' })
+  @ApiOperation({
+    summary: 'Validate cart, delivery, installation, and discounts',
+  })
   quote(@Request() req: any, @Body() dto: CheckoutQuoteDto) {
     return this.checkoutService.quote(req.user.userId, dto.pincode);
   }

@@ -55,9 +55,7 @@ describe('BookingsService – State Machine', () => {
     onAdminAssigned: jest
       .fn()
       .mockImplementation(async ({ technicianId, previousTechnicianId }) => {
-        const techModel = module.get(
-          getModelToken(Technician.name),
-        ) as Model<any>;
+        const techModel = module.get(getModelToken(Technician.name));
         await techModel.findByIdAndUpdate(technicianId, {
           availabilityStatus: 'ON_JOB',
         });
@@ -73,9 +71,7 @@ describe('BookingsService – State Machine', () => {
     markAvailable: jest
       .fn()
       .mockImplementation(async (technicianId: string) => {
-        const techModel = module.get(
-          getModelToken(Technician.name),
-        ) as Model<any>;
+        const techModel = module.get(getModelToken(Technician.name));
         await techModel.updateOne(
           { _id: technicianId, availabilityStatus: 'ON_JOB' },
           { availabilityStatus: 'AVAILABLE' },
@@ -83,9 +79,7 @@ describe('BookingsService – State Machine', () => {
         return 'AVAILABLE';
       }),
     markOnJob: jest.fn().mockImplementation(async (technicianId: string) => {
-      const techModel = module.get(
-        getModelToken(Technician.name),
-      ) as Model<any>;
+      const techModel = module.get(getModelToken(Technician.name));
       await techModel.findByIdAndUpdate(technicianId, {
         availabilityStatus: 'ON_JOB',
       });
@@ -94,9 +88,7 @@ describe('BookingsService – State Machine', () => {
     onJobCancelled: jest
       .fn()
       .mockImplementation(async (technicianId: string) => {
-        const techModel = module.get(
-          getModelToken(Technician.name),
-        ) as Model<any>;
+        const techModel = module.get(getModelToken(Technician.name));
         await techModel.findByIdAndUpdate(technicianId, {
           availabilityStatus: 'AVAILABLE',
         });
@@ -279,7 +271,7 @@ describe('BookingsService – State Machine', () => {
   });
 
   async function createEligibleTech(overrides: Record<string, unknown> = {}) {
-    const techModel = module.get(getModelToken(Technician.name)) as Model<any>;
+    const techModel = module.get(getModelToken(Technician.name));
     return techModel.create({
       name: 'Tech',
       phone: String(9000000000 + Math.floor(Math.random() * 99999999)),
@@ -386,7 +378,7 @@ describe('BookingsService – State Machine', () => {
   });
 
   it('assignTechnician sets the tech ON_JOB and frees the previous tech', async () => {
-    const techModel = module.get(getModelToken(Technician.name)) as Model<any>;
+    const techModel = module.get(getModelToken(Technician.name));
     await techModel.deleteMany({});
     const techA = await createEligibleTech({
       name: 'Tech A',
@@ -494,8 +486,7 @@ describe('BookingsService – State Machine', () => {
   });
 
   describe('technician is released when a job is cancelled', () => {
-    const techModel = () =>
-      module.get(getModelToken(Technician.name)) as Model<any>;
+    const techModel = () => module.get(getModelToken(Technician.name));
     const availability = async (id: Types.ObjectId) =>
       (await techModel().findById(id).lean().exec())!.availabilityStatus;
 
@@ -576,8 +567,7 @@ describe('BookingsService – State Machine', () => {
   });
 
   describe('admin-managed flows keep technician availability correct', () => {
-    const techModel = () =>
-      module.get(getModelToken(Technician.name)) as Model<any>;
+    const techModel = () => module.get(getModelToken(Technician.name));
     const availability = async (id: Types.ObjectId) =>
       (await techModel().findById(id).lean().exec())!.availabilityStatus;
 

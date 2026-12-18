@@ -38,7 +38,8 @@ export class OpsSettingsService {
       visitOverdueHours:
         settings.visitOverdueHours ?? DEFAULT_OPS_THRESHOLDS.visitOverdueHours,
       reviewOverdueHours:
-        settings.reviewOverdueHours ?? DEFAULT_OPS_THRESHOLDS.reviewOverdueHours,
+        settings.reviewOverdueHours ??
+        DEFAULT_OPS_THRESHOLDS.reviewOverdueHours,
       alertCooldownMinutes:
         settings.alertCooldownMinutes ??
         DEFAULT_OPS_THRESHOLDS.alertCooldownMinutes,

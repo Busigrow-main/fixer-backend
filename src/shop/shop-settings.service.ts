@@ -15,12 +15,15 @@ export class ShopSettingsService {
   ) {}
 
   async getSettings(): Promise<ShopSettingsDocument> {
-    const existing = await this.settingsModel.findOne({ key: SHOP_SETTINGS_KEY }).exec();
+    const existing = await this.settingsModel
+      .findOne({ key: SHOP_SETTINGS_KEY })
+      .exec();
     if (existing) return existing;
     return this.settingsModel.create({
       key: SHOP_SETTINGS_KEY,
       maintenanceEnabled: false,
-      maintenanceMessage: 'Fixxer Shop is under maintenance. Please check back soon.',
+      maintenanceMessage:
+        'Fixxer Shop is under maintenance. Please check back soon.',
     });
   }
 

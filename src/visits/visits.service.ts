@@ -577,7 +577,7 @@ export class VisitsService {
       await session.withTransaction(async () => {
         const retry = await findPrevious(session);
         if (retry) {
-          issuedUsage = retry as SparePartUsageDocument;
+          issuedUsage = retry;
           return;
         }
 

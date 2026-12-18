@@ -1,4 +1,3 @@
-
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
 
@@ -70,10 +69,7 @@ export const SettlementItemSchema =
   SchemaFactory.createForClass(SettlementItem);
 
 // Never include the same earning twice in one settlement.
-SettlementItemSchema.index(
-  { settlementId: 1, earningId: 1 },
-  { unique: true },
-);
+SettlementItemSchema.index({ settlementId: 1, earningId: 1 }, { unique: true });
 
 // An earning can belong to only one active or finalized settlement.
 // RELEASED is retained for audit-compatible legacy/manual workflows; preparation

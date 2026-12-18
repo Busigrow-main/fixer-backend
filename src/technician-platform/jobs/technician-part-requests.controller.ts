@@ -10,7 +10,12 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
-import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { JWT_AUTH } from '../../common/swagger';
 import { TechnicianGuard } from '../common/technician.guard';
 import { RequireActiveTechnician } from '../common/require-active.decorator';
@@ -27,9 +32,17 @@ import { TechnicianPartRequestsService } from '../../visits/technician-part-requ
 @Controller('v1/jobs/:jobId/part-requests')
 @UseGuards(AuthGuard('jwt'), TechnicianGuard)
 @RequireActiveTechnician()
-@UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
+@UsePipes(
+  new ValidationPipe({
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    transform: true,
+  }),
+)
 export class TechnicianPartRequestsController {
-  constructor(private readonly partRequestsService: TechnicianPartRequestsService) {}
+  constructor(
+    private readonly partRequestsService: TechnicianPartRequestsService,
+  ) {}
 
   @Get()
   @ApiQuery({ name: 'page', required: false })
@@ -41,18 +54,27 @@ export class TechnicianPartRequestsController {
     @Query('limit') limit = '20',
   ) {
     return this.partRequestsService.listForTechnician(
-      technician._id.toString(), jobId, Number(page), Number(limit),
+      technician._id.toString(),
+      jobId,
+      Number(page),
+      Number(limit),
     );
   }
 
   @Post()
-  @ApiOperation({ summary: 'Request Fixxer inventory parts for an accepted job visit' })
+  @ApiOperation({
+    summary: 'Request Fixxer inventory parts for an accepted job visit',
+  })
   create(
     @CurrentTechnician() technician: any,
     @Param('jobId') jobId: string,
     @Body() body: CreateTechnicianPartRequestDto,
   ) {
-    return this.partRequestsService.create(technician._id.toString(), jobId, body);
+    return this.partRequestsService.create(
+      technician._id.toString(),
+      jobId,
+      body,
+    );
   }
 
   @Post(':requestId/issue')
@@ -62,7 +84,12 @@ export class TechnicianPartRequestsController {
     @Param('requestId') requestId: string,
     @Body() body: TechnicianPartRequestOperationDto,
   ) {
-    return this.partRequestsService.issue(technician._id.toString(), jobId, requestId, body);
+    return this.partRequestsService.issue(
+      technician._id.toString(),
+      jobId,
+      requestId,
+      body,
+    );
   }
 
   @Post(':requestId/consume')
@@ -72,7 +99,12 @@ export class TechnicianPartRequestsController {
     @Param('requestId') requestId: string,
     @Body() body: TechnicianPartRequestOperationDto,
   ) {
-    return this.partRequestsService.consume(technician._id.toString(), jobId, requestId, body);
+    return this.partRequestsService.consume(
+      technician._id.toString(),
+      jobId,
+      requestId,
+      body,
+    );
   }
 
   @Post(':requestId/returns')
@@ -83,6 +115,11 @@ export class TechnicianPartRequestsController {
     @Param('requestId') requestId: string,
     @Body() body: TechnicianPartRequestReturnDto,
   ) {
-    return this.partRequestsService.returnPart(technician._id.toString(), jobId, requestId, body);
+    return this.partRequestsService.returnPart(
+      technician._id.toString(),
+      jobId,
+      requestId,
+      body,
+    );
   }
 }

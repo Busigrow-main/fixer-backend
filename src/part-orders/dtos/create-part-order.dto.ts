@@ -24,7 +24,11 @@ export class ContactDataDto {
   @MaxLength(80)
   name: string;
 
-  @Transform(({ value }) => String(value || '').replace(/\D/g, '').slice(-10))
+  @Transform(({ value }) =>
+    String(value || '')
+      .replace(/\D/g, '')
+      .slice(-10),
+  )
   @IsString()
   @Matches(/^\d{10}$/)
   phone: string;

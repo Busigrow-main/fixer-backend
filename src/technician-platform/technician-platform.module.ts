@@ -12,20 +12,44 @@ import { WarrantiesModule } from '../warranties/warranties.module';
 import { CustomerAppliancesModule } from '../customer-appliances/customer-appliances.module';
 
 import { OtpSession, OtpSessionSchema } from './schemas/otp-session.schema';
-import { RefreshToken, RefreshTokenSchema } from './schemas/refresh-token.schema';
-import { AllowedPincode, AllowedPincodeSchema } from './schemas/allowed-pincode.schema';
-import { PaymentOrder, PaymentOrderSchema } from './schemas/payment-order.schema';
+import {
+  RefreshToken,
+  RefreshTokenSchema,
+} from './schemas/refresh-token.schema';
+import {
+  AllowedPincode,
+  AllowedPincodeSchema,
+} from './schemas/allowed-pincode.schema';
+import {
+  PaymentOrder,
+  PaymentOrderSchema,
+} from './schemas/payment-order.schema';
 import {
   VerificationDocument,
   VerificationDocumentSchema,
 } from './schemas/verification-document.schema';
-import { Notification, NotificationSchema } from './schemas/notification.schema';
+import {
+  Notification,
+  NotificationSchema,
+} from './schemas/notification.schema';
 import { Earning, EarningSchema } from './schemas/earning.schema';
-import { OnboardingEvent, OnboardingEventSchema } from './schemas/onboarding-event.schema';
-import { OnboardingCall, OnboardingCallSchema } from './schemas/onboarding-call.schema';
+import {
+  OnboardingEvent,
+  OnboardingEventSchema,
+} from './schemas/onboarding-event.schema';
+import {
+  OnboardingCall,
+  OnboardingCallSchema,
+} from './schemas/onboarding-call.schema';
 import { Booking, BookingSchema } from '../bookings/schemas/booking.schema';
-import { Technician, TechnicianSchema } from '../technicians/schemas/technician.schema';
-import { SparePart, SparePartSchema } from '../spare-parts/schemas/spare-part.schema';
+import {
+  Technician,
+  TechnicianSchema,
+} from '../technicians/schemas/technician.schema';
+import {
+  SparePart,
+  SparePartSchema,
+} from '../spare-parts/schemas/spare-part.schema';
 import {
   SparePartUsage,
   SparePartUsageSchema,

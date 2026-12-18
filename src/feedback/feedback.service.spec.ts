@@ -3,7 +3,11 @@ import { getModelToken, MongooseModule } from '@nestjs/mongoose';
 import { Test, TestingModule } from '@nestjs/testing';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { Model, Types } from 'mongoose';
-import { Booking, BookingDocument, BookingSchema } from '../bookings/schemas/booking.schema';
+import {
+  Booking,
+  BookingDocument,
+  BookingSchema,
+} from '../bookings/schemas/booking.schema';
 import { User, UserSchema } from '../users/schemas/user.schema';
 import { FeedbackService } from './feedback.service';
 import {
@@ -11,7 +15,11 @@ import {
   FeedbackFollowUpDocument,
   FeedbackFollowUpSchema,
 } from './schemas/feedback-follow-up.schema';
-import { Feedback, FeedbackDocument, FeedbackSchema } from './schemas/feedback.schema';
+import {
+  Feedback,
+  FeedbackDocument,
+  FeedbackSchema,
+} from './schemas/feedback.schema';
 
 describe('FeedbackService', () => {
   jest.setTimeout(60000);
@@ -75,7 +83,7 @@ describe('FeedbackService', () => {
       jobClosed: true,
       description: 'AC not cooling',
     });
-    bookingId = booking._id as Types.ObjectId;
+    bookingId = booking._id;
   });
 
   it('lets only the booking owner submit, keeps one response, and creates one follow-up for unhappy feedback', async () => {
@@ -87,11 +95,15 @@ describe('FeedbackService', () => {
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
 
-    const first = await service.submitForBooking(String(bookingId), String(userId), {
-      rating: 1,
-      resolved: false,
-      comment: 'Still broken',
-    });
+    const first = await service.submitForBooking(
+      String(bookingId),
+      String(userId),
+      {
+        rating: 1,
+        resolved: false,
+        comment: 'Still broken',
+      },
+    );
     expect(first.rating).toBe(1);
     expect(await feedbackModel.countDocuments()).toBe(1);
     expect(await followUpModel.countDocuments()).toBe(1);
@@ -99,11 +111,15 @@ describe('FeedbackService', () => {
     const booking = await bookingModel.findById(bookingId).exec();
     expect(String(booking?.feedbackId)).toBe(String(first._id));
 
-    const second = await service.submitForBooking(String(bookingId), String(userId), {
-      rating: 2,
-      resolved: false,
-      comment: 'Updated note',
-    });
+    const second = await service.submitForBooking(
+      String(bookingId),
+      String(userId),
+      {
+        rating: 2,
+        resolved: false,
+        comment: 'Updated note',
+      },
+    );
     expect(String(second._id)).toBe(String(first._id));
     expect(second.rating).toBe(2);
     expect(await feedbackModel.countDocuments()).toBe(1);

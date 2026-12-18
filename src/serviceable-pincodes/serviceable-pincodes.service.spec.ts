@@ -14,7 +14,9 @@ describe('ServiceablePincodesService', () => {
       ],
     }).compile();
 
-    service = module.get<ServiceablePincodesService>(ServiceablePincodesService);
+    service = module.get<ServiceablePincodesService>(
+      ServiceablePincodesService,
+    );
   });
 
   it('should be defined', () => {

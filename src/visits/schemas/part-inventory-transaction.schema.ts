@@ -11,12 +11,17 @@ export const PART_INVENTORY_TRANSACTION_TYPES = [
 export type PartInventoryTransactionType =
   (typeof PART_INVENTORY_TRANSACTION_TYPES)[number];
 
-export type PartInventoryTransactionDocument =
-  PartInventoryTransaction & Document;
+export type PartInventoryTransactionDocument = PartInventoryTransaction &
+  Document;
 
 @Schema({ timestamps: true })
 export class PartInventoryTransaction {
-  @Prop({ type: Types.ObjectId, ref: 'Technician', required: true, index: true })
+  @Prop({
+    type: Types.ObjectId,
+    ref: 'Technician',
+    required: true,
+    index: true,
+  })
   technicianId: Types.ObjectId;
 
   @Prop({ type: Types.ObjectId, ref: 'Booking', required: true, index: true })
@@ -68,8 +73,9 @@ export class PartInventoryTransaction {
   idempotencyKey: string;
 }
 
-export const PartInventoryTransactionSchema =
-  SchemaFactory.createForClass(PartInventoryTransaction);
+export const PartInventoryTransactionSchema = SchemaFactory.createForClass(
+  PartInventoryTransaction,
+);
 
 PartInventoryTransactionSchema.index({ technicianId: 1, createdAt: -1 });
 PartInventoryTransactionSchema.index({ relatedTransactionId: 1, type: 1 });

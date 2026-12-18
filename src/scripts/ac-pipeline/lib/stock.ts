@@ -18,8 +18,12 @@ export function parseCapacityTon(description: string): number {
   return m ? parseFloat(m[1]) : 1.5;
 }
 
-export function loadStockUpload(filePath = STOCK_UPLOAD_JSON): ParsedStockItem[] {
-  const raw = JSON.parse(fs.readFileSync(filePath, 'utf-8')) as AcStockUploadFile;
+export function loadStockUpload(
+  filePath = STOCK_UPLOAD_JSON,
+): ParsedStockItem[] {
+  const raw = JSON.parse(
+    fs.readFileSync(filePath, 'utf-8'),
+  ) as AcStockUploadFile;
   return raw.items.map((item) => {
     const modelCode = parseModelCode(item.description);
     if (!modelCode) {
@@ -35,7 +39,10 @@ export function loadStockUpload(filePath = STOCK_UPLOAD_JSON): ParsedStockItem[]
   });
 }
 
-export function filterBySku(items: ParsedStockItem[], sku?: string): ParsedStockItem[] {
+export function filterBySku(
+  items: ParsedStockItem[],
+  sku?: string,
+): ParsedStockItem[] {
   if (!sku) return items;
   const found = items.filter((i) => i.itemCode === sku);
   if (!found.length) {

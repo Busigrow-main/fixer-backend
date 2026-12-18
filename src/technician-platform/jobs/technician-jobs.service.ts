@@ -134,7 +134,7 @@ export class TechnicianJobsService {
     // Allow viewing open jobs the tech is eligible for (pre-claim).
     if (
       !ownerId &&
-      (booking as any).dispatchStatus === 'OPEN' &&
+      booking.dispatchStatus === 'OPEN' &&
       (await this.isEligibleForOpenJob(technicianId, booking))
     ) {
       return this.formatJobDetail(booking);
@@ -199,7 +199,7 @@ export class TechnicianJobsService {
 
     await this.technicianEngine.applyJobEvent(technicianId, 'CLAIMED');
 
-    const notified = (existing.notifiedTechnicianIds ?? []) as Types.ObjectId[];
+    const notified = existing.notifiedTechnicianIds ?? [];
     void this.jobDispatch.notifyJobTaken(jobId, technicianId, notified);
     await this.bookingsService.deliverAssignmentCode(jobId, issued.code);
 

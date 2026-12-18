@@ -44,7 +44,12 @@ export class Technician {
   @Prop({ default: true })
   isActive: boolean;
 
-  @Prop({ type: String, enum: EMPLOYMENT_TYPES, default: 'PARTNER', index: true })
+  @Prop({
+    type: String,
+    enum: EMPLOYMENT_TYPES,
+    default: 'PARTNER',
+    index: true,
+  })
   employmentType: EmploymentType;
 
   /** Bumped inside the slot-assignment transaction so concurrent assigns serialize. */
@@ -78,7 +83,14 @@ export class Technician {
 
   @Prop({
     type: String,
-    enum: ['DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'REJECTED', 'COMPLETED'],
+    enum: [
+      'DRAFT',
+      'SUBMITTED',
+      'UNDER_REVIEW',
+      'APPROVED',
+      'REJECTED',
+      'COMPLETED',
+    ],
     default: 'DRAFT',
   })
   onboardingStatus: string;

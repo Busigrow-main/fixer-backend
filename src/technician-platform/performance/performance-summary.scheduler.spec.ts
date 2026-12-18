@@ -5,7 +5,9 @@ import { PerformanceSummaryScheduler } from './performance-summary.scheduler';
 describe('PerformanceSummaryScheduler', () => {
   it('runs at 22:00 Asia/Kolkata and delegates previous-day generation', async () => {
     const summaryService = {
-      generatePreviousDay: jest.fn().mockResolvedValue({ businessDate: '2026-11-11' }),
+      generatePreviousDay: jest
+        .fn()
+        .mockResolvedValue({ businessDate: '2026-11-11' }),
     };
     const scheduler = new PerformanceSummaryScheduler(summaryService as never);
     const options = Reflect.getMetadata(

@@ -3,11 +3,20 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { SparePartsController } from './spare-parts.controller';
 import { SparePartsService } from './spare-parts.service';
 import { SparePart, SparePartSchema } from './schemas/spare-part.schema';
-import { ApplianceType, ApplianceTypeSchema } from './schemas/appliance-type.schema';
+import {
+  ApplianceType,
+  ApplianceTypeSchema,
+} from './schemas/appliance-type.schema';
 import { Brand, BrandSchema } from './schemas/brand.schema';
 import { Model, ModelSchema } from './schemas/model.schema';
-import { CategoryTree, CategoryTreeSchema } from './schemas/category-tree.schema';
-import { PartCategory, PartCategorySchema } from './schemas/part-category.schema';
+import {
+  CategoryTree,
+  CategoryTreeSchema,
+} from './schemas/category-tree.schema';
+import {
+  PartCategory,
+  PartCategorySchema,
+} from './schemas/part-category.schema';
 import { SearchModule } from '../search/search.module';
 
 @Module({

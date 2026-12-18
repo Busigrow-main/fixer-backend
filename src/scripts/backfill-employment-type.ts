@@ -17,17 +17,25 @@ async function run() {
   const technicians = mongoose.connection.collection('technicians');
 
   const missing = await technicians
-    .find({ employmentType: { $exists: false } }, { projection: { name: 1, phone: 1 } })
+    .find(
+      { employmentType: { $exists: false } },
+      { projection: { name: 1, phone: 1 } },
+    )
     .toArray();
 
-  console.log(`Technicians without employmentType → FIXXER_STAFF: ${missing.length}`);
+  console.log(
+    `Technicians without employmentType → FIXXER_STAFF: ${missing.length}`,
+  );
   for (const t of missing) {
     console.log(`  - ${t.name || '(no name)'} ${t.phone || ''} [${t._id}]`);
   }
 
   if (apply && missing.length) {
     const res = await technicians.updateMany(
-      { _id: { $in: missing.map((t) => t._id) }, employmentType: { $exists: false } },
+      {
+        _id: { $in: missing.map((t) => t._id) },
+        employmentType: { $exists: false },
+      },
       { $set: { employmentType: 'FIXXER_STAFF', updatedAt: new Date() } },
     );
     console.log(`\nSet FIXXER_STAFF on ${res.modifiedCount} technician(s).`);

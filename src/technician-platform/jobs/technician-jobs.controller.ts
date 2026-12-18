@@ -17,7 +17,12 @@ import { VisitsService } from '../../visits/visits.service';
 import { TechnicianGuard } from '../common/technician.guard';
 import { RequireActiveTechnician } from '../common/require-active.decorator';
 import { CurrentTechnician } from '../common/decorators';
-import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { JWT_AUTH } from '../../common/swagger';
 import {
   ArrivalDto,
@@ -27,7 +32,10 @@ import {
   ReasonDto,
   SignatureUrlDto,
 } from '../../common/body.dto';
-import { JobCompletionBodyDto, ReturnInventoryPartDto } from '../dtos/technician-api.dto';
+import {
+  JobCompletionBodyDto,
+  ReturnInventoryPartDto,
+} from '../dtos/technician-api.dto';
 
 @ApiTags('Technician jobs')
 @ApiBearerAuth(JWT_AUTH)
@@ -44,10 +52,7 @@ export class TechnicianJobsController {
 
   @Get()
   @ApiQuery({ name: 'filter', required: false })
-  list(
-    @CurrentTechnician() technician: any,
-    @Query('filter') filter?: string,
-  ) {
+  list(@CurrentTechnician() technician: any, @Query('filter') filter?: string) {
     return this.jobsService.listJobs(technician._id.toString(), filter);
   }
 
@@ -57,7 +62,9 @@ export class TechnicianJobsController {
   }
 
   @Get('part-transactions')
-  @ApiOperation({ summary: 'List the authenticated technician’s inventory part transactions' })
+  @ApiOperation({
+    summary: 'List the authenticated technician’s inventory part transactions',
+  })
   @ApiQuery({ name: 'page', required: false, example: 1 })
   @ApiQuery({ name: 'limit', required: false, example: 20 })
   listPartTransactions(
@@ -73,7 +80,10 @@ export class TechnicianJobsController {
   }
 
   @Get(':jobId/job-sheet')
-  getJobSheet(@CurrentTechnician() technician: any, @Param('jobId') jobId: string) {
+  getJobSheet(
+    @CurrentTechnician() technician: any,
+    @Param('jobId') jobId: string,
+  ) {
     return this.jobSheetService.getJobSheet(jobId, technician._id.toString());
   }
 
@@ -83,7 +93,11 @@ export class TechnicianJobsController {
     @Param('jobId') jobId: string,
     @Body() body: any,
   ) {
-    return this.jobSheetService.saveJobSheet(jobId, technician._id.toString(), body);
+    return this.jobSheetService.saveJobSheet(
+      jobId,
+      technician._id.toString(),
+      body,
+    );
   }
 
   @Post(':jobId/visits')
@@ -169,7 +183,11 @@ export class TechnicianJobsController {
     @Param('jobId') jobId: string,
     @Body() body: ReasonDto,
   ) {
-    return this.jobsService.rejectJob(technician._id.toString(), jobId, body.reason);
+    return this.jobsService.rejectJob(
+      technician._id.toString(),
+      jobId,
+      body.reason,
+    );
   }
 
   @Post(':jobId/status')
@@ -203,7 +221,10 @@ export class TechnicianJobsController {
   }
 
   @Post(':jobId/generate-otp')
-  generateOtp(@CurrentTechnician() technician: any, @Param('jobId') jobId: string) {
+  generateOtp(
+    @CurrentTechnician() technician: any,
+    @Param('jobId') jobId: string,
+  ) {
     return this.completionService.generateOtp(jobId, technician._id.toString());
   }
 
@@ -213,7 +234,11 @@ export class TechnicianJobsController {
     @Param('jobId') jobId: string,
     @Body() body: OtpBodyDto,
   ) {
-    return this.completionService.verifyOtp(jobId, technician._id.toString(), body.otp);
+    return this.completionService.verifyOtp(
+      jobId,
+      technician._id.toString(),
+      body.otp,
+    );
   }
 
   @Post(':jobId/customer-signature')
@@ -235,12 +260,16 @@ export class TechnicianJobsController {
     @Param('jobId') jobId: string,
     @Body() body: JobCompletionBodyDto,
   ) {
-    return this.completionService.submitCompletion(jobId, technician._id.toString(), {
-      labourCharge: body.labourCharge,
-      partsCharge: body.partsCharge,
-      remarks: body.remarks || '',
-      images: body.images || [],
-    });
+    return this.completionService.submitCompletion(
+      jobId,
+      technician._id.toString(),
+      {
+        labourCharge: body.labourCharge,
+        partsCharge: body.partsCharge,
+        remarks: body.remarks || '',
+        images: body.images || [],
+      },
+    );
   }
 
   @Post(':jobId/payment')
@@ -249,7 +278,11 @@ export class TechnicianJobsController {
     @Param('jobId') jobId: string,
     @Body() body: PaymentMethodDto,
   ) {
-    return this.completionService.recordPayment(jobId, technician._id.toString(), body.method);
+    return this.completionService.recordPayment(
+      jobId,
+      technician._id.toString(),
+      body.method,
+    );
   }
 
   @Post(':jobId/close')

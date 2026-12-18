@@ -171,7 +171,10 @@ export class TechnicianEngineService {
   planStatusStep(
     currentStatus: string | null | undefined,
     nextStatus: string,
-  ): { next: TechnicianJobStatus; availabilityEvent: TechnicianJobEvent | null } {
+  ): {
+    next: TechnicianJobStatus;
+    availabilityEvent: TechnicianJobEvent | null;
+  } {
     try {
       const next = assertJobStatusTransition(currentStatus, nextStatus);
       return { next, availabilityEvent: jobEventForStatusStep(next) };

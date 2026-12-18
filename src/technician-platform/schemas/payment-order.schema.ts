@@ -5,7 +5,12 @@ export type PaymentOrderDocument = PaymentOrder & Document;
 
 @Schema({ timestamps: true })
 export class PaymentOrder {
-  @Prop({ type: Types.ObjectId, ref: 'Technician', required: true, index: true })
+  @Prop({
+    type: Types.ObjectId,
+    ref: 'Technician',
+    required: true,
+    index: true,
+  })
   technicianId: Types.ObjectId;
 
   @Prop({ required: true })

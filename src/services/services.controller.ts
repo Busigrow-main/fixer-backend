@@ -1,4 +1,13 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Body,
+  Param,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ServicesService } from './services.service';
 import { AuthGuard } from '@nestjs/passport';
@@ -36,7 +45,10 @@ export class ServicesController {
   @ApiBearerAuth(JWT_AUTH)
   @Put(':id')
   @ApiOperation({ summary: 'Update a service catalog item' })
-  async update(@Param('id') id: string, @Body() updateServiceDto: CreateServiceDto) {
+  async update(
+    @Param('id') id: string,
+    @Body() updateServiceDto: CreateServiceDto,
+  ) {
     return this.servicesService.update(id, updateServiceDto);
   }
 

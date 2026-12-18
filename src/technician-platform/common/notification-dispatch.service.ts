@@ -1,8 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { Notification, NotificationDocument } from '../schemas/notification.schema';
-import { Technician, TechnicianDocument } from '../../technicians/schemas/technician.schema';
+import {
+  Notification,
+  NotificationDocument,
+} from '../schemas/notification.schema';
+import {
+  Technician,
+  TechnicianDocument,
+} from '../../technicians/schemas/technician.schema';
 
 @Injectable()
 export class NotificationDispatchService {
@@ -34,7 +40,11 @@ export class NotificationDispatchService {
       this.logger.log(`[NOTIFY] ${type}: ${title} — ${body}`);
     }
 
-    void this.sendExpoPush(technicianId, title, body, { ...data, type, notificationId: notification._id });
+    void this.sendExpoPush(technicianId, title, body, {
+      ...data,
+      type,
+      notificationId: notification._id,
+    });
 
     return notification;
   }
@@ -46,7 +56,11 @@ export class NotificationDispatchService {
     data: Record<string, unknown>,
   ) {
     try {
-      const tech = await this.technicianModel.findById(technicianId).select('expoPushToken').lean().exec();
+      const tech = await this.technicianModel
+        .findById(technicianId)
+        .select('expoPushToken')
+        .lean()
+        .exec();
       const token = tech?.expoPushToken;
       if (!token || !token.startsWith('ExponentPushToken')) return;
 
@@ -70,7 +84,9 @@ export class NotificationDispatchService {
         this.logger.warn(`Expo push failed: ${res.status} ${await res.text()}`);
       }
     } catch (err) {
-      this.logger.warn(`Expo push error for tech ${technicianId}: ${(err as Error).message}`);
+      this.logger.warn(
+        `Expo push error for tech ${technicianId}: ${(err as Error).message}`,
+      );
     }
   }
 }

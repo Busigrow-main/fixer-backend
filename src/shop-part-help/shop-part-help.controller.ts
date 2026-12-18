@@ -25,7 +25,13 @@ import { JWT_AUTH } from '../common/swagger';
 @ApiBearerAuth(JWT_AUTH)
 @UseGuards(AuthGuard('jwt'), RolesGuard)
 @Roles('CUSTOMER')
-@UsePipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }))
+@UsePipes(
+  new ValidationPipe({
+    transform: true,
+    whitelist: true,
+    forbidNonWhitelisted: true,
+  }),
+)
 @Controller('api/v1')
 export class ShopPartHelpController {
   constructor(private readonly shopPartHelpService: ShopPartHelpService) {}

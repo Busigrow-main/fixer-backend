@@ -54,11 +54,18 @@ export class ShopCartCoupon {
   discountText?: string;
 }
 
-export const ShopCartCouponSchema = SchemaFactory.createForClass(ShopCartCoupon);
+export const ShopCartCouponSchema =
+  SchemaFactory.createForClass(ShopCartCoupon);
 
 @Schema({ timestamps: true, collection: 'shopcarts' })
 export class ShopCart {
-  @Prop({ type: Types.ObjectId, ref: 'User', required: true, unique: true, index: true })
+  @Prop({
+    type: Types.ObjectId,
+    ref: 'User',
+    required: true,
+    unique: true,
+    index: true,
+  })
   userId: Types.ObjectId;
 
   @Prop({ type: [ShopCartItemSchema], default: [] })

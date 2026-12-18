@@ -100,7 +100,9 @@ export class OpsQueueService {
     if (input.reason !== undefined) {
       if (input.reason === null) {
         $unset.opsPendingReason = 1;
-      } else if ((OPS_PENDING_REASONS as readonly string[]).includes(input.reason)) {
+      } else if (
+        (OPS_PENDING_REASONS as readonly string[]).includes(input.reason)
+      ) {
         $set.opsPendingReason = input.reason;
         if (!input.nextAction) {
           $set.opsNextAction = NEXT_ACTION[input.reason];
@@ -168,11 +170,15 @@ export class OpsQueueService {
       ? { opsPartsWait: booking.opsPartsWait === true ? true : { $ne: true } }
       : {};
     const updated = await this.bookingModel
-      .findOneAndUpdate({ _id: bookingId, ...transitionGuard }, update, { returnDocument: 'after' })
+      .findOneAndUpdate({ _id: bookingId, ...transitionGuard }, update, {
+        returnDocument: 'after',
+      })
       .populate('opsOwnerId', '-passwordHash')
       .exec();
     if (!updated) {
-      throw new BadRequestException('Parts-wait state changed while updating. Refresh and try again.');
+      throw new BadRequestException(
+        'Parts-wait state changed while updating. Refresh and try again.',
+      );
     }
     return updated;
   }
@@ -314,10 +320,7 @@ export class OpsQueueService {
     const partsWaits = await this.bookingModel
       .find({
         status: { $ne: 'CANCELLED' },
-        $or: [
-          { opsPartsWait: true },
-          { opsPendingReason: 'PARTS_WAIT' },
-        ],
+        $or: [{ opsPartsWait: true }, { opsPendingReason: 'PARTS_WAIT' }],
         $and: [
           {
             $or: [
@@ -412,7 +415,8 @@ export class OpsQueueService {
       .lean()
       .exec();
     for (const booking of reviews as any[]) {
-      const anchor = booking.jobClosedAt || booking.updatedAt || booking.createdAt;
+      const anchor =
+        booking.jobClosedAt || booking.updatedAt || booking.createdAt;
       const dueAt = new Date(
         new Date(anchor).getTime() +
           thresholds.reviewOverdueHours * 60 * 60 * 1000,

@@ -22,7 +22,13 @@ import { PerformanceSummaryService } from './performance-summary.service';
 @Controller('api/v1/admin/performance-summaries')
 @UseGuards(AuthGuard('jwt'), RolesGuard)
 @Roles('ADMIN')
-@UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
+@UsePipes(
+  new ValidationPipe({
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    transform: true,
+  }),
+)
 export class PerformanceSummaryController {
   constructor(private readonly summaryService: PerformanceSummaryService) {}
 
@@ -32,7 +38,10 @@ export class PerformanceSummaryController {
   }
 
   @Get(':date')
-  getByDate(@Param('date') date: string, @Query() query: PerformanceSummaryQueryDto) {
+  getByDate(
+    @Param('date') date: string,
+    @Query() query: PerformanceSummaryQueryDto,
+  ) {
     return this.summaryService.getByDate(date, query);
   }
 

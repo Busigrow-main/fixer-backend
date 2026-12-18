@@ -3,7 +3,11 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { Model, Types } from 'mongoose';
 import { User, UserSchema } from '../users/schemas/user.schema';
-import { Booking, BookingDocument, BookingSchema } from './schemas/booking.schema';
+import {
+  Booking,
+  BookingDocument,
+  BookingSchema,
+} from './schemas/booking.schema';
 import { BookingsService } from './bookings.service';
 
 describe('BookingsService change history', () => {
@@ -97,7 +101,15 @@ describe('BookingsService change history', () => {
     const techId = String(new Types.ObjectId());
     const svc = service as any;
     // Partner path; stub everything that isn't history.
-    svc.technicianModel = { findById: () => ({ exec: async () => ({ _id: techId, isActive: true, employmentType: 'PARTNER' }) }) };
+    svc.technicianModel = {
+      findById: () => ({
+        exec: async () => ({
+          _id: techId,
+          isActive: true,
+          employmentType: 'PARTNER',
+        }),
+      }),
+    };
     svc.assertTechnicianFreeFor = async () => undefined;
     svc.prepareAssignmentCode = () => null;
     svc.notificationDispatch = { notify: async () => undefined };
@@ -115,9 +127,16 @@ describe('BookingsService change history', () => {
 
   it('logs additionalCharges only when the charge list changes', async () => {
     (service as any).generateInvoiceData = async () => null;
-    const admin = { actorRole: 'ADMIN' as const, actorId: String(new Types.ObjectId()) };
+    const admin = {
+      actorRole: 'ADMIN' as const,
+      actorId: String(new Types.ObjectId()),
+    };
 
-    await service.updateInvoiceManual(bookingId, { additionalCharges: [] }, admin);
+    await service.updateInvoiceManual(
+      bookingId,
+      { additionalCharges: [] },
+      admin,
+    );
     expect((await service.getChangeHistory(bookingId)).total).toBe(0);
 
     await service.updateInvoiceManual(

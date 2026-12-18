@@ -3,10 +3,18 @@ import { getModelToken, MongooseModule } from '@nestjs/mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { Model } from 'mongoose';
 import { OffersController } from './offers/offers.controller';
-import { Offer, OfferDocument, OfferSchema } from './offers/schemas/offer.schema';
+import {
+  Offer,
+  OfferDocument,
+  OfferSchema,
+} from './offers/schemas/offer.schema';
 import { OffersService } from './offers/offers.service';
 import { ServicesController } from './services/services.controller';
-import { Service, ServiceDocument, ServiceSchema } from './services/schemas/service.schema';
+import {
+  Service,
+  ServiceDocument,
+  ServiceSchema,
+} from './services/schemas/service.schema';
 import { ServicesService } from './services/services.service';
 
 describe('Home page data endpoints', () => {

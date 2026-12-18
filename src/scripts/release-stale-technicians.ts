@@ -17,7 +17,12 @@
 import mongoose from 'mongoose';
 import 'dotenv/config';
 
-const NON_OCCUPYING = ['CANCELLED', 'COMPLETED', 'PAYMENT_COLLECTED', 'RESCHEDULED'];
+const NON_OCCUPYING = [
+  'CANCELLED',
+  'COMPLETED',
+  'PAYMENT_COLLECTED',
+  'RESCHEDULED',
+];
 
 async function run() {
   const apply = process.argv.includes('--apply');
@@ -27,7 +32,10 @@ async function run() {
   const bookings = mongoose.connection.collection('bookings');
 
   const onJob = await technicians
-    .find({ availabilityStatus: 'ON_JOB' }, { projection: { name: 1, phone: 1, employmentType: 1 } })
+    .find(
+      { availabilityStatus: 'ON_JOB' },
+      { projection: { name: 1, phone: 1, employmentType: 1 } },
+    )
     .toArray();
 
   const stale: typeof onJob = [];
@@ -44,8 +52,11 @@ async function run() {
     if (!active) stale.push(tech);
   }
 
-  console.log(`ON_JOB technicians: ${onJob.length}; stuck with no active job: ${stale.length}`);
-  for (const t of stale) console.log(`  - ${t.name || '(no name)'} ${t.phone || ''} [${t._id}]`);
+  console.log(
+    `ON_JOB technicians: ${onJob.length}; stuck with no active job: ${stale.length}`,
+  );
+  for (const t of stale)
+    console.log(`  - ${t.name || '(no name)'} ${t.phone || ''} [${t._id}]`);
 
   if (apply && stale.length) {
     const res = await technicians.updateMany(
@@ -59,8 +70,16 @@ async function run() {
 
   // totalCompletedJobs: recompute from bookings.
   const counts = await bookings
-    .aggregate<{ _id: unknown; n: number }>([
-      { $match: { technicianId: { $ne: null }, status: { $in: ['COMPLETED', 'PAYMENT_COLLECTED'] } } },
+    .aggregate<{
+      _id: unknown;
+      n: number;
+    }>([
+      {
+        $match: {
+          technicianId: { $ne: null },
+          status: { $in: ['COMPLETED', 'PAYMENT_COLLECTED'] },
+        },
+      },
       { $group: { _id: '$technicianId', n: { $sum: 1 } } },
     ])
     .toArray();
@@ -69,9 +88,12 @@ async function run() {
     .find({}, { projection: { name: 1, totalCompletedJobs: 1 } })
     .toArray();
   const wrongCounts = allTechs.filter(
-    (t) => Number(t.totalCompletedJobs || 0) !== (countById.get(String(t._id)) || 0),
+    (t) =>
+      Number(t.totalCompletedJobs || 0) !== (countById.get(String(t._id)) || 0),
   );
-  console.log(`\nCompleted-jobs count wrong for ${wrongCounts.length} technician(s)`);
+  console.log(
+    `\nCompleted-jobs count wrong for ${wrongCounts.length} technician(s)`,
+  );
   for (const t of wrongCounts) {
     console.log(
       `  - ${t.name || '(no name)'}: stored ${t.totalCompletedJobs || 0}, actual ${countById.get(String(t._id)) || 0}`,
@@ -81,7 +103,12 @@ async function run() {
     for (const t of wrongCounts) {
       await technicians.updateOne(
         { _id: t._id },
-        { $set: { totalCompletedJobs: countById.get(String(t._id)) || 0, updatedAt: new Date() } },
+        {
+          $set: {
+            totalCompletedJobs: countById.get(String(t._id)) || 0,
+            updatedAt: new Date(),
+          },
+        },
       );
     }
     console.log(`Fixed ${wrongCounts.length} completed-jobs count(s).`);
@@ -98,9 +125,13 @@ async function run() {
       `\nActive but NOT ID-verified (blocked from technician app / dispatch): ${unverified.length}`,
     );
     for (const t of unverified) {
-      console.log(`  - ${t.name || '(no name)'} ${t.phone || ''} onboarding=${t.onboardingStatus} [${t._id}]`);
+      console.log(
+        `  - ${t.name || '(no name)'} ${t.phone || ''} onboarding=${t.onboardingStatus} [${t._id}]`,
+      );
     }
-    console.log('Verify these from the admin verification screen if they should be live.');
+    console.log(
+      'Verify these from the admin verification screen if they should be live.',
+    );
   }
 
   await mongoose.disconnect();

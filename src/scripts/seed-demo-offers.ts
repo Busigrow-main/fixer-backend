@@ -50,8 +50,7 @@ async function seedDemoOffers() {
   await mongoose.connect(uri);
 
   const OfferModel =
-    mongoose.models[Offer.name] ||
-    mongoose.model(Offer.name, OfferSchema);
+    mongoose.models[Offer.name] || mongoose.model(Offer.name, OfferSchema);
 
   for (const offer of DEMO_OFFERS) {
     await OfferModel.updateOne(
