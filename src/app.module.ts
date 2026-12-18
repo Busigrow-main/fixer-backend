@@ -26,6 +26,7 @@ import { FeedbackModule } from './feedback/feedback.module';
 import { OpsModule } from './ops/ops.module';
 import { ErpModule } from './erp/erp.module';
 import { CasePromiseModule } from './case-promise/case-promise.module';
+import { PeopleModule } from './people/people.module';
 
 @Module({
   imports: [
@@ -56,6 +57,7 @@ import { CasePromiseModule } from './case-promise/case-promise.module';
     OpsModule,
     ErpModule,
     CasePromiseModule,
+    PeopleModule,
   ],
   controllers: [AppController],
   providers: [AppService],

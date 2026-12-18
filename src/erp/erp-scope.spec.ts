@@ -82,7 +82,15 @@ describe('ErpService branch scoping', () => {
     conn = await mongoose.createConnection(mongod.getUri()).asPromise();
     Booking = conn.model('Booking', BookingSchema);
     const CasePromise = conn.model('CasePromise', CasePromiseSchema);
-    service = new ErpService(Booking as any, CasePromise as any);
+    service = new ErpService(
+      Booking as any,
+      CasePromise as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+    );
     await Booking.collection.insertMany([
       { status: 'ASSIGNED', branchId: branchA },
       { status: 'EN_ROUTE', branchId: branchA },

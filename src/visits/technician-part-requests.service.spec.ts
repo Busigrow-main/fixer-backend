@@ -297,6 +297,207 @@ describe('TechnicianPartRequestsService', () => {
     ).toBe(1);
   });
 
+  it('admin runs a staff job end to end: request, approve, issue, use, return', async () => {
+    const { booking, visit, sparePart, technicianId } = await seedJob();
+    const adminId = String(new Types.ObjectId());
+    const created = await service.createForStaffJob(adminId, {
+      bookingId: String(booking._id),
+      visitId: String(visit._id),
+      sparePartId: String(sparePart._id),
+      quantity: 3,
+      idempotencyKey: 'staff-req-3',
+    });
+    expect(String(created.technicianId)).toBe(String(technicianId));
+    await service.approve(String(created._id), adminId);
+
+    const id = String(created._id);
+    await service.runAdminOperation(
+      adminId,
+      id,
+      { quantity: 3, idempotencyKey: 'staff-issue' },
+      'ISSUE',
+    );
+    const use = { quantity: 1, idempotencyKey: 'staff-use' };
+    await service.runAdminOperation(adminId, id, use, 'CONSUME');
+    const replay = await service.runAdminOperation(adminId, id, use, 'CONSUME');
+    expect(replay.replayed).toBe(true);
+    await service.runAdminOperation(
+      adminId,
+      id,
+      { quantity: 1, condition: 'UNUSED', idempotencyKey: 'staff-ret-u' },
+      'RETURN',
+    );
+    await service.runAdminOperation(
+      adminId,
+      id,
+      {
+        quantity: 1,
+        condition: 'DEFECTIVE',
+        reason: 'Burnt coil',
+        idempotencyKey: 'staff-ret-d',
+      },
+      'RETURN',
+    );
+
+    await expect(
+      sparePartModel.findById(sparePart._id).lean(),
+    ).resolves.toMatchObject({
+      stock: 8, // 10 - 3 reserved + 1 unused back
+      reservedStock: 0,
+      quarantinedStock: 1,
+    });
+    const after: any = await requestModel.findById(id).lean();
+    expect(after).toMatchObject({ status: 'FULFILLED', consumedQuantity: 1 });
+    // Every step is recorded as the admin, never as the technician.
+    expect(
+      new Set(after.events.map((e: any) => `${e.actorRole}:${e.actorId}`)),
+    ).toEqual(new Set([`ADMIN:${adminId}`]));
+    expect(visitsServiceMock.addSparePartToVisit).toHaveBeenCalledWith(
+      String(visit._id),
+      expect.anything(),
+      { actorRole: 'ADMIN', actorId: adminId },
+      expect.anything(),
+    );
+    expect(
+      await usageModel.countDocuments({ partRequestId: created._id }),
+    ).toBe(1);
+  });
+
+  it('storekeeper handover issues stock, stamps actor, bumps rev; stale rev is refused', async () => {
+    const { booking, visit, sparePart } = await seedJob();
+    const adminId = String(new Types.ObjectId());
+    const created = await service.createForStaffJob(adminId, {
+      bookingId: String(booking._id),
+      visitId: String(visit._id),
+      sparePartId: String(sparePart._id),
+      quantity: 2,
+      idempotencyKey: 'handover-req',
+    });
+    await service.approve(String(created._id), adminId);
+    const id = String(created._id);
+
+    const first = await service.confirmHandover(adminId, id, {
+      quantity: 2,
+      idempotencyKey: 'handover-1',
+      rev: 0,
+    });
+    expect(first.replayed).toBe(false);
+    const after: any = await requestModel.findById(id).lean();
+    expect(after).toMatchObject({
+      status: 'ISSUED',
+      issuedQuantity: 2,
+      rev: 1,
+    });
+    expect(String(after.handoverConfirmedBy)).toBe(adminId);
+    expect(after.handoverConfirmedAt).toBeTruthy();
+    expect(after.events.some((e: any) => e.action === 'HANDOVER_ISSUE')).toBe(
+      true,
+    );
+
+    await expect(
+      service.confirmHandover(adminId, id, {
+        quantity: 1,
+        idempotencyKey: 'handover-stale',
+        rev: 0,
+      }),
+    ).rejects.toMatchObject({ response: { code: 'STALE_WRITE' } });
+
+    const bucket = await service.listQuarantineBucket();
+    expect(bucket.total).toBe(0);
+    await service.runAdminOperation(
+      adminId,
+      id,
+      {
+        quantity: 1,
+        condition: 'DEFECTIVE',
+        reason: 'Cracked',
+        idempotencyKey: 'handover-def',
+      },
+      'RETURN',
+    );
+    const afterDefect = await service.listQuarantineBucket();
+    expect(afterDefect.total).toBe(1);
+    expect(afterDefect.data[0]._id.toString()).toBe(String(sparePart._id));
+  });
+
+  it('anti cases: admin cannot over-use, use on a billed job, or return without a condition', async () => {
+    const { booking, visit, sparePart } = await seedJob();
+    const adminId = String(new Types.ObjectId());
+    const created = await service.createForStaffJob(adminId, {
+      bookingId: String(booking._id),
+      visitId: String(visit._id),
+      sparePartId: String(sparePart._id),
+      quantity: 2,
+      idempotencyKey: 'staff-anti',
+    });
+    await service.approve(String(created._id), adminId);
+    const id = String(created._id);
+    await service.runAdminOperation(
+      adminId,
+      id,
+      { quantity: 1, idempotencyKey: 'a-issue' },
+      'ISSUE',
+    );
+
+    await expect(
+      service.runAdminOperation(
+        adminId,
+        id,
+        { quantity: 2, idempotencyKey: 'a-over' },
+        'CONSUME',
+      ),
+    ).rejects.toThrow(/cannot exceed/);
+    await expect(
+      service.runAdminOperation(
+        adminId,
+        id,
+        { quantity: 1, idempotencyKey: 'a-ret' } as any,
+        'RETURN',
+      ),
+    ).rejects.toThrow(/UNUSED or DEFECTIVE/);
+    await bookingModel.updateOne({ _id: booking._id }, { isBilled: true });
+    await expect(
+      service.runAdminOperation(
+        adminId,
+        id,
+        { quantity: 1, idempotencyKey: 'a-billed' },
+        'CONSUME',
+      ),
+    ).rejects.toThrow(/locked/);
+    await expect(
+      service.runAdminOperation(
+        adminId,
+        String(new Types.ObjectId()),
+        { quantity: 1, idempotencyKey: 'x' },
+        'CONSUME',
+      ),
+    ).rejects.toThrow(/not found/);
+
+    expect(
+      await usageModel.countDocuments({ partRequestId: created._id }),
+    ).toBe(0);
+    await expect(requestModel.findById(id).lean()).resolves.toMatchObject({
+      consumedQuantity: 0,
+    });
+  });
+
+  it('anti case: admin cannot request a part on a job with no technician', async () => {
+    const { booking, visit, sparePart } = await seedJob();
+    await bookingModel.updateOne(
+      { _id: booking._id },
+      { $unset: { technicianId: 1 } },
+    );
+    await expect(
+      service.createForStaffJob(String(new Types.ObjectId()), {
+        bookingId: String(booking._id),
+        visitId: String(visit._id),
+        sparePartId: String(sparePart._id),
+        quantity: 1,
+        idempotencyKey: 'no-tech',
+      }),
+    ).rejects.toThrow(/Assign a technician/);
+  });
+
   it('uses conditional stock reservation so concurrent approvals cannot oversell', async () => {
     const firstJob = await seedJob();
     const secondJob = await seedJob();

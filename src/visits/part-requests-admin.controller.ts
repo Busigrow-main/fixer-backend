@@ -4,6 +4,7 @@ import {
   Get,
   Param,
   Post,
+  Put,
   Query,
   Req,
   UseGuards,
@@ -15,7 +16,13 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { JWT_AUTH } from '../common/swagger';
-import { TechnicianPartRequestReasonDto } from './dtos/technician-part-request.dto';
+import {
+  AdminCreatePartRequestDto,
+  TechnicianPartRequestHandoverDto,
+  TechnicianPartRequestOperationDto,
+  TechnicianPartRequestReasonDto,
+  TechnicianPartRequestReturnDto,
+} from './dtos/technician-part-request.dto';
 import { TechnicianPartRequestsService } from './technician-part-requests.service';
 
 @ApiTags('Admin technician part requests')
@@ -43,6 +50,17 @@ export class AdminPartRequestsController {
   ) {
     return this.partRequestsService.listForAdmin(
       status,
+      Number(page),
+      Number(limit),
+    );
+  }
+
+  @Get('quarantine')
+  @ApiOperation({
+    summary: 'Quarantine bucket: parts with defective stock held out of sale',
+  })
+  quarantine(@Query('page') page = '1', @Query('limit') limit = '20') {
+    return this.partRequestsService.listQuarantineBucket(
       Number(page),
       Number(limit),
     );
@@ -86,6 +104,83 @@ export class AdminPartRequestsController {
       requestId,
       request.user.userId,
       body.reason,
+    );
+  }
+
+  // Staff jobs: the admin panel stands in for the technician app.
+  @Post()
+  @ApiOperation({ summary: 'Request a part for the staff technician on a job' })
+  create(
+    @Body() body: AdminCreatePartRequestDto,
+    @Req() request: { user: { userId: string } },
+  ) {
+    return this.partRequestsService.createForStaffJob(
+      request.user.userId,
+      body,
+    );
+  }
+
+  @Post(':requestId/issue')
+  @ApiOperation({ summary: 'Issue reserved stock to the staff technician' })
+  issue(
+    @Param('requestId') requestId: string,
+    @Body() body: TechnicianPartRequestOperationDto,
+    @Req() request: { user: { userId: string } },
+  ) {
+    return this.partRequestsService.runAdminOperation(
+      request.user.userId,
+      requestId,
+      body,
+      'ISSUE',
+    );
+  }
+
+  @Put(':requestId/handover')
+  @ApiOperation({
+    summary:
+      'Storekeeper confirms custody and issues reserved stock (records handover)',
+  })
+  handover(
+    @Param('requestId') requestId: string,
+    @Body() body: TechnicianPartRequestHandoverDto,
+    @Req() request: { user: { userId: string } },
+  ) {
+    return this.partRequestsService.confirmHandover(
+      request.user.userId,
+      requestId,
+      body,
+    );
+  }
+
+  @Post(':requestId/consume')
+  @ApiOperation({ summary: 'Record issued parts used on the staff job' })
+  consume(
+    @Param('requestId') requestId: string,
+    @Body() body: TechnicianPartRequestOperationDto,
+    @Req() request: { user: { userId: string } },
+  ) {
+    return this.partRequestsService.runAdminOperation(
+      request.user.userId,
+      requestId,
+      body,
+      'CONSUME',
+    );
+  }
+
+  @Post(':requestId/returns')
+  @ApiOperation({
+    summary: 'Return issued parts: UNUSED to stock, DEFECTIVE to quarantine',
+  })
+  returnPart(
+    @Param('requestId') requestId: string,
+    @Body() body: TechnicianPartRequestReturnDto,
+    @Req() request: { user: { userId: string } },
+  ) {
+    return this.partRequestsService.runAdminOperation(
+      request.user.userId,
+      requestId,
+      body,
+      'RETURN',
     );
   }
 }

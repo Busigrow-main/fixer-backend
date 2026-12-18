@@ -37,7 +37,30 @@ export class ErpController {
   }
 
   @Get('readiness')
-  readiness(@Request() req: BranchScopedRequest) {
-    return this.erpService.getReadiness(req.branchScope?.branchIds);
+  readiness(
+    @Request() req: BranchScopedRequest,
+    @Query('bookingId') bookingId?: string,
+  ) {
+    return this.erpService.getReadiness(req.branchScope?.branchIds, bookingId);
+  }
+
+  @Get('change-preview')
+  changePreview(
+    @Request() req: BranchScopedRequest,
+    @Query('bookingId') bookingId: string,
+    @Query('newStart') newStart: string,
+    @Query('newEnd') newEnd: string,
+  ) {
+    return this.erpService.getChangePreview(
+      bookingId,
+      newStart,
+      newEnd,
+      req.branchScope?.branchIds,
+    );
+  }
+
+  @Get('close')
+  close(@Request() req: BranchScopedRequest, @Query('date') date?: string) {
+    return this.erpService.getDailyClose(date, req.branchScope?.branchIds);
   }
 }

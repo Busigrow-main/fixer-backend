@@ -198,9 +198,9 @@
     "semantic_hash": "264645ee24a066d6e45683bf9d6a3c98"
   },
   "src/app.module.ts": {
-    "mtime": 1797586071.2218437,
-    "seen": 1797586650.9247072,
-    "ast_hash": "930a29415f6ab78f97dac794082a75ab",
+    "mtime": 1797593670.0173879,
+    "seen": 1797593688.310863,
+    "ast_hash": "4b17599660b99bb1215e61de3348d2da",
     "semantic_hash": ""
   },
   "src/app.service.ts": {
@@ -2002,9 +2002,9 @@
     "semantic_hash": ""
   },
   "docs/CODEBASE_MAP.md": {
-    "mtime": 1797591507.6612015,
-    "seen": 1797591510.394848,
-    "ast_hash": "40bb24e23b9d7c4666b681a46ffe3c6f",
+    "mtime": 1797593673.0609164,
+    "seen": 1797593688.311161,
+    "ast_hash": "c04f70c278270ce5ddb285c85a56afa3",
     "semantic_hash": ""
   },
   "docs/aws-ses-email.md": {
@@ -2098,33 +2098,33 @@
     "semantic_hash": ""
   },
   "src/visits/dtos/technician-part-request.dto.ts": {
-    "mtime": 1797588279.0311222,
-    "seen": 1797588614.149097,
-    "ast_hash": "574eb47728fae9e657e51421efaa6f7c",
+    "mtime": 1797593344.7921324,
+    "seen": 1797593430.176809,
+    "ast_hash": "2dba46a05cfd4bb2636b8321d8729a9f",
     "semantic_hash": ""
   },
   "src/visits/part-requests-admin.controller.ts": {
-    "mtime": 1797588279.0331607,
-    "seen": 1797588614.149098,
-    "ast_hash": "f06873f02bc20103444dccbb76afa2aa",
+    "mtime": 1797593367.997033,
+    "seen": 1797593430.17681,
+    "ast_hash": "158f80e8a4a93fd222c8dccda76ccf7d",
     "semantic_hash": ""
   },
   "src/visits/schemas/technician-part-request.schema.ts": {
-    "mtime": 1797588279.041331,
-    "seen": 1797588614.149101,
-    "ast_hash": "c06c91416445aa9be579ea26d08077fa",
+    "mtime": 1797593342.615584,
+    "seen": 1797593430.176812,
+    "ast_hash": "f6a8ed9576c1880ece32d4d50ad49bd8",
     "semantic_hash": ""
   },
   "src/visits/technician-part-requests.service.spec.ts": {
-    "mtime": 1797588279.0505428,
-    "seen": 1797588614.149102,
-    "ast_hash": "d5bf05e3f305307a04f05ffea7f09b6e",
+    "mtime": 1797593376.7127128,
+    "seen": 1797593430.176814,
+    "ast_hash": "0e4e4bf5d4ff5efc6048cd5f3519023f",
     "semantic_hash": ""
   },
   "src/visits/technician-part-requests.service.ts": {
-    "mtime": 1797588279.0670278,
-    "seen": 1797588614.1491032,
-    "ast_hash": "b03420fe40e13ce0601d64ef8478b035",
+    "mtime": 1797593523.2097733,
+    "seen": 1797593688.3111439,
+    "ast_hash": "a6629d1484a51d62bf6b3e6744ad1ef4",
     "semantic_hash": ""
   },
   "docs/p2-09-customer-appliance-timeline-testing-guide.md": {
@@ -2260,27 +2260,27 @@
     "semantic_hash": ""
   },
   "src/erp/erp-scope.spec.ts": {
-    "mtime": 1797586570.185953,
-    "seen": 1797586650.9247591,
-    "ast_hash": "aad07b67a7e3eba3741a592e81eff631",
+    "mtime": 1797592803.9376872,
+    "seen": 1797592847.855551,
+    "ast_hash": "466cc5d9653edcb5f99b90a975a33258",
     "semantic_hash": ""
   },
   "src/erp/erp.controller.ts": {
-    "mtime": 1797587514.1477299,
-    "seen": 1797587663.25196,
-    "ast_hash": "4772ac58b8bef19a6357f08e3a25373a",
+    "mtime": 1797593523.2106018,
+    "seen": 1797593688.3109288,
+    "ast_hash": "3d1dd9a209afed923bf549255de322ea",
     "semantic_hash": ""
   },
   "src/erp/erp.module.ts": {
-    "mtime": 1797586071.225546,
-    "seen": 1797586650.92476,
-    "ast_hash": "c6a314d460cbf5079f46f2e50f4cfd26",
+    "mtime": 1797592802.3390312,
+    "seen": 1797592847.855553,
+    "ast_hash": "eb2facf33c5a0491420f47b6352d484c",
     "semantic_hash": ""
   },
   "src/erp/erp.service.ts": {
-    "mtime": 1797586517.3134935,
-    "seen": 1797586650.924761,
-    "ast_hash": "e3fbd0cb1a0f02ab7be88c8e0b8ae3a2",
+    "mtime": 1797593523.2106197,
+    "seen": 1797593688.310931,
+    "ast_hash": "90b982a735456935c1aa0a861531539e",
     "semantic_hash": ""
   },
   "src/scripts/backfill-pilot-branch.ts": {
@@ -2323,6 +2323,72 @@
     "mtime": 1797590888.196111,
     "seen": 1797591060.025459,
     "ast_hash": "de16ac50da9c86e8b59491efeb2e511d",
+    "semantic_hash": ""
+  },
+  "src/erp/erp-change-preview.spec.ts": {
+    "mtime": 1797592804.5476193,
+    "seen": 1797592847.8555489,
+    "ast_hash": "ffbd106bc660c46c188159ef58c9ede3",
+    "semantic_hash": ""
+  },
+  "src/erp/erp-close.spec.ts": {
+    "mtime": 1797593535.7682176,
+    "seen": 1797593688.3109272,
+    "ast_hash": "6b5a065c59ea0cebd0bd2cad5ae22394",
+    "semantic_hash": ""
+  },
+  "src/erp/erp-readiness.spec.ts": {
+    "mtime": 1797593523.2099435,
+    "seen": 1797593688.3109279,
+    "ast_hash": "459713cd5911b966ee1752989e2ac4d4",
+    "semantic_hash": ""
+  },
+  "src/people/people.controller.ts": {
+    "mtime": 1797593662.2436526,
+    "seen": 1797593688.310974,
+    "ast_hash": "3fe7a1248d33e3310c9535d63ebe60f8",
+    "semantic_hash": ""
+  },
+  "src/people/people.module.ts": {
+    "mtime": 1797593664.107226,
+    "seen": 1797593688.310975,
+    "ast_hash": "6480a1f8b6769c8ee0960151fe304d28",
+    "semantic_hash": ""
+  },
+  "src/people/people.service.spec.ts": {
+    "mtime": 1797593665.9397683,
+    "seen": 1797593688.310976,
+    "ast_hash": "765a770210eca279a3047a59fdf842ee",
+    "semantic_hash": ""
+  },
+  "src/people/people.service.ts": {
+    "mtime": 1797593661.0872788,
+    "seen": 1797593688.310977,
+    "ast_hash": "9c3147117f00c366ab3dfd4241d59e37",
+    "semantic_hash": ""
+  },
+  "src/people/schemas/availability.schema.ts": {
+    "mtime": 1797593645.2553213,
+    "seen": 1797593688.310977,
+    "ast_hash": "f094b42d2adf1e32f2e4b516c6d0711f",
+    "semantic_hash": ""
+  },
+  "src/people/schemas/clock-event.schema.ts": {
+    "mtime": 1797593648.3125048,
+    "seen": 1797593688.310978,
+    "ast_hash": "c29d62e0b2ca6b568ad25e2345f7baf2",
+    "semantic_hash": ""
+  },
+  "src/people/schemas/shift.schema.ts": {
+    "mtime": 1797593636.4669297,
+    "seen": 1797593688.3109791,
+    "ast_hash": "b965bdf5e6258de8988ba16213afaf06",
+    "semantic_hash": ""
+  },
+  "src/people/schemas/timesheet.schema.ts": {
+    "mtime": 1797593651.1951735,
+    "seen": 1797593688.3109791,
+    "ast_hash": "6f593e8c1e0ad3f94821f392ba58ad49",
     "semantic_hash": ""
   },
   "package-lock.json": {
