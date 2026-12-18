@@ -15,7 +15,12 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { JWT_AUTH } from '../common/swagger';
-import { TechnicianPartRequestReasonDto } from './dtos/technician-part-request.dto';
+import {
+  AdminCreatePartRequestDto,
+  TechnicianPartRequestOperationDto,
+  TechnicianPartRequestReasonDto,
+  TechnicianPartRequestReturnDto,
+} from './dtos/technician-part-request.dto';
 import { TechnicianPartRequestsService } from './technician-part-requests.service';
 
 @ApiTags('Admin technician part requests')
@@ -86,6 +91,66 @@ export class AdminPartRequestsController {
       requestId,
       request.user.userId,
       body.reason,
+    );
+  }
+
+  // Staff jobs: the admin panel stands in for the technician app.
+  @Post()
+  @ApiOperation({ summary: 'Request a part for the staff technician on a job' })
+  create(
+    @Body() body: AdminCreatePartRequestDto,
+    @Req() request: { user: { userId: string } },
+  ) {
+    return this.partRequestsService.createForStaffJob(
+      request.user.userId,
+      body,
+    );
+  }
+
+  @Post(':requestId/issue')
+  @ApiOperation({ summary: 'Issue reserved stock to the staff technician' })
+  issue(
+    @Param('requestId') requestId: string,
+    @Body() body: TechnicianPartRequestOperationDto,
+    @Req() request: { user: { userId: string } },
+  ) {
+    return this.partRequestsService.runAdminOperation(
+      request.user.userId,
+      requestId,
+      body,
+      'ISSUE',
+    );
+  }
+
+  @Post(':requestId/consume')
+  @ApiOperation({ summary: 'Record issued parts used on the staff job' })
+  consume(
+    @Param('requestId') requestId: string,
+    @Body() body: TechnicianPartRequestOperationDto,
+    @Req() request: { user: { userId: string } },
+  ) {
+    return this.partRequestsService.runAdminOperation(
+      request.user.userId,
+      requestId,
+      body,
+      'CONSUME',
+    );
+  }
+
+  @Post(':requestId/returns')
+  @ApiOperation({
+    summary: 'Return issued parts: UNUSED to stock, DEFECTIVE to quarantine',
+  })
+  returnPart(
+    @Param('requestId') requestId: string,
+    @Body() body: TechnicianPartRequestReturnDto,
+    @Req() request: { user: { userId: string } },
+  ) {
+    return this.partRequestsService.runAdminOperation(
+      request.user.userId,
+      requestId,
+      body,
+      'RETURN',
     );
   }
 }

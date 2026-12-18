@@ -55,10 +55,36 @@ export class TechnicianPartRequestsService {
     private readonly visitsService: VisitsService,
   ) {}
 
+  /** Admin requests a part for the staff technician on this booking. */
+  async createForStaffJob(
+    adminId: string,
+    body: CreateTechnicianPartRequestDto & { bookingId: string },
+  ) {
+    this.assertObjectIds([adminId, body.bookingId]);
+    const booking = await this.bookingModel
+      .findById(body.bookingId)
+      .select('technicianId')
+      .lean()
+      .exec();
+    if (!booking) throw new NotFoundException('Job not found');
+    const technicianId = resolveTechnicianId(booking.technicianId);
+    if (!technicianId)
+      throw new BadRequestException('Assign a technician first');
+    const { bookingId, ...request } = body;
+    return this.create(technicianId, bookingId, request, {
+      role: 'ADMIN',
+      id: adminId,
+    });
+  }
+
   async create(
     technicianId: string,
     bookingId: string,
     body: CreateTechnicianPartRequestDto,
+    actor: { role: 'ADMIN' | 'TECHNICIAN'; id: string } = {
+      role: 'TECHNICIAN',
+      id: technicianId,
+    },
   ) {
     this.assertObjectIds([
       technicianId,
@@ -94,8 +120,8 @@ export class TechnicianPartRequestsService {
           {
             action: 'REQUESTED',
             quantity: body.quantity,
-            actorRole: 'TECHNICIAN',
-            actorId: new Types.ObjectId(technicianId),
+            actorRole: actor.role,
+            actorId: new Types.ObjectId(actor.id),
             idempotencyKey: key,
             occurredAt: new Date(),
           },
@@ -488,6 +514,42 @@ export class TechnicianPartRequestsService {
     );
   }
 
+  /**
+   * Admin path for staff jobs (staff have no app): same transaction, stock
+   * moves and retry key as the technician route; the admin is the recorded actor.
+   */
+  async runAdminOperation(
+    adminId: string,
+    requestId: string,
+    body: TechnicianPartRequestOperationDto & {
+      condition?: ReturnCondition;
+      reason?: string;
+    },
+    operation: 'ISSUE' | 'CONSUME' | 'RETURN',
+  ) {
+    this.assertObjectIds([adminId, requestId]);
+    if (
+      operation === 'RETURN' &&
+      !['UNUSED', 'DEFECTIVE'].includes(String(body.condition))
+    )
+      throw new BadRequestException('condition must be UNUSED or DEFECTIVE');
+    const request = await this.requestModel
+      .findById(requestId)
+      .select('bookingId technicianId')
+      .lean()
+      .exec();
+    if (!request) throw new NotFoundException('Part request not found');
+    return this.runTechnicianOperation(
+      String(request.technicianId),
+      String(request.bookingId),
+      requestId,
+      body,
+      operation,
+      operation === 'RETURN' ? body.condition : undefined,
+      { role: 'ADMIN', id: adminId },
+    );
+  }
+
   private async runTechnicianOperation(
     technicianId: string,
     bookingId: string,
@@ -498,6 +560,10 @@ export class TechnicianPartRequestsService {
     },
     operation: 'ISSUE' | 'CONSUME' | 'RETURN',
     condition?: ReturnCondition,
+    actor: { role: 'ADMIN' | 'TECHNICIAN'; id: string } = {
+      role: 'TECHNICIAN',
+      id: technicianId,
+    },
   ) {
     this.assertObjectIds([technicianId, bookingId, requestId]);
     this.assertQuantity(body.quantity);
@@ -626,7 +692,7 @@ export class TechnicianPartRequestsService {
                 ? { warrantyMonths: body.warrantyMonths }
                 : {}),
             },
-            { actorRole: 'TECHNICIAN', actorId: technicianId },
+            { actorRole: actor.role, actorId: actor.id },
             {
               session,
               stockAlreadyDeducted: true,
@@ -638,7 +704,7 @@ export class TechnicianPartRequestsService {
             request,
             values,
             operation,
-            technicianId,
+            actor,
             body,
             session,
           );
@@ -690,7 +756,7 @@ export class TechnicianPartRequestsService {
           request,
           values,
           operation === 'RETURN' ? `RETURN_${condition}` : operation,
-          technicianId,
+          actor,
           body,
           session,
           condition,
@@ -740,7 +806,7 @@ export class TechnicianPartRequestsService {
       defectiveReturnedQuantity: number;
     },
     action: string,
-    technicianId: string,
+    actor: { role: 'ADMIN' | 'TECHNICIAN'; id: string },
     body: TechnicianPartRequestOperationDto & { reason?: string },
     session: ClientSession,
     condition?: ReturnCondition,
@@ -770,8 +836,8 @@ export class TechnicianPartRequestsService {
             events: {
               action,
               quantity: body.quantity,
-              actorRole: 'TECHNICIAN',
-              actorId: new Types.ObjectId(technicianId),
+              actorRole: actor.role,
+              actorId: new Types.ObjectId(actor.id),
               ...(condition === 'DEFECTIVE' && body.reason?.trim()
                 ? { reason: body.reason.trim() }
                 : {}),

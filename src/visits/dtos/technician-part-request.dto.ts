@@ -103,3 +103,10 @@ export class TechnicianPartRequestListQueryDto {
   @Min(1)
   limit?: number;
 }
+
+export class AdminCreatePartRequestDto extends CreateTechnicianPartRequestDto {
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  bookingId: string;
+}
