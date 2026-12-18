@@ -648,7 +648,7 @@ async function main() {
       '   Set MONGO_URI to the same MongoDB connection string used by the backend.',
     );
     console.error(
-      '   Example: export MONGO_URI="mongodb+srv://user:pass@cluster.mongodb.net/test"',
+      '   Example: export MONGO_URI="mongodb+srv://<user>@<cluster>/<db>"',
     );
     process.exit(1);
   }
