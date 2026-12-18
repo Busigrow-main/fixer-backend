@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { MongooseModule, getModelToken } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { BookingsService } from './bookings.service';
@@ -31,7 +31,7 @@ describe('BookingsService – Invoice Generation', () => {
 
   let service: BookingsService;
   let bookingModel: Model<BookingDocument>;
-  let mongod: MongoMemoryServer;
+  let mongod: MongoMemoryReplSet;
   let module: TestingModule;
 
   const mockWarranties = {
@@ -54,7 +54,7 @@ describe('BookingsService – Invoice Generation', () => {
   };
 
   beforeAll(async () => {
-    mongod = await MongoMemoryServer.create();
+    mongod = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
     mockVisits = {
       findByBooking: jest.fn().mockResolvedValue([]),
       findByBookingIds: jest.fn().mockResolvedValue([]),
@@ -502,11 +502,13 @@ describe('BookingsService – Invoice Generation', () => {
     expect(result.invoiceData.placeOfSupply).toBe('Bihar');
     expect(result.invoiceData.supplyType).toBe('INTRA');
     expect(result.invoiceData.taxConfigurationComplete).not.toBe(false);
-    expect(result.invoiceData.invoiceNumber).toMatch(
-      /^FX\/\d{2}-\d{2}\/\d{6}$/,
-    );
+    // Anti case: a draft bill takes no number from the GST series.
+    expect(result.invoiceData.invoiceNumber).toBeUndefined();
     expect(result.invoiceData.templateVersion).toBe('fixxer-tax-invoice-v2');
-    const allocatedNumber = result.invoiceData.invoiceNumber;
+    const allocatedNumber = await service.ensureSequentialInvoiceNumber(
+      booking._id.toString(),
+    );
+    expect(allocatedNumber).toMatch(/^FX\/\d{2}-\d{2}\/\d{6}$/);
 
     const remoteLine = result.invoiceData.lineItems.find((l: any) =>
       String(l.description).includes('Voltas Remote'),

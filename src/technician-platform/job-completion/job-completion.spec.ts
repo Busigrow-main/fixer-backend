@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { MongooseModule, getModelToken } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { JobCompletionService } from './job-completion.service';
@@ -40,7 +40,7 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
   let completionService: JobCompletionService;
   let bookingsService: BookingsService;
   let bookingModel: Model<BookingDocument>;
-  let mongod: MongoMemoryServer;
+  let mongod: MongoMemoryReplSet;
   let module: TestingModule;
 
   const techId = new Types.ObjectId().toString();
@@ -74,7 +74,7 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
   const mockNotification = { notify: jest.fn() };
 
   beforeAll(async () => {
-    mongod = await MongoMemoryServer.create();
+    mongod = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
     module = await Test.createTestingModule({
       imports: [
         MongooseModule.forRoot(mongod.getUri()),

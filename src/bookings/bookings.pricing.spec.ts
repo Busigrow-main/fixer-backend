@@ -286,6 +286,35 @@ describe('BookingsService – Pricing', () => {
     expect(booking.preferredVisitSlot).toBe('MORNING');
   });
 
+  it('puts a new booking in the pilot branch and ignores a branchId in the body', async () => {
+    const create = (extra: Record<string, unknown> = {}) =>
+      service.create(
+        {
+          serviceId: testService._id.toString(),
+          subCategoryId: testService.subCategories[0]._id.toString(),
+          contactPhone: '9999999999',
+          addressData: { zip: '800001', text: 'Patna' },
+          ...extra,
+        },
+        new Types.ObjectId().toString(),
+      );
+    const branches = bookingModel.db.collection('branches');
+
+    // No pilot branch yet: no branch (the backfill picks these up later).
+    const before: any = await create();
+    expect(before.branchId).toBeUndefined();
+
+    const { insertedId } = await branches.insertOne({
+      name: 'Patna',
+      code: 'PAT',
+      isActive: true,
+    });
+    const forged = new Types.ObjectId();
+    const after: any = await create({ branchId: forged.toString() });
+    expect(String(after.branchId)).toBe(String(insertedId)); // anti case: body value ignored
+    await branches.deleteMany({});
+  });
+
   it('should set serviceTotal=0 for WARRANTY_CHECK bookings', async () => {
     const subCat = testService.subCategories[0];
     const booking = await bookingModel.create({

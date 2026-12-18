@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { MongooseModule, getModelToken } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { BookingsService } from './bookings.service';
@@ -35,7 +35,7 @@ describe('BookingsService – State Machine', () => {
 
   let service: BookingsService;
   let bookingModel: Model<BookingDocument>;
-  let mongod: MongoMemoryServer;
+  let mongod: MongoMemoryReplSet;
   let module: TestingModule;
 
   const mockWarranties = {
@@ -108,7 +108,7 @@ describe('BookingsService – State Machine', () => {
   };
 
   beforeAll(async () => {
-    mongod = await MongoMemoryServer.create();
+    mongod = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
     module = await Test.createTestingModule({
       imports: [
         MongooseModule.forRoot(mongod.getUri()),
@@ -266,6 +266,12 @@ describe('BookingsService – State Machine', () => {
     expect(doc!.sheetLockedBy).toBe('SYSTEM');
     expect(doc!.isBilled).toBe(true);
     expect(doc!.status).toBe('COMPLETED');
+    expect((doc as any).invoiceData?.invoiceNumber).toMatch(
+      /^FX\/\d{2}-\d{2}\/\d{6}$/,
+    );
+    expect((doc as any).jobDetails?.invoiceNumber).toBe(
+      (doc as any).invoiceData?.invoiceNumber,
+    );
     expect(doc!.invoiceData?.totalAmount).toBe(100);
     expect(doc!.invoiceData?.taxableValue).toBe(84.75);
     expect(doc!.invoiceData?.taxAmount).toBe(15.25);

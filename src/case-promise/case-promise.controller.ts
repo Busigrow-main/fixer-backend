@@ -16,6 +16,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { BranchScopeGuard } from '../auth/guards/branch-scope.guard';
+import type { BranchScopedRequest } from '../auth/guards/branch-scope.guard';
 import { CasePromiseService } from './case-promise.service';
 import {
   CreateCasePromiseDto,
@@ -42,7 +43,10 @@ export class CasePromiseController {
   @Post()
   @ApiOperation({ summary: 'Create a case promise (SUPPORT role)' })
   @Roles('SUPPORT', 'ADMIN')
-  create(@Request() req: any, @Body() dto: CreateCasePromiseDto) {
+  create(
+    @Request() req: BranchScopedRequest,
+    @Body() dto: CreateCasePromiseDto,
+  ) {
     return this.casePromiseService.create(
       dto.bookingId,
       req.user.userId,
@@ -54,14 +58,17 @@ export class CasePromiseController {
   @Get()
   @ApiOperation({ summary: 'List case promises with filters' })
   @Roles('SUPPORT', 'DISPATCH', 'STORES', 'ADMIN', 'BRANCH_OWNER')
-  list(@Request() req: any, @Query() query: CasePromiseQueryDto) {
+  list(
+    @Request() req: BranchScopedRequest,
+    @Query() query: CasePromiseQueryDto,
+  ) {
     return this.casePromiseService.list(query, req.branchScope?.branchIds);
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Get a case promise by ID' })
   @Roles('SUPPORT', 'DISPATCH', 'STORES', 'ADMIN', 'BRANCH_OWNER')
-  getById(@Request() req: any, @Param('id') id: string) {
+  getById(@Request() req: BranchScopedRequest, @Param('id') id: string) {
     return this.casePromiseService.getById(id, req.branchScope?.branchIds);
   }
 
@@ -70,7 +77,7 @@ export class CasePromiseController {
   @Roles('SUPPORT', 'DISPATCH', 'STORES', 'ADMIN')
   update(
     @Param('id') id: string,
-    @Request() req: any,
+    @Request() req: BranchScopedRequest,
     @Body() dto: UpdateCasePromiseDto,
   ) {
     return this.casePromiseService.update(
@@ -84,7 +91,7 @@ export class CasePromiseController {
   @Delete(':id')
   @ApiOperation({ summary: 'Delete a case promise' })
   @Roles('SUPPORT', 'ADMIN')
-  delete(@Request() req: any, @Param('id') id: string) {
+  delete(@Request() req: BranchScopedRequest, @Param('id') id: string) {
     return this.casePromiseService.delete(id, req.branchScope?.branchIds);
   }
 }

@@ -172,6 +172,10 @@ export class JobCompletionService {
       returnDetail: false,
     });
     const invoice = billed?.invoiceData || booking.invoiceData;
+    await this.bookingsService.ensureSequentialInvoiceNumber(
+      jobId,
+      (booking as any).jobDetails?.invoiceNumber,
+    );
     const visits = await this.visitsService.findByBooking(jobId);
     const settlement = computeTechnicianSettlement({
       serviceTotal: invoice?.serviceTotal || 0,
@@ -260,6 +264,10 @@ export class JobCompletionService {
       console.error('Part warranty registration on close failed:', err);
     }
 
+    await this.bookingsService.ensureSequentialInvoiceNumber(
+      jobId,
+      (booking as any).jobDetails?.invoiceNumber,
+    );
     const closed = await this.bookingModel.findByIdAndUpdate(
       jobId,
       {

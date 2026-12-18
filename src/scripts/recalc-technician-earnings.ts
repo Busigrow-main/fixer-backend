@@ -97,6 +97,15 @@ function originalCoveredAt(
 
 async function adapt() {
   const uri = process.env.MONGO_URI || 'mongodb://localhost:27017/fixxer';
+  // Rewrites every technician's past payouts (labour is now before GST, so
+  // amounts go down). Never run by accident, and never against production.
+  if (!process.argv.includes('--confirm-rewrite-earnings')) {
+    console.error(
+      'Refusing to run: this rewrites past technician earnings in the database in MONGO_URI.\n' +
+        'Re-run with --confirm-rewrite-earnings only on a copy of the data.',
+    );
+    process.exit(1);
+  }
   await mongoose.connect(uri);
   const db = mongoose.connection.db!;
   const earnings = db.collection('earnings');
@@ -141,7 +150,8 @@ async function adapt() {
   let warrantyLinked = 0;
   for (const usage of await usages.find({}).toArray()) {
     const set: Record<string, unknown> = {};
-    const visitOid = toObjectId(usage.visitId) || usageOwner.get(String(usage._id));
+    const visitOid =
+      toObjectId(usage.visitId) || usageOwner.get(String(usage._id));
     if (visitOid && !(usage.visitId instanceof Types.ObjectId)) {
       set.visitId = visitOid;
     }
@@ -221,13 +231,17 @@ async function adapt() {
     for (const claimPart of usagesForBooking(String(booking._id))) {
       if (claimPart.warrantyCovered || claimPart.replacedUsageId) continue;
       const claimSku = idStr(claimPart.sparePartId);
-      const claimName = String(claimPart.partName || '').trim().toLowerCase();
+      const claimName = String(claimPart.partName || '')
+        .trim()
+        .toLowerCase();
       const original = originals.find((o) => {
         const oid = idStr(o._id);
         if (usedOriginals.has(oid)) return false;
         const origSku = idStr(o.sparePartId);
         if (claimSku && origSku && claimSku === origSku) return true;
-        const origName = String(o.partName || '').trim().toLowerCase();
+        const origName = String(o.partName || '')
+          .trim()
+          .toLowerCase();
         return !!claimName && !!origName && claimName === origName;
       });
       if (!original) continue;
@@ -274,7 +288,9 @@ async function adapt() {
     const bookingId = String(booking._id);
     const visitParts = usagesForBooking(bookingId);
     const parts: SettlementPart[] =
-      visitParts.length > 0 ? visitParts : partsFromInvoice(booking.invoiceData);
+      visitParts.length > 0
+        ? visitParts
+        : partsFromInvoice(booking.invoiceData);
     const invoice = booking.invoiceData || {};
     const serviceTotal =
       booking.serviceType === 'WARRANTY_CHECK'
@@ -284,22 +300,21 @@ async function adapt() {
         : Number(invoice.serviceTotal) || 0;
     const additionalCharges = invoice.additionalCharges || [];
 
-    const sparePartsSummary = (visitParts.length > 0 ? visitParts : invoice.spareParts || []).map(
-      (usage: any) => {
-        const catalogPart = catalog.get(idStr(usage.sparePartId));
-        const covered = !!usage.warrantyCovered;
-        const cost = covered ? 0 : Number(usage.cost) || 0;
-        return {
-          partName:
-            usage.partName || catalogPart?.name || 'Spare Part',
-          quantity: usage.quantity || 1,
-          cost,
-          isThirdParty: !!usage.isThirdParty,
-          warrantyCovered: covered,
-          serialNumber: usage.serialNumber || undefined,
-        };
-      },
-    );
+    const sparePartsSummary = (
+      visitParts.length > 0 ? visitParts : invoice.spareParts || []
+    ).map((usage: any) => {
+      const catalogPart = catalog.get(idStr(usage.sparePartId));
+      const covered = !!usage.warrantyCovered;
+      const cost = covered ? 0 : Number(usage.cost) || 0;
+      return {
+        partName: usage.partName || catalogPart?.name || 'Spare Part',
+        quantity: usage.quantity || 1,
+        cost,
+        isThirdParty: !!usage.isThirdParty,
+        warrantyCovered: covered,
+        serialNumber: usage.serialNumber || undefined,
+      };
+    });
     const partsTotal = sparePartsSummary.reduce(
       (sum: number, p: any) => sum + (Number(p.cost) || 0) * (p.quantity || 1),
       0,
@@ -313,7 +328,8 @@ async function adapt() {
       additionalCharges,
       parts,
     });
-    const totalAmount = Math.round((serviceTotal + partsTotal + additionalTotal) * 100) / 100;
+    const totalAmount =
+      Math.round((serviceTotal + partsTotal + additionalTotal) * 100) / 100;
 
     const invoiceSet: Record<string, unknown> = {
       'invoiceData.serviceTotal': serviceTotal,
@@ -325,7 +341,8 @@ async function adapt() {
       'invoiceData.fixxerNet': settlement.fixxerNet,
     };
     if (!invoice.url) {
-      invoiceSet['invoiceData.url'] = `/api/v1/user/bookings/${bookingId}/invoice`;
+      invoiceSet['invoiceData.url'] =
+        `/api/v1/user/bookings/${bookingId}/invoice`;
     }
     await bookings.updateOne({ _id: booking._id }, { $set: invoiceSet });
     invoicesUpdated += 1;
@@ -354,7 +371,10 @@ async function adapt() {
   }
 
   const existing = await earnings
-    .find({ type: { $in: PAYOUT_TYPES }, bookingId: { $exists: true, $ne: null } })
+    .find({
+      type: { $in: PAYOUT_TYPES },
+      bookingId: { $exists: true, $ne: null },
+    })
     .toArray();
   const byBooking = new Map<string, typeof existing>();
   for (const row of existing) {
@@ -381,7 +401,9 @@ async function adapt() {
     const previous = byBooking.get(bookingId) || [];
     const visitParts = usagesForBooking(bookingId);
     const parts =
-      visitParts.length > 0 ? visitParts : partsFromInvoice(booking.invoiceData);
+      visitParts.length > 0
+        ? visitParts
+        : partsFromInvoice(booking.invoiceData);
     const settlement = computeTechnicianSettlement({
       serviceTotal: booking.invoiceData?.serviceTotal || 0,
       additionalCharges: booking.invoiceData?.additionalCharges || [],

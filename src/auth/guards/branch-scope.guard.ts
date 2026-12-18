@@ -13,6 +13,12 @@ export const BRANCH_SCOPE_KEY = 'branchScope';
 export const BranchScope = (options?: { requiredRoles?: string[] }) =>
   SetMetadata(BRANCH_SCOPE_KEY, options ?? {});
 
+/** Request after JwtAuthGuard + BranchScopeGuard. */
+export type BranchScopedRequest = {
+  user: { userId: string; role?: string; staffRoles?: string[] };
+  branchScope?: { branchIds: unknown[] };
+};
+
 @Injectable()
 export class BranchScopeGuard implements CanActivate {
   constructor(private reflector: Reflector) {}

@@ -10,6 +10,10 @@ describe('AppController (e2e)', () => {
   let app: INestApplication<App>;
 
   beforeEach(async () => {
+    // Guard: never boot the app against anything but the throwaway database.
+    if (!/127\.0\.0\.1:\d+\/fixxer-e2e/.test(process.env.MONGO_URI || '')) {
+      throw new Error('e2e must run on the in-memory database');
+    }
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();

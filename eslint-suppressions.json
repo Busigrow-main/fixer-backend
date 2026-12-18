@@ -25,9 +25,6 @@
     },
     "@typescript-eslint/require-await": {
       "count": 1
-    },
-    "prettier/prettier": {
-      "count": 41
     }
   },
   "src/admin/admin.service.spec.ts": {
@@ -44,9 +41,6 @@
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 1
-    },
-    "prettier/prettier": {
-      "count": 41
     }
   },
   "src/admin/customer-service-history.service.spec.ts": {
@@ -63,9 +57,6 @@
       "count": 4
     },
     "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    },
-    "prettier/prettier": {
       "count": 2
     }
   },
@@ -87,9 +78,6 @@
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    },
-    "prettier/prettier": {
-      "count": 100
     }
   },
   "src/appliances/appliance-types.ts": {
@@ -122,11 +110,6 @@
       "count": 62
     }
   },
-  "src/appliances/dtos/appliance.dto.ts": {
-    "prettier/prettier": {
-      "count": 51
-    }
-  },
   "src/auth/auth.controller.ts": {
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 1
@@ -142,11 +125,6 @@
     },
     "prettier/prettier": {
       "count": 2
-    }
-  },
-  "src/auth/auth.module.ts": {
-    "prettier/prettier": {
-      "count": 1
     }
   },
   "src/auth/auth.service.spec.ts": {
@@ -210,20 +188,6 @@
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 3
-    },
-    "prettier/prettier": {
-      "count": 2
-    }
-  },
-  "src/auth/guards/roles.guard.ts": {
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 1
-    },
-    "prettier/prettier": {
-      "count": 4
     }
   },
   "src/auth/strategies/local.strategy.ts": {
@@ -240,9 +204,6 @@
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 43
-    },
-    "prettier/prettier": {
-      "count": 19
     }
   },
   "src/bookings/booking-change-history.ts": {
@@ -270,9 +231,6 @@
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 5
-    },
-    "prettier/prettier": {
-      "count": 5
     }
   },
   "src/bookings/bookings.controller.ts": {
@@ -288,22 +246,19 @@
   },
   "src/bookings/bookings.invoice-gen.spec.ts": {
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 70
+      "count": 69
     },
     "@typescript-eslint/no-unsafe-call": {
       "count": 8
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 167
+      "count": 166
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 4
     },
     "@typescript-eslint/require-await": {
       "count": 1
-    },
-    "prettier/prettier": {
-      "count": 18
     }
   },
   "src/bookings/bookings.job-sheet-sync.spec.ts": {
@@ -323,23 +278,18 @@
       "count": 15
     }
   },
-  "src/bookings/bookings.module.ts": {
-    "prettier/prettier": {
-      "count": 1
-    }
-  },
   "src/bookings/bookings.pricing.spec.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 4
     },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 88
+      "count": 90
     },
     "@typescript-eslint/no-unsafe-call": {
-      "count": 8
+      "count": 10
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 168
+      "count": 172
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 2
@@ -348,7 +298,7 @@
       "count": 1
     },
     "prettier/prettier": {
-      "count": 33
+      "count": 1
     }
   },
   "src/bookings/bookings.service.ts": {
@@ -362,22 +312,22 @@
       "count": 7
     },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 63
+      "count": 70
     },
     "@typescript-eslint/no-unsafe-call": {
-      "count": 6
+      "count": 11
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 158
+      "count": 168
     },
     "@typescript-eslint/no-unsafe-return": {
-      "count": 8
+      "count": 9
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 2
     },
     "prettier/prettier": {
-      "count": 444
+      "count": 2
     }
   },
   "src/bookings/bookings.state-machine.spec.ts": {
@@ -391,7 +341,7 @@
       "count": 26
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 70
+      "count": 73
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 3
@@ -400,7 +350,7 @@
       "count": 1
     },
     "prettier/prettier": {
-      "count": 74
+      "count": 2
     }
   },
   "src/bookings/change-history.service.spec.ts": {
@@ -423,9 +373,6 @@
   "src/bookings/customer-booking.helpers.spec.ts": {
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 1
-    },
-    "prettier/prettier": {
-      "count": 8
     }
   },
   "src/bookings/customer-booking.helpers.ts": {
@@ -461,13 +408,13 @@
   },
   "src/bookings/invoice-numbering.spec.ts": {
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 6
+      "count": 10
     },
     "@typescript-eslint/no-unsafe-call": {
-      "count": 5
+      "count": 7
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 14
+      "count": 22
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 1
@@ -476,22 +423,9 @@
       "count": 1
     }
   },
-  "src/bookings/invoice-pdf.ts": {
-    "prettier/prettier": {
-      "count": 30
-    }
-  },
-  "src/bookings/job-sheet-defaults.spec.ts": {
-    "prettier/prettier": {
-      "count": 1
-    }
-  },
   "src/bookings/job-sheet-defaults.ts": {
     "@typescript-eslint/no-base-to-string": {
       "count": 3
-    },
-    "prettier/prettier": {
-      "count": 11
     }
   },
   "src/bookings/quality-review.spec.ts": {
@@ -500,9 +434,6 @@
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 7
-    },
-    "prettier/prettier": {
-      "count": 3
     }
   },
   "src/bookings/rev-match.spec.ts": {
@@ -511,21 +442,6 @@
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 4
-    }
-  },
-  "src/bookings/schemas/booking.schema.ts": {
-    "prettier/prettier": {
-      "count": 30
-    }
-  },
-  "src/bookings/templates/bill-email.template.ts": {
-    "prettier/prettier": {
-      "count": 4
-    }
-  },
-  "src/case-promise/case-promise.controller.ts": {
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 7
     }
   },
   "src/case-promise/case-promise.service.ts": {
@@ -636,11 +552,6 @@
       "count": 1
     }
   },
-  "src/erp/erp.controller.ts": {
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 3
-    }
-  },
   "src/feedback/feedback.controller.ts": {
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 2
@@ -676,11 +587,6 @@
   "src/gst/gst.engine.ts": {
     "prettier/prettier": {
       "count": 2
-    }
-  },
-  "src/gst/gst.service.ts": {
-    "prettier/prettier": {
-      "count": 1
     }
   },
   "src/home-data.integration.spec.ts": {
@@ -814,9 +720,6 @@
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 19
-    },
-    "prettier/prettier": {
-      "count": 51
     }
   },
   "src/part-orders/part-orders.service.ts": {
@@ -834,14 +737,6 @@
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 2
-    },
-    "prettier/prettier": {
-      "count": 53
-    }
-  },
-  "src/part-orders/schemas/part-order.schema.ts": {
-    "prettier/prettier": {
-      "count": 3
     }
   },
   "src/scripts/ac-pipeline/lib/cli.ts": {
@@ -1044,9 +939,6 @@
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 1
-    },
-    "prettier/prettier": {
-      "count": 44
     }
   },
   "src/search/search.service.ts": {
@@ -1093,11 +985,6 @@
   "src/serviceable-pincodes/serviceable-pincodes.service.spec.ts": {
     "prettier/prettier": {
       "count": 1
-    }
-  },
-  "src/serviceable-pincodes/serviceable-pincodes.service.ts": {
-    "prettier/prettier": {
-      "count": 7
     }
   },
   "src/services/services.controller.ts": {
@@ -1189,9 +1076,6 @@
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 1
-    },
-    "prettier/prettier": {
-      "count": 7
     }
   },
   "src/shop/installation.controller.ts": {
@@ -1205,9 +1089,6 @@
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 8
-    },
-    "prettier/prettier": {
-      "count": 5
     }
   },
   "src/shop/schemas/cart.schema.ts": {
@@ -1252,15 +1133,7 @@
       "count": 2
     }
   },
-  "src/shop/shop.module.ts": {
-    "prettier/prettier": {
-      "count": 1
-    }
-  },
   "src/shop/shop.spec.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 4
-    },
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 6
     },
@@ -1272,9 +1145,6 @@
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 6
-    },
-    "prettier/prettier": {
-      "count": 14
     }
   },
   "src/shop/wishlist.controller.ts": {
@@ -1294,11 +1164,6 @@
     },
     "prettier/prettier": {
       "count": 8
-    }
-  },
-  "src/spare-parts/schemas/spare-part.schema.ts": {
-    "prettier/prettier": {
-      "count": 5
     }
   },
   "src/spare-parts/spare-parts.controller.ts": {
@@ -1358,19 +1223,6 @@
   "src/technician-engine/technician-engine.spec.ts": {
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 1
-    },
-    "prettier/prettier": {
-      "count": 19
-    }
-  },
-  "src/technician-engine/technician-engine.ts": {
-    "prettier/prettier": {
-      "count": 10
-    }
-  },
-  "src/technician-engine/technician-engine.types.ts": {
-    "prettier/prettier": {
-      "count": 1
     }
   },
   "src/technician-engine/technician-schedule.service.ts": {
@@ -1395,9 +1247,6 @@
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    },
-    "prettier/prettier": {
-      "count": 21
     }
   },
   "src/technician-platform/admin/technician-admin.service.ts": {
@@ -1529,9 +1378,6 @@
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 12
-    },
-    "prettier/prettier": {
-      "count": 2
     }
   },
   "src/technician-platform/dispatch/job-dispatch.service.ts": {
@@ -1540,9 +1386,6 @@
     },
     "@typescript-eslint/restrict-template-expressions": {
       "count": 1
-    },
-    "prettier/prettier": {
-      "count": 10
     }
   },
   "src/technician-platform/dispatch/service-category.util.spec.ts": {
@@ -1601,13 +1444,10 @@
       "count": 7
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 14
+      "count": 16
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 6
-    },
-    "prettier/prettier": {
-      "count": 11
     }
   },
   "src/technician-platform/job-completion/job-completion.spec.ts": {
@@ -1622,9 +1462,6 @@
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 2
-    },
-    "prettier/prettier": {
-      "count": 19
     }
   },
   "src/technician-platform/job-sheet/job-sheet.service.spec.ts": {
@@ -1662,9 +1499,6 @@
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 4
-    },
-    "prettier/prettier": {
-      "count": 40
     }
   },
   "src/technician-platform/jobs/technician-activity-status.spec.ts": {
@@ -1676,9 +1510,6 @@
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 3
-    },
-    "prettier/prettier": {
-      "count": 24
     }
   },
   "src/technician-platform/jobs/technician-jobs.claim.spec.ts": {
@@ -1690,9 +1521,6 @@
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 2
-    },
-    "prettier/prettier": {
-      "count": 10
     }
   },
   "src/technician-platform/jobs/technician-jobs.controller.spec.ts": {
@@ -1732,9 +1560,6 @@
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 13
-    },
-    "prettier/prettier": {
-      "count": 14
     }
   },
   "src/technician-platform/jobs/technician-part-requests.controller.ts": {
@@ -1835,9 +1660,6 @@
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 2
-    },
-    "prettier/prettier": {
-      "count": 92
     }
   },
   "src/technician-platform/performance/performance-summary.service.ts": {
@@ -1922,24 +1744,9 @@
       "count": 1
     }
   },
-  "src/technician-platform/settlement.spec.ts": {
-    "prettier/prettier": {
-      "count": 3
-    }
-  },
-  "src/technician-platform/settlement.ts": {
-    "prettier/prettier": {
-      "count": 4
-    }
-  },
   "src/technician-platform/settlements/schemas/settlement-item.schema.ts": {
     "prettier/prettier": {
       "count": 2
-    }
-  },
-  "src/technician-platform/settlements/schemas/settlement.schema.ts": {
-    "prettier/prettier": {
-      "count": 12
     }
   },
   "src/technician-platform/settlements/settlement.scheduler.spec.ts": {
@@ -1967,11 +1774,6 @@
       "count": 16
     }
   },
-  "src/technician-platform/settlements/settlements.controller.ts": {
-    "prettier/prettier": {
-      "count": 2
-    }
-  },
   "src/technician-platform/settlements/settlements.dto.ts": {
     "prettier/prettier": {
       "count": 5
@@ -1988,14 +1790,6 @@
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    },
-    "prettier/prettier": {
-      "count": 62
-    }
-  },
-  "src/technician-platform/settlements/settlements.service.ts": {
-    "prettier/prettier": {
-      "count": 270
     }
   },
   "src/technician-platform/technician-platform.module.ts": {
@@ -2082,11 +1876,6 @@
       "count": 3
     }
   },
-  "src/visits/schemas/spare-part-usage.schema.ts": {
-    "prettier/prettier": {
-      "count": 1
-    }
-  },
   "src/visits/schemas/technician-part-request.schema.ts": {
     "prettier/prettier": {
       "count": 3
@@ -2147,9 +1936,6 @@
     },
     "@typescript-eslint/restrict-template-expressions": {
       "count": 8
-    },
-    "prettier/prettier": {
-      "count": 109
     }
   },
   "src/visits/visits.service.ts": {
@@ -2167,9 +1953,6 @@
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 1
-    },
-    "prettier/prettier": {
-      "count": 108
     }
   },
   "src/warranties/warranties.service.spec.ts": {
@@ -2189,6 +1972,19 @@
     },
     "prettier/prettier": {
       "count": 30
+    }
+  },
+  "test/e2e-global-setup.ts": {
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 1
+    }
+  },
+  "test/e2e-global-teardown.ts": {
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 1
     }
   }
 }

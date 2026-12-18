@@ -131,8 +131,10 @@ export const INVOICE_TEMPLATE_VERSION = 'fixxer-tax-invoice-v2';
 
 /** Indian financial year code (April–March), e.g. 15 Dec 2026 → '26-27'. */
 export function invoiceFyCode(date: Date = new Date()): string {
+  // Read the month in IST (UTC+5:30, no DST) so the server timezone never matters.
+  const ist = new Date(date.getTime() + 330 * 60 * 1000);
   const startYear =
-    date.getMonth() >= 3 ? date.getFullYear() : date.getFullYear() - 1;
+    ist.getUTCMonth() >= 3 ? ist.getUTCFullYear() : ist.getUTCFullYear() - 1;
   const start = String(startYear % 100).padStart(2, '0');
   const end = String((startYear + 1) % 100).padStart(2, '0');
   return `${start}-${end}`;
@@ -838,6 +840,17 @@ export class BookingsService {
     return this.populateBookingDetail(id);
   }
 
+  /**
+   * shortcut: the ERP pilot has one branch (Patna, code PAT), so every new
+   * booking goes there; pick the branch from the pincode once a second opens.
+   */
+  private async pilotBranchId(): Promise<Types.ObjectId | undefined> {
+    const branch = await (this.bookingModel as any).db
+      .collection('branches')
+      .findOne({ code: 'PAT', isActive: true }, { projection: { _id: 1 } });
+    return branch?._id;
+  }
+
   async create(createBookingDto: any, userId: string): Promise<Booking> {
     console.log('BOOKING ADDRESS DATA:', createBookingDto.addressData);
 
@@ -921,6 +934,8 @@ export class BookingsService {
         : userId,
 
       dispatchStatus: 'OPEN',
+      // Server-owned: never taken from the request body.
+      branchId: await this.pilotBranchId(),
     });
 
     const savedBooking = await createdBooking.save();
@@ -2354,6 +2369,10 @@ export class BookingsService {
 
     // Calculate the first final snapshot before setting isBilled.
     await this.generateInvoiceData(id, { returnDetail: false });
+    await this.ensureSequentialInvoiceNumber(
+      id,
+      (existing as any).jobDetails?.invoiceNumber,
+    );
     const previousStatus = existing.status;
 
     const finalizedAt = new Date();
@@ -2467,6 +2486,11 @@ export class BookingsService {
    * (including every historical FX-… number) is always preserved, and
    * concurrent calls for the same booking converge on the persisted value.
    */
+  /**
+   * Gives a booking its GST invoice number once, when the bill is finalized or
+   * paid (never for drafts). Counter and booking are written in one transaction
+   * so a lost race rolls the counter back: the series has no gaps.
+   */
   async ensureSequentialInvoiceNumber(
     bookingId: string,
     existingNumber?: string | null,
@@ -2474,41 +2498,50 @@ export class BookingsService {
     const current = String(existingNumber || '').trim();
     if (current) return current;
 
-    const counters = (this.bookingModel as any).db.collection(
-      'invoicecounters',
-    );
-    const fy = invoiceFyCode(new Date());
-    const counter = await counters.findOneAndUpdate(
-      { _id: `FX-${fy}` },
-      { $inc: { seq: 1 }, $setOnInsert: { fy } },
-      { upsert: true, returnDocument: 'after' },
-    );
-    const candidate = formatSequentialInvoiceNumber(
-      fy,
-      Number(counter?.seq) || 1,
-    );
-
-    const claimed = await this.bookingModel
-      .updateOne(
-        {
-          _id: bookingId,
-          $or: [
-            { 'jobDetails.invoiceNumber': { $exists: false } },
-            { 'jobDetails.invoiceNumber': '' },
-            { 'jobDetails.invoiceNumber': null },
-          ],
-        },
-        { $set: { 'jobDetails.invoiceNumber': candidate } },
-      )
-      .exec();
-    if (claimed?.modifiedCount > 0) return candidate;
-
-    const fresh: any = await this.bookingModel
-      .findById(bookingId)
-      .select('jobDetails.invoiceNumber')
-      .lean()
-      .exec();
-    return String(fresh?.jobDetails?.invoiceNumber || candidate).trim();
+    const db = (this.bookingModel as any).db;
+    const counters = db.collection('invoicecounters');
+    const session = await db.startSession();
+    let invoiceNumber = '';
+    try {
+      await session.withTransaction(async () => {
+        const fresh: any = await this.bookingModel
+          .findById(bookingId)
+          .select('jobDetails.invoiceNumber')
+          .session(session)
+          .lean()
+          .exec();
+        const stored = String(fresh?.jobDetails?.invoiceNumber || '').trim();
+        if (stored) {
+          invoiceNumber = stored;
+          return;
+        }
+        const fy = invoiceFyCode(new Date());
+        const counter = await counters.findOneAndUpdate(
+          { _id: `FX-${fy}` },
+          { $inc: { seq: 1 }, $setOnInsert: { fy } },
+          { upsert: true, returnDocument: 'after', session },
+        );
+        invoiceNumber = formatSequentialInvoiceNumber(
+          fy,
+          Number(counter?.seq) || 1,
+        );
+        await this.bookingModel
+          .updateOne(
+            { _id: bookingId },
+            {
+              $set: {
+                'jobDetails.invoiceNumber': invoiceNumber,
+                'invoiceData.invoiceNumber': invoiceNumber,
+              },
+            },
+            { session },
+          )
+          .exec();
+      });
+    } finally {
+      await session.endSession();
+    }
+    return invoiceNumber;
   }
 
   async generateInvoiceData(
@@ -2789,19 +2822,22 @@ export class BookingsService {
       serviceTotal,
     );
 
-    // Sequential numbering is allocation-once: finalized/historical numbers
-    // return early above and are never rewritten here.
-    const invoiceNumber = await this.ensureSequentialInvoiceNumber(
-      id,
-      (booking as any).jobDetails?.invoiceNumber,
-    );
+    // Drafts carry no GST number; it is given at finalize or payment
+    // (ensureSequentialInvoiceNumber), and an existing one is kept as is.
+    const invoiceNumber =
+      String((booking as any).jobDetails?.invoiceNumber || '').trim() ||
+      undefined;
 
     await this.bookingModel
       .findByIdAndUpdate(id, {
         $set: {
           estimatedAmount,
-          'jobDetails.invoiceNumber': invoiceNumber,
-          'invoiceData.invoiceNumber': invoiceNumber,
+          ...(invoiceNumber
+            ? {
+                'jobDetails.invoiceNumber': invoiceNumber,
+                'invoiceData.invoiceNumber': invoiceNumber,
+              }
+            : {}),
           'invoiceData.templateVersion': INVOICE_TEMPLATE_VERSION,
           'invoiceData.generatedAt': new Date(),
           'invoiceData.partsTotal': partsTotal,
@@ -2967,6 +3003,7 @@ export class BookingsService {
       parentId: original._id,
       productDetails: original.productDetails,
       dispatchStatus: 'OPEN',
+      branchId: (original as any).branchId,
     });
 
     const saved = await corrective.save();
@@ -3034,6 +3071,7 @@ export class BookingsService {
       parentId: originalBooking._id,
       productDetails: originalBooking.productDetails,
       dispatchStatus: 'OPEN',
+      branchId: (originalBooking as any).branchId,
     });
 
     const saved = await claimBooking.save();

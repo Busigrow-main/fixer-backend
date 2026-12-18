@@ -18,9 +18,7 @@ async function run() {
   const db = mongoose.connection.db!;
 
   // Find or create the pilot branch document
-  let branch = await db
-    .collection('branches')
-    .findOne({ name: PILOT_BRANCH_NAME });
+  let branch = await db.collection('branches').findOne({ code: 'PAT' }); // same lookup BookingsService uses for new bookings
   if (!branch) {
     if (apply) {
       const res = await db.collection('branches').insertOne({
@@ -40,44 +38,42 @@ async function run() {
     }
   }
 
-  if (!branch) {
-    await mongoose.disconnect();
-    return;
-  }
-
-  const branchId = branch._id;
+  const branchId = branch?._id;
+  // Missing and null both count as "no branch".
+  const noBranch = { branchId: null };
+  // Only ERP staff are branch-scoped; customers and technicians are left alone.
+  const staffWithoutBranch = {
+    role: { $ne: 'ADMIN' },
+    'staffRoles.0': { $exists: true },
+    $or: [{ branchIds: { $exists: false } }, { branchIds: { $size: 0 } }],
+  };
 
   // Backfill bookings without branchId → pilot branch
-  const bookingsWithoutBranch = await db.collection('bookings').countDocuments({
-    branchId: { $exists: false },
-  });
+  const bookingsWithoutBranch = await db
+    .collection('bookings')
+    .countDocuments(noBranch);
   console.log(
     `Bookings without branchId → ${PILOT_BRANCH_NAME}: ${bookingsWithoutBranch}`,
   );
 
-  if (apply && bookingsWithoutBranch) {
+  if (apply && branchId && bookingsWithoutBranch) {
     const res = await db
       .collection('bookings')
-      .updateMany({ branchId: { $exists: false } }, { $set: { branchId } });
+      .updateMany(noBranch, { $set: { branchId } });
     console.log(`Set branchId on ${res.modifiedCount} booking(s).`);
   }
 
-  // Backfill users without branchIds → pilot branch (for non-super-admin staff)
-  const usersWithoutBranch = await db.collection('users').countDocuments({
-    branchIds: { $exists: false },
-    role: { $ne: 'ADMIN' },
-  });
+  const usersWithoutBranch = await db
+    .collection('users')
+    .countDocuments(staffWithoutBranch);
   console.log(
-    `Non-admin users without branchIds → ${PILOT_BRANCH_NAME}: ${usersWithoutBranch}`,
+    `ERP staff without branchIds → ${PILOT_BRANCH_NAME}: ${usersWithoutBranch}`,
   );
 
-  if (apply && usersWithoutBranch) {
+  if (apply && branchId && usersWithoutBranch) {
     const res = await db
       .collection('users')
-      .updateMany(
-        { branchIds: { $exists: false }, role: { $ne: 'ADMIN' } },
-        { $set: { branchIds: [branchId] } },
-      );
+      .updateMany(staffWithoutBranch, { $set: { branchIds: [branchId] } });
     console.log(`Set branchIds on ${res.modifiedCount} user(s).`);
   }
 

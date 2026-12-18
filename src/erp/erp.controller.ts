@@ -4,6 +4,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { BranchScopeGuard } from '../auth/guards/branch-scope.guard';
+import type { BranchScopedRequest } from '../auth/guards/branch-scope.guard';
 import { JWT_AUTH } from '../common/swagger';
 import { ErpService } from './erp.service';
 
@@ -17,7 +18,7 @@ export class ErpController {
 
   @Get('worklist')
   worklist(
-    @Request() req: any,
+    @Request() req: BranchScopedRequest,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
@@ -25,7 +26,10 @@ export class ErpController {
   }
 
   @Get('case-timeline')
-  caseTimeline(@Request() req: any, @Query('bookingId') bookingId: string) {
+  caseTimeline(
+    @Request() req: BranchScopedRequest,
+    @Query('bookingId') bookingId: string,
+  ) {
     return this.erpService.getCaseTimeline(
       bookingId,
       req.branchScope?.branchIds,
@@ -33,7 +37,7 @@ export class ErpController {
   }
 
   @Get('readiness')
-  readiness(@Request() req: any) {
+  readiness(@Request() req: BranchScopedRequest) {
     return this.erpService.getReadiness(req.branchScope?.branchIds);
   }
 }
