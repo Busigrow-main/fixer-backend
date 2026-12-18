@@ -59,6 +59,17 @@ export class TechnicianPartRequestOperationDto {
   warrantyMonths?: number;
 }
 
+/** Storekeeper custody confirm → ISSUE (S14). */
+export class TechnicianPartRequestHandoverDto extends TechnicianPartRequestOperationDto {
+  @ApiPropertyOptional({
+    description: 'Optimistic lock; omit or 0 matches legacy rows without rev',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  rev?: number;
+}
+
 export class TechnicianPartRequestReturnDto extends TechnicianPartRequestOperationDto {
   @ApiProperty({ enum: ['UNUSED', 'DEFECTIVE'] })
   @IsIn(['UNUSED', 'DEFECTIVE'])

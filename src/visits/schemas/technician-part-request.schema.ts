@@ -69,6 +69,17 @@ export class TechnicianPartRequest {
   @Prop({ type: Date })
   reviewedAt?: Date;
 
+  /** Optimistic lock for storekeeper handover (architecture rev). */
+  @Prop({ default: 0 })
+  rev: number;
+
+  /** Storekeeper who confirmed custody at ISSUE (S14). */
+  @Prop({ type: Types.ObjectId, ref: 'User' })
+  handoverConfirmedBy?: Types.ObjectId;
+
+  @Prop({ type: Date })
+  handoverConfirmedAt?: Date;
+
   @Prop({ type: [MongooseSchema.Types.Mixed], default: [] })
   events: Array<{
     action: string;

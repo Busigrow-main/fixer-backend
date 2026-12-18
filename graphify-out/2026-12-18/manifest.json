@@ -2002,9 +2002,9 @@
     "semantic_hash": ""
   },
   "docs/CODEBASE_MAP.md": {
-    "mtime": 1797592821.1295285,
-    "seen": 1797592847.855747,
-    "ast_hash": "5d86896483809a240487b2a2375f5fd3",
+    "mtime": 1797592958.061651,
+    "seen": 1797592968.985002,
+    "ast_hash": "9b088ad7dbda5a0f01e0ada3e26cdc6c",
     "semantic_hash": ""
   },
   "docs/aws-ses-email.md": {
@@ -2266,9 +2266,9 @@
     "semantic_hash": ""
   },
   "src/erp/erp.controller.ts": {
-    "mtime": 1797592803.391265,
-    "seen": 1797592847.855552,
-    "ast_hash": "cee67537ee423461a84a2eda2d69bdb1",
+    "mtime": 1797592935.6622982,
+    "seen": 1797592968.9848058,
+    "ast_hash": "eb2b2ae12eb2cae61110193ec2550855",
     "semantic_hash": ""
   },
   "src/erp/erp.module.ts": {
@@ -2278,9 +2278,9 @@
     "semantic_hash": ""
   },
   "src/erp/erp.service.ts": {
-    "mtime": 1797592802.3390384,
-    "seen": 1797592847.855553,
-    "ast_hash": "f4b54ac905ba5c2d6eb4f28a5d41ffcc",
+    "mtime": 1797592935.1143203,
+    "seen": 1797592968.984808,
+    "ast_hash": "f5076cde51bda3b5a38dcf34c49eb476",
     "semantic_hash": ""
   },
   "src/scripts/backfill-pilot-branch.ts": {
@@ -2335,6 +2335,12 @@
     "mtime": 1797592817.9480593,
     "seen": 1797592847.85555,
     "ast_hash": "970b6098ac09959deb2a5b34356ca408",
+    "semantic_hash": ""
+  },
+  "src/erp/erp-readiness.spec.ts": {
+    "mtime": 1797592943.3081992,
+    "seen": 1797592968.9848042,
+    "ast_hash": "82d456daf9579aafe3109598ec607a79",
     "semantic_hash": ""
   },
   "package-lock.json": {

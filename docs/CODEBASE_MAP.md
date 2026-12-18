@@ -136,9 +136,9 @@ Leaf modules (no feature imports): `Users`, `Gst`, `Leads`, `Offers`, `Services`
 ### 2.7b Admin technician part requests (staff jobs stand-in for tech app)
 | | |
 |---|---|
-| Routes | `GET/POST /api/v1/admin/part-requests`, `POST :requestId/{approve,deny,cancel,issue,consume,returns}` |
+| Routes | `GET/POST /api/v1/admin/part-requests`, `GET quarantine`, `PUT :requestId/handover`, `POST :requestId/{approve,deny,cancel,issue,consume,returns}` |
 | Files | `visits/part-requests-admin.controller.ts`, `visits/technician-part-requests.service.ts`, `visits/dtos/technician-part-request.dto.ts`, `visits/schemas/technician-part-request.schema.ts` |
-| Note | Issue / consume / return for staff jobs: admin is the actor (`runAdminOperation`). Partner techs use `/v1/jobs/:id/part-requests/*`. |
+| Note | Issue / consume / return for staff jobs: admin is the actor (`runAdminOperation`). Storekeeper `PUT handover` issues stock, stamps `handoverConfirmedBy`, bumps `rev`. Defective returns increment `SparePart.quarantinedStock` (quarantine bucket). Partner techs use `/v1/jobs/:id/part-requests/*`. |
 | Tests | `visits/technician-part-requests.service.spec.ts` |
 | Web consumer | `app/admin/part-requests/page.tsx`, `app/lib/admin-part-requests-api.ts` |
 

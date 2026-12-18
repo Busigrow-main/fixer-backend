@@ -524,8 +524,10 @@ export class TechnicianPartRequestsService {
     body: TechnicianPartRequestOperationDto & {
       condition?: ReturnCondition;
       reason?: string;
+      rev?: number;
     },
     operation: 'ISSUE' | 'CONSUME' | 'RETURN',
+    opts: { asHandover?: boolean } = {},
   ) {
     this.assertObjectIds([adminId, requestId]);
     if (
@@ -535,10 +537,26 @@ export class TechnicianPartRequestsService {
       throw new BadRequestException('condition must be UNUSED or DEFECTIVE');
     const request = await this.requestModel
       .findById(requestId)
-      .select('bookingId technicianId')
+      .select('bookingId technicianId rev')
       .lean()
       .exec();
     if (!request) throw new NotFoundException('Part request not found');
+    if (opts.asHandover) {
+      if (operation !== 'ISSUE') {
+        throw new BadRequestException('Handover only issues stock');
+      }
+      const currentRev = Number(request.rev) || 0;
+      const offered =
+        body.rev === undefined || body.rev === null ? 0 : Number(body.rev);
+      if (offered !== currentRev) {
+        throw new ConflictException({
+          statusCode: 409,
+          code: 'STALE_WRITE',
+          message: 'Part request changed; refresh and retry handover',
+          current: currentRev,
+        });
+      }
+    }
     return this.runTechnicianOperation(
       String(request.technicianId),
       String(request.bookingId),
@@ -546,8 +564,48 @@ export class TechnicianPartRequestsService {
       body,
       operation,
       operation === 'RETURN' ? body.condition : undefined,
-      { role: 'ADMIN', id: adminId },
+      {
+        role: 'ADMIN',
+        id: adminId,
+        handover: !!opts.asHandover,
+      },
     );
+  }
+
+  /** Storekeeper confirms custody and issues reserved stock (S14). */
+  async confirmHandover(
+    adminId: string,
+    requestId: string,
+    body: TechnicianPartRequestOperationDto & { rev?: number },
+  ) {
+    return this.runAdminOperation(adminId, requestId, body, 'ISSUE', {
+      asHandover: true,
+    });
+  }
+
+  /** Quarantine bucket: spare parts with defective stock held out of sale. */
+  async listQuarantineBucket(page = 1, limit = 20) {
+    const safePage = Math.max(1, page);
+    const safeLimit = Math.min(100, Math.max(1, limit));
+    const filter = { quarantinedStock: { $gt: 0 } };
+    const [data, total] = await Promise.all([
+      this.sparePartModel
+        .find(filter)
+        .select('name sku partNumber stock reservedStock quarantinedStock price')
+        .sort({ quarantinedStock: -1, name: 1 })
+        .skip((safePage - 1) * safeLimit)
+        .limit(safeLimit)
+        .lean()
+        .exec(),
+      this.sparePartModel.countDocuments(filter).exec(),
+    ]);
+    return {
+      data,
+      total,
+      page: safePage,
+      limit: safeLimit,
+      totalPages: Math.max(1, Math.ceil(total / safeLimit)),
+    };
   }
 
   private async runTechnicianOperation(
@@ -560,7 +618,7 @@ export class TechnicianPartRequestsService {
     },
     operation: 'ISSUE' | 'CONSUME' | 'RETURN',
     condition?: ReturnCondition,
-    actor: { role: 'ADMIN' | 'TECHNICIAN'; id: string } = {
+    actor: { role: 'ADMIN' | 'TECHNICIAN'; id: string; handover?: boolean } = {
       role: 'TECHNICIAN',
       id: technicianId,
     },
@@ -806,7 +864,7 @@ export class TechnicianPartRequestsService {
       defectiveReturnedQuantity: number;
     },
     action: string,
-    actor: { role: 'ADMIN' | 'TECHNICIAN'; id: string },
+    actor: { role: 'ADMIN' | 'TECHNICIAN'; id: string; handover?: boolean },
     body: TechnicianPartRequestOperationDto & { reason?: string },
     session: ClientSession,
     condition?: ReturnCondition,
@@ -821,6 +879,8 @@ export class TechnicianPartRequestsService {
     } else if (values.issuedQuantity > 0) {
       status = 'PARTIALLY_ISSUED';
     }
+    const handover =
+      actor.handover && (action === 'ISSUE' || action.startsWith('ISSUE'));
     const updated = await this.requestModel
       .findOneAndUpdate(
         { _id: request._id, status: request.status },
@@ -831,10 +891,17 @@ export class TechnicianPartRequestsService {
             unusedReturnedQuantity: values.unusedReturnedQuantity,
             defectiveReturnedQuantity: values.defectiveReturnedQuantity,
             status,
+            ...(handover
+              ? {
+                  handoverConfirmedBy: new Types.ObjectId(actor.id),
+                  handoverConfirmedAt: new Date(),
+                }
+              : {}),
           },
+          ...(handover ? { $inc: { rev: 1 } } : {}),
           $push: {
             events: {
-              action,
+              action: handover ? 'HANDOVER_ISSUE' : action,
               quantity: body.quantity,
               actorRole: actor.role,
               actorId: new Types.ObjectId(actor.id),

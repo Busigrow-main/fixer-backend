@@ -363,6 +363,63 @@ describe('TechnicianPartRequestsService', () => {
     ).toBe(1);
   });
 
+  it('storekeeper handover issues stock, stamps actor, bumps rev; stale rev is refused', async () => {
+    const { booking, visit, sparePart } = await seedJob();
+    const adminId = String(new Types.ObjectId());
+    const created = await service.createForStaffJob(adminId, {
+      bookingId: String(booking._id),
+      visitId: String(visit._id),
+      sparePartId: String(sparePart._id),
+      quantity: 2,
+      idempotencyKey: 'handover-req',
+    });
+    await service.approve(String(created._id), adminId);
+    const id = String(created._id);
+
+    const first = await service.confirmHandover(adminId, id, {
+      quantity: 2,
+      idempotencyKey: 'handover-1',
+      rev: 0,
+    });
+    expect(first.replayed).toBe(false);
+    const after: any = await requestModel.findById(id).lean();
+    expect(after).toMatchObject({
+      status: 'ISSUED',
+      issuedQuantity: 2,
+      rev: 1,
+    });
+    expect(String(after.handoverConfirmedBy)).toBe(adminId);
+    expect(after.handoverConfirmedAt).toBeTruthy();
+    expect(after.events.some((e: any) => e.action === 'HANDOVER_ISSUE')).toBe(
+      true,
+    );
+
+    await expect(
+      service.confirmHandover(adminId, id, {
+        quantity: 1,
+        idempotencyKey: 'handover-stale',
+        rev: 0,
+      }),
+    ).rejects.toMatchObject({ response: { code: 'STALE_WRITE' } });
+
+    const bucket = await service.listQuarantineBucket();
+    expect(bucket.total).toBe(0);
+    await service.runAdminOperation(
+      adminId,
+      id,
+      {
+        quantity: 1,
+        condition: 'DEFECTIVE',
+        reason: 'Cracked',
+        idempotencyKey: 'handover-def',
+      },
+      'RETURN',
+    );
+    const afterDefect = await service.listQuarantineBucket();
+    expect(afterDefect.total).toBe(1);
+    expect(afterDefect.data[0]._id.toString()).toBe(String(sparePart._id));
+  });
+
   it('anti cases: admin cannot over-use, use on a billed job, or return without a condition', async () => {
     const { booking, visit, sparePart } = await seedJob();
     const adminId = String(new Types.ObjectId());

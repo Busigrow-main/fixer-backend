@@ -4,6 +4,7 @@ import {
   Get,
   Param,
   Post,
+  Put,
   Query,
   Req,
   UseGuards,
@@ -17,6 +18,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { JWT_AUTH } from '../common/swagger';
 import {
   AdminCreatePartRequestDto,
+  TechnicianPartRequestHandoverDto,
   TechnicianPartRequestOperationDto,
   TechnicianPartRequestReasonDto,
   TechnicianPartRequestReturnDto,
@@ -48,6 +50,17 @@ export class AdminPartRequestsController {
   ) {
     return this.partRequestsService.listForAdmin(
       status,
+      Number(page),
+      Number(limit),
+    );
+  }
+
+  @Get('quarantine')
+  @ApiOperation({
+    summary: 'Quarantine bucket: parts with defective stock held out of sale',
+  })
+  quarantine(@Query('page') page = '1', @Query('limit') limit = '20') {
+    return this.partRequestsService.listQuarantineBucket(
       Number(page),
       Number(limit),
     );
@@ -119,6 +132,23 @@ export class AdminPartRequestsController {
       requestId,
       body,
       'ISSUE',
+    );
+  }
+
+  @Put(':requestId/handover')
+  @ApiOperation({
+    summary:
+      'Storekeeper confirms custody and issues reserved stock (records handover)',
+  })
+  handover(
+    @Param('requestId') requestId: string,
+    @Body() body: TechnicianPartRequestHandoverDto,
+    @Req() request: { user: { userId: string } },
+  ) {
+    return this.partRequestsService.confirmHandover(
+      request.user.userId,
+      requestId,
+      body,
     );
   }
 
