@@ -311,6 +311,29 @@ describe('Technician activity + job status flow', () => {
       expect(techniciansService.update).not.toHaveBeenCalled();
     });
 
+    it('stamps arrivedAt on the first arrival only', async () => {
+      const first = buildJobsService({
+        booking: { assignmentStatus: 'ACCEPTED', status: 'ASSIGNED' },
+      });
+      await first.service.markArrival(technicianId, jobId, 1, 2);
+      expect(first.bookingModel.findByIdAndUpdate).toHaveBeenCalledWith(
+        jobId,
+        expect.objectContaining({ arrivedAt: expect.any(Date) }),
+        expect.any(Object),
+      );
+
+      const retry = buildJobsService({
+        booking: {
+          assignmentStatus: 'ACCEPTED',
+          status: 'EN_ROUTE',
+          arrivedAt: new Date('2026-12-18T05:00:00Z'),
+        },
+      });
+      await retry.service.markArrival(technicianId, jobId, 1, 2);
+      const update = retry.bookingModel.findByIdAndUpdate.mock.calls[0][1];
+      expect(update).not.toHaveProperty('arrivedAt');
+    });
+
     it('rejects arrival outside ASSIGNED/EN_ROUTE', async () => {
       const { service } = buildJobsService({
         booking: { assignmentStatus: 'ACCEPTED', status: 'IN_PROGRESS' },

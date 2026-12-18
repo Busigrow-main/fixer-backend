@@ -1151,6 +1151,62 @@ export class BookingsService {
   }
 
   /** Append-only; corrections must call this again — never rewrite prior events. */
+  /**
+   * Staff fallback (the admin panel stands in for the app): record when the
+   * technician reached the site. Needs a reason; the old value stays in changeHistory.
+   */
+  async recordArrival(
+    id: string,
+    body: { at?: unknown; reason?: unknown },
+    audit: BookingAuditContext,
+  ): Promise<any> {
+    const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
+    if (!reason || reason.length > 500) {
+      throw new BadRequestException('Give a reason (up to 500 characters)');
+    }
+    const at = new Date(typeof body.at === 'string' ? body.at : NaN);
+    if (Number.isNaN(at.getTime())) {
+      throw new BadRequestException('at must be an ISO date-time');
+    }
+    if (at.getTime() > Date.now() + 60_000) {
+      throw new BadRequestException('Arrival cannot be in the future');
+    }
+    const booking = await this.bookingModel
+      .findById(id)
+      .select('technicianId status assignedAt createdAt arrivedAt')
+      .lean()
+      .exec();
+    if (!booking) throw new NotFoundException('Booking not found');
+    if (!booking.technicianId) {
+      throw new BadRequestException('Assign a technician first');
+    }
+    if (booking.status === 'CANCELLED') {
+      throw new BadRequestException('Booking is cancelled');
+    }
+    const earliest =
+      booking.assignedAt || (booking as { createdAt?: Date }).createdAt;
+    if (earliest && at < new Date(earliest)) {
+      throw new BadRequestException(
+        'Arrival cannot be before the technician was assigned',
+      );
+    }
+
+    await this.bookingModel.updateOne({ _id: id }, { arrivedAt: at }).exec();
+    await this.appendChangeHistory(id, [
+      {
+        field: 'arrivedAt',
+        previous: booking.arrivedAt
+          ? new Date(booking.arrivedAt).toISOString()
+          : null,
+        next: at.toISOString(),
+        actorRole: audit.actorRole,
+        actorId: audit.actorId,
+        reason,
+      },
+    ]);
+    return this.populateBookingDetail(id);
+  }
+
   async appendChangeHistory(
     bookingId: string,
     events: BookingChangeEventInput[],

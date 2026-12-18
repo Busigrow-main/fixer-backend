@@ -339,6 +339,8 @@ export class TechnicianJobsService {
             status: 'EN_ROUTE',
             arrivalAt: new Date(),
             arrivalGps: { lat, lng, capturedAt: new Date() },
+            // A retried arrival keeps the first time.
+            ...(booking.arrivedAt ? {} : { arrivedAt: new Date() }),
           },
           { returnDocument: 'after' },
         )

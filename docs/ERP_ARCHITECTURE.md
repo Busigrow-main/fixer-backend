@@ -240,8 +240,8 @@ type WorkItem = {
 | `POST /api/v1/admin/bookings/:id/promises` | `{ kind, ownerRole, ownerUserId?, text, dueAt }` | Creates `CasePromise`. 201 `{ promise }`. |
 | `PATCH /api/v1/admin/promises/:id` | `{ status: 'DONE'\|'CANCELLED', resolution, contactAttempt? }` | Guarded on `status: 'OPEN'`. |
 | `PUT /api/v1/admin/bookings/:id/slot` *(changed)* | `+ rev` | The first slot ever set → `originalWindow`. Later changes keep it. The response includes `customersToNotify` and creates `CUSTOMER_UPDATE` promises. |
-| `POST /v1/jobs/:jobId/arrival` *(changed)* | `{ lat, lng, eventId, capturedAt }` | Sets `arrivedAt` + a `SITE_ARRIVE` ClockEvent. Status moves are separate: `EN_ROUTE` = "on the way". |
-| `POST /api/v1/admin/bookings/:id/arrival` *(new, staff fallback)* | `{ at, reason }` | ClockEvent `source: ADMIN_FALLBACK`, `review: PENDING`. |
+| `POST /v1/jobs/:jobId/arrival` *(changed)* | `{ lat, lng, eventId, capturedAt }` | Sets `arrivedAt` + a `SITE_ARRIVE` ClockEvent. Status moves are separate: `EN_ROUTE` = "on the way". **Built 18 Dec (R2):** `arrivedAt` is stamped once (a retry keeps the first time); body is still `{ lat, lng }`, the status still moves to EN_ROUTE, and the ClockEvent waits for PeopleModule (Gate 2). |
+| `POST /api/v1/admin/bookings/:id/arrival` *(new, staff fallback)* | `{ at, reason }` | ClockEvent `source: ADMIN_FALLBACK`, `review: PENDING`. **Built 18 Dec (R2):** sets `arrivedAt` (not in the future, not before assignment, reason required) and appends an `arrivedAt` changeHistory event with the old and new value. No status move. ClockEvent waits for Gate 2. |
 | `POST /v1/jobs/:jobId/payment` *(changed)* | `{ method, amount, providerEventId?, rev }` | **One transaction:** Receipt + booking `paymentStatus` + earnings upserted by `sourceKey`. Then Outbox SMS. A retry is a no-op. |
 | `POST /api/v1/admin/bookings/:id/receipts` | `{ method: 'CASH', amount }` | Admin/staff cash receipt (same transaction rules). |
 | `POST /api/v1/payments/webhook/:provider` | provider payload | Verify signature (`common/webhook-secret.ts`) → Receipt keyed on `providerEventId` (dup → 200, no row). |
@@ -403,7 +403,7 @@ The booking status machine stays unchanged (`PENDING → CONFIRMED → ASSIGNED 
 | Ticket | Change | Test (what proves it) |
 |---|---|---|
 | G0-1 | `rev` on Booking. Dispatch refresh uses `findOneAndUpdate({ _id, dispatchStatus: { $nin: ['CLAIMED'] }, technicianId: null \| expired })`. Claim/assign/job-sheet writes use final predicates. | Two concurrent claims + a delayed rebroadcast → one owner. |
-| G0-2 | Split arrival: `arrivedAt` + ClockEvent (Sagar, R2). **TODO, on hold until MSG91:** completion OTP returns `queued` + outbox; wire the SMS provider in the outbox worker. The outbox is not built yet: OTP would be its only user. | OTP response never says `sent`. Outbox row reaches `ACCEPTED` with a providerRef. |
+| G0-2 | Split arrival: `arrivedAt` ✅ (R2, 18 Dec); ClockEvent waits for PeopleModule. **TODO, on hold until MSG91:** completion OTP returns `queued` + outbox; wire the SMS provider in the outbox worker. The outbox is not built yet: OTP would be its only user. | OTP response never says `sent`. Outbox row reaches `ACCEPTED` with a providerRef. |
 | G0-3 ✅ | `Earning.sourceKey` unique + backfill script (dry run first, see `docs/local-production-database.md`). `recordPayment` in one transaction with upserts. Delete `replaceJobPayout`. | Crash between line 1 and 2 → retry gives both lines exactly once. |
 | G0-4 | Settlements: release/carry-forward on reject/cancel. Re-approval on adjustment. Maker ≠ checker. | Rejected batch → earnings appear in the next prepare. Self-approve → 403. |
 | G0-5 | `branchId` + `BranchScopeGuard` + staffRoles. Backfill the pilot branch. | A branch-B user gets 0 rows / 404 on branch-A docs, exports and attachments. |

@@ -642,8 +642,13 @@ export class Booking {
   @Prop({ type: GpsLocationSchema })
   arrivalGps?: GpsLocation;
 
+  /** Legacy "on the way" stamp (set with EN_ROUTE). Real arrival is arrivedAt. */
   @Prop()
   arrivalAt?: Date;
+
+  /** When the technician actually reached the site. First stamp wins; admin corrections go to changeHistory. */
+  @Prop()
+  arrivedAt?: Date;
 
   @Prop()
   completionOtpHash?: string;

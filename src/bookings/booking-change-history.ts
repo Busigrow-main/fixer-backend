@@ -14,6 +14,7 @@ export const BOOKING_AUDIT_FIELDS = [
   'serviceType',
   'reviewStatus',
   'schedule',
+  'arrivedAt',
 ] as const;
 
 export type BookingAuditField = (typeof BOOKING_AUDIT_FIELDS)[number];

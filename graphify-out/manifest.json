@@ -156,9 +156,9 @@
     "semantic_hash": "6e8e2060a2f8566b214374471c8f078d"
   },
   "src/admin/admin.controller.ts": {
-    "mtime": 1797585616.303048,
-    "seen": 1797586650.924701,
-    "ast_hash": "4cda26d4c8b4290b181248866b5ebf17",
+    "mtime": 1797591467.9156532,
+    "seen": 1797591510.394588,
+    "ast_hash": "0cbfdc855a410e67fceca8c6b27a5b6d",
     "semantic_hash": ""
   },
   "src/admin/admin.module.ts": {
@@ -354,9 +354,9 @@
     "semantic_hash": "5696af48478e111367988a277a5d7a2f"
   },
   "src/bookings/booking-change-history.ts": {
-    "mtime": 1797588277.4688919,
-    "seen": 1797588614.148864,
-    "ast_hash": "2a5a4bf19a499d2f61001da0e5ae8928",
+    "mtime": 1797591316.5811734,
+    "seen": 1797591510.3946161,
+    "ast_hash": "8d5f3314cd0e8872b7c7614c1ebd0581",
     "semantic_hash": ""
   },
   "src/bookings/booking-slot-shift.scheduler.ts": {
@@ -396,9 +396,9 @@
     "semantic_hash": ""
   },
   "src/bookings/bookings.service.ts": {
-    "mtime": 1797588325.7943363,
-    "seen": 1797588614.148871,
-    "ast_hash": "3643c65ea0237618c6ecb17648c5bf03",
+    "mtime": 1797591467.9154532,
+    "seen": 1797591510.394621,
+    "ast_hash": "69e8850a86bed52bec2eda81418997da",
     "semantic_hash": ""
   },
   "src/bookings/bookings.state-machine.spec.ts": {
@@ -408,9 +408,9 @@
     "semantic_hash": ""
   },
   "src/bookings/change-history.service.spec.ts": {
-    "mtime": 1797588277.751629,
-    "seen": 1797588614.1488729,
-    "ast_hash": "9b4ad726cf3c0399c8bf0f799c749075",
+    "mtime": 1797591335.54905,
+    "seen": 1797591510.394623,
+    "ast_hash": "eac817b0cc1c06b9705121d3ef047704",
     "semantic_hash": ""
   },
   "src/bookings/customer-booking.helpers.spec.ts": {
@@ -474,9 +474,9 @@
     "semantic_hash": ""
   },
   "src/bookings/schemas/booking.schema.ts": {
-    "mtime": 1797586143.366583,
-    "seen": 1797586650.924744,
-    "ast_hash": "72ebb994c05b901d212ee0cee8cf5ac0",
+    "mtime": 1797591302.891798,
+    "seen": 1797591510.394633,
+    "ast_hash": "fdb7e0e71f15c9290c163094463de5e7",
     "semantic_hash": ""
   },
   "src/bookings/templates/bill-email.template.ts": {
@@ -1564,9 +1564,9 @@
     "semantic_hash": "abc4301298d128a269ecb1aba0e5ab7d"
   },
   "src/technician-platform/jobs/technician-activity-status.spec.ts": {
-    "mtime": 1797586517.3793046,
-    "seen": 1797586650.924881,
-    "ast_hash": "93a2e95602105d5d66786e93efb96a00",
+    "mtime": 1797591350.9794075,
+    "seen": 1797591510.394787,
+    "ast_hash": "110c47684e8265f5ed6ad9c7c5371fd3",
     "semantic_hash": ""
   },
   "src/technician-platform/jobs/technician-jobs.claim.spec.ts": {
@@ -1588,9 +1588,9 @@
     "semantic_hash": ""
   },
   "src/technician-platform/jobs/technician-jobs.service.ts": {
-    "mtime": 1797588325.7944527,
-    "seen": 1797588614.149055,
-    "ast_hash": "969e111bb9b4e6786dc88abb14a2967d",
+    "mtime": 1797591302.891928,
+    "seen": 1797591510.39479,
+    "ast_hash": "c49a68598273cf8b48385235cbd2ef72",
     "semantic_hash": ""
   },
   "src/technician-platform/notifications/notifications.controller.ts": {
@@ -2002,9 +2002,9 @@
     "semantic_hash": ""
   },
   "docs/CODEBASE_MAP.md": {
-    "mtime": 1797590944.720703,
-    "seen": 1797591060.0255191,
-    "ast_hash": "0fbef34251435feee2a78a4caa26bdeb",
+    "mtime": 1797591507.6612015,
+    "seen": 1797591510.394848,
+    "ast_hash": "40bb24e23b9d7c4666b681a46ffe3c6f",
     "semantic_hash": ""
   },
   "docs/aws-ses-email.md": {
@@ -2212,9 +2212,9 @@
     "semantic_hash": ""
   },
   "docs/ERP_ARCHITECTURE.md": {
-    "mtime": 1797590944.7204552,
-    "seen": 1797591060.02552,
-    "ast_hash": "917c36ff67fbe4393107b05fb4e58f4c",
+    "mtime": 1797591502.107251,
+    "seen": 1797591510.394849,
+    "ast_hash": "50dc3af83bafdd6c3fe8efc9df054a6e",
     "semantic_hash": ""
   },
   "src/auth/guards/branch-scope.guard.ts": {

@@ -81,7 +81,7 @@ Leaf modules (no feature imports): `Users`, `Gst`, `Leads`, `Offers`, `Services`
 ### 2.4 Admin booking management (status, assign, job/product details, invoice)
 | | |
 |---|---|
-| Routes | `/api/v1/admin/bookings` (list, `:id`, `export`, `needs-assignment`, `awaiting-review`), `PUT :id/{status,assign,unassign,job-details,product-details,service-properties,invoice-manual,finalize-invoice}`, `POST :id/notes` |
+| Routes | `/api/v1/admin/bookings` (list, `:id`, `export`, `needs-assignment`, `awaiting-review`), `PUT :id/{status,assign,unassign,job-details,product-details,service-properties,invoice-manual,finalize-invoice}`, `POST :id/{notes,arrival}` (arrival = staff fallback for `arrivedAt`, logged in changeHistory) |
 | Controller | `admin/admin.controller.ts` (thin; delegates to BookingsService) |
 | Service methods | `findAllForAdmin` L644, `findOne` L784, `populateBookingDetail` L426, `updateStatus` L1200 (state machine), `assignTechnician` L1446, `unassignTechnician` L388, `updateJobDetails` L1960, `updateProductDetails` L2025, `updateServiceProperties` L2114, `updateInvoiceManual` L2196, `finalizeInvoice` L2265, `generateInvoiceData` L2396, `addAdminNote` L2374, `unlockSheet` L2348 |
 | Invoice / bill | `bookings/invoice-pdf.ts`, `bookings/bill-email.service.ts`, `bookings/templates/bill-email.template.ts`, `bookings/job-sheet-defaults.ts`, GstModule |

@@ -443,6 +443,21 @@ export class AdminController {
     );
   }
 
+  @Post('bookings/:id/arrival')
+  @ApiOperation({
+    summary: 'Record when the staff technician reached the site',
+  })
+  recordArrival(
+    @Param('id') id: string,
+    @Body() body: { at?: string; reason?: string },
+    @Req() req: { user?: { userId?: string; sub?: string } },
+  ): Promise<unknown> {
+    return this.bookingsService.recordArrival(id, body, {
+      actorRole: 'ADMIN',
+      actorId: req.user?.userId || req.user?.sub,
+    });
+  }
+
   @Put('bookings/:id/unassign')
   @ApiOperation({
     summary: 'Remove the technician from a booking without a replacement',

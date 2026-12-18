@@ -166,4 +166,75 @@ describe('BookingsService change history', () => {
     expect(history.data[0].previous).toBe('UNPAID');
     expect(history.data[0].next).toBe('PAID_CASH');
   });
+
+  describe('recordArrival (staff fallback)', () => {
+    const admin = () => ({
+      actorRole: 'ADMIN' as const,
+      actorId: String(new Types.ObjectId()),
+    });
+    const assigned = async (assignedAt = new Date(Date.now() - 3 * 3600e3)) =>
+      bookingModel.updateOne(
+        { _id: bookingId },
+        { technicianId: new Types.ObjectId(), status: 'ASSIGNED', assignedAt },
+      );
+
+    it('sets arrivedAt and logs the old and new value with the reason', async () => {
+      await assigned();
+      const first = new Date(Date.now() - 2 * 3600e3);
+      const second = new Date(Date.now() - 3600e3);
+      await service.recordArrival(
+        bookingId,
+        { at: first.toISOString(), reason: 'Tech called from site' },
+        admin(),
+      );
+      await service.recordArrival(
+        bookingId,
+        { at: second.toISOString(), reason: 'Wrong time typed' },
+        admin(),
+      );
+
+      const after: any = await bookingModel.findById(bookingId).lean();
+      expect(after.arrivedAt).toEqual(second);
+      expect(after.status).toBe('ASSIGNED'); // no status move
+      const history = await service.getChangeHistory(bookingId);
+      expect(
+        history.data.map((e: any) => [e.previous, e.next, e.reason]),
+      ).toEqual([
+        [first.toISOString(), second.toISOString(), 'Wrong time typed'],
+        [null, first.toISOString(), 'Tech called from site'],
+      ]);
+    });
+
+    it.each([
+      [{ at: new Date().toISOString() }, /reason/],
+      [{ at: new Date().toISOString(), reason: '   ' }, /reason/],
+      [{ at: 'yesterday', reason: 'x' }, /ISO/],
+      [
+        { at: new Date(Date.now() + 10 * 60e3).toISOString(), reason: 'x' },
+        /future/,
+      ],
+      [
+        { at: new Date(Date.now() - 5 * 3600e3).toISOString(), reason: 'x' },
+        /before the technician was assigned/,
+      ],
+    ])('anti case: refuses %j and writes nothing', async (body, message) => {
+      await assigned();
+      await expect(
+        service.recordArrival(bookingId, body, admin()),
+      ).rejects.toThrow(message);
+      const after: any = await bookingModel.findById(bookingId).lean();
+      expect(after.arrivedAt).toBeUndefined();
+      expect((await service.getChangeHistory(bookingId)).total).toBe(0);
+    });
+
+    it('anti case: refuses a booking with no technician', async () => {
+      await expect(
+        service.recordArrival(
+          bookingId,
+          { at: new Date().toISOString(), reason: 'x' },
+          admin(),
+        ),
+      ).rejects.toThrow(/Assign a technician/);
+    });
+  });
 });
