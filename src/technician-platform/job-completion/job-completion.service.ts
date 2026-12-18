@@ -154,6 +154,8 @@ export class JobCompletionService {
     const visits = await this.visitsService.findByBooking(jobId);
     const settlement = computeTechnicianSettlement({
       serviceTotal: invoice?.serviceTotal || 0,
+      // The service line is first on the invoice whenever there is a service charge.
+      serviceTaxPercent: invoice?.serviceTotal ? invoice?.lineItems?.[0]?.taxPercent : undefined,
       additionalCharges: invoice?.additionalCharges || [],
       parts: collectPartsFromVisits(visits as any[]),
     });

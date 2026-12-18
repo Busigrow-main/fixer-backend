@@ -40,6 +40,7 @@ export type InvoicePdfInput = {
     classificationType?: 'HSN' | 'SAC';
     warrantyCovered?: boolean;
     supplyType?: 'INTRA' | 'INTER';
+    priceMode?: 'INCLUSIVE' | 'EXCLUSIVE';
   }[];
   taxableValue?: number;
   taxPercent?: number;
@@ -148,8 +149,12 @@ export function buildInvoicePdf(input: InvoicePdfInput): Promise<Buffer> {
         amount: charge.amount || 0,
       })),
     ];
+    // Spare parts on a repair bill carry GST on top; service lines include it.
+    const gstAddedOnTop = (input.lineItems || []).some((line) => line.priceMode === 'EXCLUSIVE');
+    const totalsWord = gstAddedOnTop ? '' : ' included';
     const rows = input.lineItems?.length
       ? input.lineItems.map((line) => {
+          const word = line.priceMode === 'EXCLUSIVE' ? 'added' : 'included';
           const rate = Number(line.unitPrice) || 0;
           const tax = Number(line.taxPercent);
           const lineSupplyType = line.supplyType || input.supplyType;
@@ -157,13 +162,13 @@ export function buildInvoicePdf(input: InvoicePdfInput): Promise<Buffer> {
             ? 'GST configuration pending'
             : [
                 `Taxable ${inr(line.taxableAmount)}`,
-                Number.isFinite(tax) ? `GST ${tax}% included` : '',
+                Number.isFinite(tax) ? `GST ${tax}% ${word}` : '',
                 lineSupplyType === 'INTER'
-                  ? `IGST included ${inr(Number(line.igstAmount))}`
+                  ? `IGST ${word} ${inr(Number(line.igstAmount))}`
                   : lineSupplyType === 'INTRA' && Number(line.taxAmount) > 0
-                    ? `CGST included ${inr(Number(line.cgstAmount) || 0)} · SGST included ${inr(Number(line.sgstAmount) || 0)}`
+                    ? `CGST ${word} ${inr(Number(line.cgstAmount) || 0)} · SGST ${word} ${inr(Number(line.sgstAmount) || 0)}`
                     : Number(line.taxAmount) > 0
-                      ? `GST included ${inr(Number(line.taxAmount))} · supply type pending`
+                      ? `GST ${word} ${inr(Number(line.taxAmount))} · supply type pending`
                     : '',
               ].filter(Boolean).join(' · ');
           return {
@@ -211,14 +216,14 @@ export function buildInvoicePdf(input: InvoicePdfInput): Promise<Buffer> {
     }
     if (taxAmount > 0) {
       if (input.supplyType === 'INTER' || Number(input.igstAmount) > 0) {
-        doc.text(`IGST${input.taxPercent == null ? '' : ` ${input.taxPercent}%`} included`, 360, y);
+        doc.text(`IGST${input.taxPercent == null ? '' : ` ${input.taxPercent}%`}${totalsWord}`, 360, y);
         doc.text(inr(input.igstAmount || 0), 430, y, { width: 110, align: 'right' });
       } else if (input.supplyType === 'INTRA' || Number(input.cgstAmount) > 0 || Number(input.sgstAmount) > 0) {
         const half = input.taxPercent == null ? undefined : input.taxPercent / 2;
-        doc.text(`CGST${half == null ? '' : ` ${half}%`} included`, 360, y);
+        doc.text(`CGST${half == null ? '' : ` ${half}%`}${totalsWord}`, 360, y);
         doc.text(inr(input.cgstAmount || 0), 430, y, { width: 110, align: 'right' });
         y += 14;
-        doc.text(`SGST${half == null ? '' : ` ${half}%`} included`, 360, y);
+        doc.text(`SGST${half == null ? '' : ` ${half}%`}${totalsWord}`, 360, y);
         doc.text(inr(input.sgstAmount || 0), 430, y, { width: 110, align: 'right' });
       } else {
         doc.text('GST included · supply type pending', 330, y, { width: 100, align: 'right' });
@@ -241,7 +246,9 @@ export function buildInvoicePdf(input: InvoicePdfInput): Promise<Buffer> {
     y += 18;
     doc.font('Helvetica').fontSize(8).fillColor(MUTED);
     doc.text(
-      'Price inclusive of GST. The displayed total is the final amount payable.',
+      gstAddedOnTop
+        ? 'Service prices include GST. GST on spare parts is added on top. The total is the final amount payable.'
+        : 'Price inclusive of GST. The displayed total is the final amount payable.',
       360,
       y,
       { width: 180, align: 'right' },

@@ -33,6 +33,7 @@ describe('BookingsService – Invoice Generation', () => {
 
   let mockVisits: {
     findByBooking: jest.Mock;
+    findByBookingIds: jest.Mock;
     correctCatalogCost: jest.Mock;
   };
 
@@ -40,6 +41,7 @@ describe('BookingsService – Invoice Generation', () => {
     mongod = await MongoMemoryServer.create();
     mockVisits = {
       findByBooking: jest.fn().mockResolvedValue([]),
+      findByBookingIds: jest.fn().mockResolvedValue([]),
       correctCatalogCost: jest.fn(async (usage: any) => Number(usage?.cost) || 0),
     };
 
@@ -119,15 +121,16 @@ describe('BookingsService – Invoice Generation', () => {
     const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
     expect(result.invoiceData.serviceTotal).toBe(1199);
     expect(result.invoiceData.partsTotal).toBe(500); // 150*2 + 200*1
-    expect(result.invoiceData.taxableValue).toBe(1439.83);
-    expect(result.invoiceData.taxAmount).toBe(259.17);
-    expect(result.invoiceData.totalAmount).toBe(1699);
+    // Service ₹1199 includes GST; parts ₹300 + ₹200 get 18% GST on top.
+    expect(result.invoiceData.taxableValue).toBe(1516.1);
+    expect(result.invoiceData.taxAmount).toBe(272.9);
+    expect(result.invoiceData.totalAmount).toBe(1789);
     expect(result.invoiceData.spareParts).toHaveLength(2);
-    expect(result.invoiceData.lineItems.map((line: any) => line.grossAmount)).toEqual([1199, 300, 200]);
+    expect(result.invoiceData.lineItems.map((line: any) => line.grossAmount)).toEqual([1199, 354, 236]);
     expect(result.invoiceData.lineItems[0].classificationCode).toBe('998713');
   });
 
-  it('mandatory acceptance: repair ₹249 + spare part ₹845 stays ₹1,094 with GST extracted from both', async () => {
+  it('repair ₹249 (GST inside) + spare part ₹845 (GST on top) bills ₹1,246.10', async () => {
     const booking = await bookingModel.create({
       userId: new Types.ObjectId(),
       serviceId: serviceDoc._id,
@@ -149,16 +152,107 @@ describe('BookingsService – Invoice Generation', () => {
 
     expect(result.invoiceData.serviceTotal).toBe(249);
     expect(result.invoiceData.partsTotal).toBe(845);
-    expect(result.invoiceData.totalAmount).toBe(1094);
-    expect(result.invoiceData.taxableValue).toBe(927.12);
-    expect(result.invoiceData.taxAmount).toBe(166.88);
-    expect(result.invoiceData.cgstAmount).toBe(83.44);
-    expect(result.invoiceData.sgstAmount).toBe(83.44);
-    expect(result.invoiceData.priceMode).toBe('INCLUSIVE');
-    expect(result.invoiceData.lineItems.map((line: any) => line.grossAmount)).toEqual([249, 845]);
+    expect(result.invoiceData.totalAmount).toBe(1246.1);
+    expect(result.invoiceData.taxableValue).toBe(1056.02);
+    expect(result.invoiceData.taxAmount).toBe(190.08);
+    expect(result.invoiceData.cgstAmount).toBe(95.04);
+    expect(result.invoiceData.sgstAmount).toBe(95.04);
+    expect(result.invoiceData.priceMode).toBeUndefined(); // mixed bill
+    expect(result.invoiceData.lineItems.map((line: any) => line.priceMode)).toEqual(['INCLUSIVE', 'EXCLUSIVE']);
+    expect(result.invoiceData.lineItems.map((line: any) => line.grossAmount)).toEqual([249, 997.1]);
   });
 
-  it('fresh invoice: configured inventory spare part gets complete inclusive GST breakup, identical for admin and customer', async () => {
+  it('repair bill example: ₹249 service (GST inside) + ₹100 part (GST on top) = ₹367', async () => {
+    const booking = await bookingModel.create({
+      userId: new Types.ObjectId(),
+      serviceId: serviceDoc._id,
+      subCategoryId: serviceDoc.subCategories[0]._id,
+      contactPhone: '9999999999',
+      addressData: { zip: '800014', text: 'MLA Colony, Raja Bazar, Patna, Bihar 800014' },
+      status: 'IN_PROGRESS',
+      invoiceData: { serviceTotal: 249, manualOverride: true },
+    });
+    mockVisits.findByBooking.mockResolvedValue([
+      { partsUsed: [{ isThirdParty: true, partName: 'Capacitor', cost: 100, quantity: 1, gstRatePercent: 18, hsnCode: '8532' }] },
+    ]);
+
+    const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
+    const [serviceLine, partLine] = result.invoiceData.lineItems;
+
+    expect(serviceLine).toMatchObject({ grossAmount: 249, taxableAmount: 211.02, cgstAmount: 18.99, sgstAmount: 18.99, priceMode: 'INCLUSIVE' });
+    expect(partLine).toMatchObject({ grossAmount: 118, taxableAmount: 100, cgstAmount: 9, sgstAmount: 9, priceMode: 'EXCLUSIVE' });
+    expect(result.invoiceData.taxableValue).toBe(311.02);
+    expect(result.invoiceData.cgstAmount).toBe(27.99);
+    expect(result.invoiceData.sgstAmount).toBe(27.99);
+    expect(result.invoiceData.totalAmount).toBe(367);
+    // Anti case: parts total stays the pre-GST price the technician entered.
+    expect(result.invoiceData.partsTotal).toBe(100);
+  });
+
+  it('dashboard collections show the total with GST and without GST', async () => {
+    await bookingModel.deleteMany({});
+    const booking = await bookingModel.create({
+      userId: new Types.ObjectId(),
+      serviceId: serviceDoc._id,
+      subCategoryId: serviceDoc.subCategories[0]._id,
+      contactPhone: '9999999999',
+      addressData: { zip: '800014', text: 'MLA Colony, Raja Bazar, Patna, Bihar 800014' },
+      status: 'IN_PROGRESS',
+      invoiceData: { serviceTotal: 249, manualOverride: true },
+    });
+    mockVisits.findByBooking.mockResolvedValue([
+      { partsUsed: [{ isThirdParty: true, partName: 'Capacitor', cost: 100, quantity: 1, gstRatePercent: 18, hsnCode: '8532' }] },
+    ]);
+    await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
+    await bookingModel.updateOne({ _id: booking._id }, { status: 'PAYMENT_COLLECTED', isBilled: true, paidAt: new Date() });
+    // Anti case: an old paid booking with no GST snapshot counts the same with and without GST.
+    await bookingModel.create({
+      userId: new Types.ObjectId(),
+      serviceId: serviceDoc._id,
+      subCategoryId: serviceDoc.subCategories[0]._id,
+      contactPhone: '9999999999',
+      addressData: { zip: '800014', text: 'Patna' },
+      status: 'PAYMENT_COLLECTED',
+      isBilled: true,
+      paidAt: new Date(),
+      invoiceData: { serviceTotal: 500, totalAmount: 500 },
+    });
+
+    const stats = await service.getFixxerRevenueStats();
+
+    expect(stats.daily).toMatchObject({
+      collections: 2,
+      customerTotal: 867,
+      taxAmount: 55.98,
+      customerTotalExTax: 811.02,
+    });
+    const row = stats.recent.find((r) => r.bookingId === String(booking._id))!;
+    expect(row).toMatchObject({ customerTotal: 367, taxAmount: 55.98, customerTotalExTax: 311.02 });
+    const legacy = stats.recent.find((r) => r.bookingId !== String(booking._id))!;
+    expect(legacy).toMatchObject({ customerTotal: 500, taxAmount: 0, customerTotalExTax: 500 });
+  });
+
+  it('service-only repair bill keeps the landing price: ₹249 total', async () => {
+    const booking = await bookingModel.create({
+      userId: new Types.ObjectId(),
+      serviceId: serviceDoc._id,
+      subCategoryId: serviceDoc.subCategories[0]._id,
+      contactPhone: '9999999999',
+      addressData: { zip: '800014', text: 'MLA Colony, Raja Bazar, Patna, Bihar 800014' },
+      status: 'IN_PROGRESS',
+      invoiceData: { serviceTotal: 249, manualOverride: true },
+    });
+    mockVisits.findByBooking.mockResolvedValue([]);
+
+    const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
+    expect(result.invoiceData.taxableValue).toBe(211.02);
+    expect(result.invoiceData.cgstAmount).toBe(18.99);
+    expect(result.invoiceData.sgstAmount).toBe(18.99);
+    expect(result.invoiceData.totalAmount).toBe(249);
+    expect(result.invoiceData.priceMode).toBe('INCLUSIVE');
+  });
+
+  it('fresh invoice: configured inventory spare part gets GST on top, identical for admin and customer', async () => {
     const userId = new Types.ObjectId();
     const booking = await bookingModel.create({
       userId,
@@ -186,20 +280,20 @@ describe('BookingsService – Invoice Generation', () => {
 
     const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
 
-    expect(result.invoiceData.priceMode).toBe('INCLUSIVE');
-    expect(result.invoiceData.totalAmount).toBe(1746);
-    expect(result.invoiceData.taxableValue).toBe(1479.66);
-    expect(result.invoiceData.taxAmount).toBe(266.34);
-    expect(result.invoiceData.cgstAmount).toBe(133.17);
-    expect(result.invoiceData.sgstAmount).toBe(133.17);
+    expect(result.invoiceData.priceMode).toBeUndefined();
+    expect(result.invoiceData.totalAmount).toBe(2015.46);
+    expect(result.invoiceData.taxableValue).toBe(1708.02);
+    expect(result.invoiceData.taxAmount).toBe(307.44);
+    expect(result.invoiceData.cgstAmount).toBe(153.72);
+    expect(result.invoiceData.sgstAmount).toBe(153.72);
     expect(result.invoiceData.taxConfigurationComplete).not.toBe(false);
     const pumpLine = result.invoiceData.lineItems.find((l: any) => String(l.description).includes('Drain Pump'));
     expect(pumpLine).toMatchObject({
       classificationCode: '8517',
       taxPercent: 18,
-      taxableAmount: 1268.64,
-      taxAmount: 228.36,
-      grossAmount: 1497,
+      taxableAmount: 1497,
+      taxAmount: 269.46,
+      grossAmount: 1766.46,
     });
 
     const adminRow: any = await service.findOne(booking._id.toString());
@@ -208,12 +302,12 @@ describe('BookingsService – Invoice Generation', () => {
     expect(customerRow.invoiceData.taxableValue).toBe(adminRow.invoiceData.taxableValue);
     expect(customerRow.invoiceData.taxAmount).toBe(adminRow.invoiceData.taxAmount);
     const customerPump = customerRow.invoiceData.lineItems.find((l: any) => String(l.description).includes('Drain Pump'));
-    expect(customerPump.taxableAmount).toBe(1268.64);
-    expect(customerPump.taxAmount).toBe(228.36);
+    expect(customerPump.taxableAmount).toBe(1497);
+    expect(customerPump.taxAmount).toBe(269.46);
     expect(customerRow.invoiceData.spareParts[0].gstRatePercent).toBe(18);
   });
 
-  it('fresh invoice: configured Voltas remote shows complete inclusive breakdown at unchanged ₹2,916', async () => {
+  it('fresh invoice: configured Voltas remote gets GST on top of ₹2,367', async () => {
     const userId = new Types.ObjectId();
     const booking = await bookingModel.create({
       userId,
@@ -239,13 +333,13 @@ describe('BookingsService – Invoice Generation', () => {
 
     const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
 
-    expect(result.invoiceData.priceMode).toBe('INCLUSIVE');
+    expect(result.invoiceData.priceMode).toBeUndefined();
     expect(result.invoiceData.serviceTotal).toBe(549);
     expect(result.invoiceData.partsTotal).toBe(2367);
-    expect(result.invoiceData.totalAmount).toBe(2916);
-    expect(result.invoiceData.taxableValue).toBe(2471.18);
-    expect(result.invoiceData.taxAmount).toBe(444.82);
-    expect(result.invoiceData.cgstAmount + result.invoiceData.sgstAmount).toBe(444.82);
+    expect(result.invoiceData.totalAmount).toBe(3342.06);
+    expect(result.invoiceData.taxableValue).toBe(2832.25);
+    expect(result.invoiceData.taxAmount).toBe(509.81);
+    expect(result.invoiceData.cgstAmount + result.invoiceData.sgstAmount).toBe(509.81);
     expect(result.invoiceData.igstAmount).toBe(0);
     expect(result.invoiceData.placeOfSupply).toBe('Bihar');
     expect(result.invoiceData.supplyType).toBe('INTRA');
@@ -258,19 +352,19 @@ describe('BookingsService – Invoice Generation', () => {
     expect(remoteLine).toMatchObject({
       classificationCode: '8526',
       taxPercent: 18,
-      taxableAmount: 2005.93,
-      taxAmount: 361.07,
-      grossAmount: 2367,
+      taxableAmount: 2367,
+      taxAmount: 426.06,
+      grossAmount: 2793.06,
     });
 
     const adminRow: any = await service.findOne(booking._id.toString());
     const [customerRow] = await service.findAllByUser(userId.toString());
     expect(customerRow.invoiceData.totalAmount).toBe(adminRow.invoiceData.totalAmount);
-    expect(customerRow.invoiceData.taxableValue).toBe(2471.18);
-    expect(customerRow.invoiceData.taxAmount).toBe(444.82);
+    expect(customerRow.invoiceData.taxableValue).toBe(2832.25);
+    expect(customerRow.invoiceData.taxAmount).toBe(509.81);
     const customerRemote = customerRow.invoiceData.lineItems.find((l: any) => String(l.description).includes('Voltas Remote'));
-    expect(customerRemote.taxableAmount).toBe(2005.93);
-    expect(customerRemote.taxAmount).toBe(361.07);
+    expect(customerRemote.taxableAmount).toBe(2367);
+    expect(customerRemote.taxAmount).toBe(426.06);
     expect(customerRow.invoiceData.invoiceNumber).toBe(allocatedNumber);
 
     const regenerated = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
@@ -379,8 +473,9 @@ describe('BookingsService – Invoice Generation', () => {
 
     expect(result.invoiceData.partsTotal).toBe(150);
     expect(result.invoiceData.lineItems[1].quantity).toBe(1.5);
-    expect(result.invoiceData.lineItems[1].grossAmount).toBe(150);
-    expect(result.invoiceData.totalAmount).toBe(399);
+    expect(result.invoiceData.lineItems[1].taxableAmount).toBe(150);
+    expect(result.invoiceData.lineItems[1].grossAmount).toBe(177);
+    expect(result.invoiceData.totalAmount).toBe(426);
   });
 
   it('bills only the net inventory quantity retained after a partial return', async () => {
@@ -405,7 +500,7 @@ describe('BookingsService – Invoice Generation', () => {
     expect(result.invoiceData.partsTotal).toBe(600);
     expect(result.invoiceData.spareParts).toHaveLength(1);
     expect(result.invoiceData.spareParts[0].quantity).toBe(3);
-    expect(result.invoiceData.totalAmount).toBe(1799);
+    expect(result.invoiceData.totalAmount).toBe(1907); // 1199 + 600 + 18% GST on 600
   });
 
   it('preserves manualOverride serviceTotal', async () => {
@@ -441,7 +536,7 @@ describe('BookingsService – Invoice Generation', () => {
     expect(result.invoiceData.totalAmount).toBe(1299);
   });
 
-  it('keeps ₹249 service + ₹100 part + ₹100 additional charge at ₹449 payable', async () => {
+  it('bills ₹249 service + ₹100 part (₹118 with GST) + ₹100 additional charge at ₹467', async () => {
     const booking = await bookingModel.create({
       userId: new Types.ObjectId(),
       serviceId: serviceDoc._id,
@@ -465,11 +560,11 @@ describe('BookingsService – Invoice Generation', () => {
 
     const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
 
-    expect(result.invoiceData.totalAmount).toBe(449);
-    expect(result.invoiceData.taxableValue).toBe(380.52);
-    expect(result.invoiceData.cgstAmount).toBe(34.25);
-    expect(result.invoiceData.sgstAmount).toBe(34.23);
-    expect(result.invoiceData.lineItems.reduce((sum: number, line: any) => sum + line.grossAmount, 0)).toBe(449);
+    expect(result.invoiceData.totalAmount).toBe(467);
+    expect(result.invoiceData.taxableValue).toBe(395.77);
+    expect(result.invoiceData.cgstAmount).toBe(35.62);
+    expect(result.invoiceData.sgstAmount).toBe(35.61);
+    expect(result.invoiceData.lineItems.reduce((sum: number, line: any) => sum + line.grossAmount, 0)).toBe(467);
   });
 
   it('uses IGST for an inter-state repair invoice', async () => {

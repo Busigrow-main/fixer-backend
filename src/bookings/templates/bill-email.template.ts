@@ -19,6 +19,7 @@ export type BookingMailInput = {
   totalLabel: string;
   partWarranties?: string[];
   gstSummary?: string[];
+  gstNote?: string;
 };
 
 function facts(input: BookingMailInput): string {
@@ -234,7 +235,7 @@ export function buildBillEmail(input: BookingMailInput) {
       <div style="height:1px;background:#E8E8EA;margin:8px 0 18px;"></div>
       <div style="font-family:Arial,Helvetica,sans-serif;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:#C8102E;">Final breakdown</div>
       ${renderLedger(input.lines, input.totalLabel, input.total, {
-        gstNote: 'Price inclusive of GST. The displayed total is the final amount payable.',
+        gstNote: input.gstNote || 'Price inclusive of GST. The displayed total is the final amount payable.',
       })}
       ${input.gstSummary?.length ? `<div style="margin-top:12px;padding:12px 14px;background:#F7F7F8;border-radius:12px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.6;color:#64646B;">${input.gstSummary.map((line) => `<div>${escapeHtml(line)}</div>`).join('')}</div>` : ''}
       <p style="margin:22px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.6;color:#64646B;">

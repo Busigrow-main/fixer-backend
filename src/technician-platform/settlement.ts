@@ -1,3 +1,5 @@
+import { extractInclusiveTax } from '../gst/gst.engine';
+import { FIXXER_SERVICE_GST_PERCENT } from '../gst/gst.types';
 import {
   INVENTORY_PART_COMMISSION_RATE,
   SELF_PART_PLATFORM_FEE,
@@ -14,7 +16,10 @@ export type SettlementPart = {
 
 export type TechnicianSettlement = {
   customerTotal: number;
+  /** Labour paid to the technician, before GST. */
   labour: number;
+  /** GST inside the service/additional charges; owed to the government, not paid out. */
+  labourGst: number;
   additionalTotal: number;
   inventoryPartsTotal: number;
   inventoryCommission: number;
@@ -52,15 +57,20 @@ export function collectPartsFromVisits(
 /**
  * Technician / Fixxer split of a collected job payment.
  *
- * - Service (+ additional) charges: 100% technician
+ * - Service (+ additional) charges: 100% technician, before GST (GST is remitted)
  * - Fixxer inventory parts: 10% technician commission, 90% Fixxer
  * - Self-sourced parts: 100% technician (they supplied them), minus ₹100/line to Fixxer
  */
 export function computeTechnicianSettlement(opts: {
   serviceTotal?: number;
-  additionalCharges?: Array<{ amount?: number }> | null;
+  additionalCharges?: Array<{ amount?: number; taxPercent?: number }> | null;
   parts?: SettlementPart[] | null;
+  /** GST rate inside the service price; defaults to the Fixxer service rate. */
+  serviceTaxPercent?: number | null;
 }): TechnicianSettlement {
+  const serviceRate = Number.isFinite(Number(opts.serviceTaxPercent)) && opts.serviceTaxPercent != null
+    ? Number(opts.serviceTaxPercent)
+    : FIXXER_SERVICE_GST_PERCENT;
   const labour = roundMoney(opts.serviceTotal);
   const additionalTotal = roundMoney(
     (opts.additionalCharges || []).reduce(
@@ -68,6 +78,15 @@ export function computeTechnicianSettlement(opts: {
       0,
     ),
   );
+  // Service and additional prices include GST; the technician is paid the taxable value.
+  let labourGst = extractInclusiveTax(labour, serviceRate).taxAmount;
+  for (const c of opts.additionalCharges || []) {
+    const rate = c.taxPercent != null && Number.isFinite(Number(c.taxPercent))
+      ? Number(c.taxPercent)
+      : serviceRate;
+    labourGst += extractInclusiveTax(Number(c.amount) || 0, rate).taxAmount;
+  }
+  labourGst = roundMoney(labourGst);
 
   let inventoryPartsTotal = 0;
   let selfPartsTotal = 0;
@@ -94,7 +113,7 @@ export function computeTechnicianSettlement(opts: {
     inventoryPartsTotal * INVENTORY_PART_COMMISSION_RATE,
   );
   const inventoryToFixxer = roundMoney(inventoryPartsTotal - inventoryCommission);
-  const technicianLabour = roundMoney(labour + additionalTotal);
+  const technicianLabour = roundMoney(labour + additionalTotal - labourGst);
   const technicianNet = roundMoney(
     technicianLabour + inventoryCommission + selfPartsTotal - selfPartFee,
   );
@@ -106,6 +125,7 @@ export function computeTechnicianSettlement(opts: {
   return {
     customerTotal,
     labour: technicianLabour,
+    labourGst,
     additionalTotal,
     inventoryPartsTotal,
     inventoryCommission,

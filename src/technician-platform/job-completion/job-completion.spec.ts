@@ -218,7 +218,7 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
     expect(result.invoiceData.priceMode).toBe('INCLUSIVE');
   });
 
-  it('recordPayment credits 100% labour, 10% inventory commission, and ₹100 self-part fees', async () => {
+  it('recordPayment credits labour before GST, 10% inventory commission, and ₹100 self-part fees', async () => {
     const booking = await bookingModel.create({
       userId: new Types.ObjectId(),
       serviceId: serviceDoc._id,
@@ -269,7 +269,7 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
     );
     const paidBooking = await bookingModel.findById(booking._id).lean().exec();
     expect(paidBooking?.invoiceData?.totalAmount).toBe(700);
-    expect(paidBooking?.invoiceData?.priceMode).toBe('INCLUSIVE');
+    expect(paidBooking?.invoiceData?.priceMode).toBeUndefined(); // service GST inside, parts GST on top
     expect(paidBooking?.invoiceData?.lineItems?.reduce((sum, line) => sum + (line.grossAmount || 0), 0)).toBe(700);
     expect(paidBooking?.invoiceData?.taxConfigurationComplete).toBe(false);
     expect(paidBooking?.paymentStatus).toBe('PAID_CASH');
@@ -288,7 +288,7 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
       (c) => c[0].type === 'SELF_PART_FEE',
     );
 
-    expect(labourCall[0].amount).toBe(500);
+    expect(labourCall[0].amount).toBe(423.73); // ₹500 minus 18% GST inside it
     expect(commissionCall[0].amount).toBe(100); // 10% of ₹1000
     expect(selfPartsCall[0].amount).toBe(200);
     expect(feeCall[0].amount).toBe(-100);

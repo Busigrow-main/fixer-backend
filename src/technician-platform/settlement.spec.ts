@@ -5,16 +5,48 @@ import {
 } from './settlement';
 
 describe('computeTechnicianSettlement', () => {
-  it('gives 100% of service charges to the technician', () => {
+  it('gives 100% of service charges before GST to the technician', () => {
     const s = computeTechnicianSettlement({
       serviceTotal: 1199,
       additionalCharges: [{ amount: 100 }],
       parts: [],
     });
-    expect(s.labour).toBe(1299);
-    expect(s.technicianNet).toBe(1299);
+    expect(s.labourGst).toBe(198.15); // 182.90 + 15.25
+    expect(s.labour).toBe(1100.85);
+    expect(s.technicianNet).toBe(1100.85);
     expect(s.fixxerNet).toBe(0);
     expect(s.customerTotal).toBe(1299);
+  });
+
+  it('pays ₹211.02 labour on a ₹249 GST-inclusive service', () => {
+    const s = computeTechnicianSettlement({ serviceTotal: 249 });
+    expect(s.labour).toBe(211.02);
+    expect(s.labourGst).toBe(37.98);
+    expect(s.technicianNet).toBe(211.02);
+  });
+
+  it('anti case: a 0% GST service pays the full price as labour', () => {
+    const s = computeTechnicianSettlement({ serviceTotal: 249, serviceTaxPercent: 0 });
+    expect(s.labour).toBe(249);
+    expect(s.labourGst).toBe(0);
+  });
+
+  it('anti case: an additional charge uses its own GST rate, not the service rate', () => {
+    const s = computeTechnicianSettlement({
+      serviceTotal: 0,
+      additionalCharges: [{ amount: 105, taxPercent: 5 }],
+    });
+    expect(s.labourGst).toBe(5);
+    expect(s.labour).toBe(100);
+  });
+
+  it('anti case: part GST never reduces technician parts money', () => {
+    const s = computeTechnicianSettlement({
+      serviceTotal: 0,
+      parts: [{ sourcedBy: 'INVENTORY', cost: 100, quantity: 1 }],
+    });
+    expect(s.inventoryCommission).toBe(10);
+    expect(s.inventoryToFixxer).toBe(90);
   });
 
   it('splits Fixxer inventory parts 10% technician / 90% Fixxer', () => {
@@ -28,7 +60,7 @@ describe('computeTechnicianSettlement', () => {
     expect(s.inventoryPartsTotal).toBe(2200);
     expect(s.inventoryCommission).toBe(220);
     expect(s.inventoryToFixxer).toBe(1980);
-    expect(s.technicianNet).toBe(720); // 500 labour + 220 commission
+    expect(s.technicianNet).toBe(643.73); // 423.73 labour before GST + 220 commission
     expect(s.fixxerNet).toBe(1980);
     expect(s.customerTotal).toBe(2700);
   });
@@ -44,7 +76,7 @@ describe('computeTechnicianSettlement', () => {
     expect(s.selfPartsTotal).toBe(1200);
     expect(s.selfPartCount).toBe(2);
     expect(s.selfPartFee).toBe(200);
-    expect(s.technicianNet).toBe(1500); // 500 + 1200 - 200
+    expect(s.technicianNet).toBe(1423.73); // 423.73 + 1200 - 200
     expect(s.fixxerNet).toBe(200);
     expect(s.customerTotal).toBe(1700);
   });
@@ -58,12 +90,12 @@ describe('computeTechnicianSettlement', () => {
         { isThirdParty: true, sourcedBy: 'SELF', cost: 500, quantity: 1 },
       ],
     });
-    expect(s.labour).toBe(1050);
+    expect(s.labour).toBe(889.83); // 1050 minus 160.17 GST
     expect(s.inventoryCommission).toBe(300);
     expect(s.inventoryToFixxer).toBe(2700);
     expect(s.selfPartsTotal).toBe(500);
     expect(s.selfPartFee).toBe(100);
-    expect(s.technicianNet).toBe(1750); // 1050 + 300 + 500 - 100
+    expect(s.technicianNet).toBe(1589.83); // 889.83 + 300 + 500 - 100
     expect(s.fixxerNet).toBe(2800);
     expect(s.customerTotal).toBe(4550);
   });
@@ -97,7 +129,7 @@ describe('buildTechnicianPayoutLines', () => {
   it('credits labour, 10% commission and self-sourced parts without fees by default', () => {
     const lines = buildTechnicianPayoutLines(settlement, 'job1');
     expect(lines.map((l) => [l.type, l.amount])).toEqual([
-      ['LABOUR', 1000],
+      ['LABOUR', 847.46],
       ['PARTS', 200],
       ['PARTS', 400],
     ]);

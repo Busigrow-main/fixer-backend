@@ -189,8 +189,15 @@ export class BillEmailService {
       if (cover) partWarranties.push(`${part.partName || 'Spare part'} - ${cover}`);
     }
 
+    // Spare parts on a repair bill carry GST on top; service lines include it.
+    const gstAddedOnTop = ((invoice.lineItems || []) as any[]).some(
+      (line) => line.priceMode === 'EXCLUSIVE',
+    );
+    const totalsWord = gstAddedOnTop ? '' : ' included';
     const lines: EmailLine[] = invoice.lineItems?.length
-      ? (invoice.lineItems as any[]).map((line) => ({
+      ? (invoice.lineItems as any[]).map((line) => {
+          const word = line.priceMode === 'EXCLUSIVE' ? 'added' : 'included';
+          return {
           label: line.description || 'Repair charge',
           detail: [
             `Qty ${line.quantity ?? 1}`,
@@ -199,18 +206,19 @@ export class BillEmailService {
             line.taxableAmount == null
               ? 'GST configuration pending'
               : `Taxable ${formatInr(Number(line.taxableAmount) || 0)}`,
-            line.taxPercent != null ? `GST ${Number(line.taxPercent)}% included` : '',
+            line.taxPercent != null ? `GST ${Number(line.taxPercent)}% ${word}` : '',
             line.supplyType === 'INTER' || invoice.supplyType === 'INTER'
-              ? `IGST included ${formatInr(Number(line.igstAmount))}`
+              ? `IGST ${word} ${formatInr(Number(line.igstAmount))}`
               : (line.supplyType === 'INTRA' || invoice.supplyType === 'INTRA') && Number(line.taxAmount) > 0
-                ? `CGST included ${formatInr(Number(line.cgstAmount) || 0)} · SGST included ${formatInr(Number(line.sgstAmount) || 0)}`
+                ? `CGST ${word} ${formatInr(Number(line.cgstAmount) || 0)} · SGST ${word} ${formatInr(Number(line.sgstAmount) || 0)}`
                 : Number(line.taxAmount) > 0
-                  ? `GST included ${formatInr(Number(line.taxAmount))} · supply type pending`
+                  ? `GST ${word} ${formatInr(Number(line.taxAmount))} · supply type pending`
                 : '',
             Number(line.discountAmount) > 0 ? `Discount ${formatInr(Number(line.discountAmount))}` : '',
           ].filter(Boolean).join(' · '),
           amount: Number(line.grossAmount ?? line.amount) || 0,
-        }))
+          };
+        })
       : [
           { label: serviceName, detail: 'Service charge', amount: Number(invoice.serviceTotal || 0) },
           ...(invoice.spareParts || []).map((part: any) => {
@@ -229,15 +237,15 @@ export class BillEmailService {
     const gstSummary = [
       Number(invoice.taxableValue) > 0 ? `Taxable value: ${formatInr(Number(invoice.taxableValue))}` : '',
       invoice.supplyType === 'INTER' || Number(invoice.igstAmount) > 0
-        ? `IGST${taxPercent == null ? '' : ` ${taxPercent}%`} included: ${formatInr(Number(invoice.igstAmount))}`
+        ? `IGST${taxPercent == null ? '' : ` ${taxPercent}%`}${totalsWord}: ${formatInr(Number(invoice.igstAmount))}`
         : (invoice.supplyType === 'INTRA' || Number(invoice.cgstAmount) > 0 || Number(invoice.sgstAmount) > 0) && Number(invoice.taxAmount) > 0
-          ? `CGST${taxPercent == null ? '' : ` ${taxPercent / 2}%`} included: ${formatInr(Number(invoice.cgstAmount) || 0)}`
+          ? `CGST${taxPercent == null ? '' : ` ${taxPercent / 2}%`}${totalsWord}: ${formatInr(Number(invoice.cgstAmount) || 0)}`
           : '',
       Number(invoice.taxAmount) > 0 && invoice.supplyType !== 'INTER' && Number(invoice.igstAmount) === 0 && (invoice.supplyType === 'INTRA' || Number(invoice.cgstAmount) > 0 || Number(invoice.sgstAmount) > 0)
-        ? `SGST${taxPercent == null ? '' : ` ${taxPercent / 2}%`} included: ${formatInr(Number(invoice.sgstAmount) || 0)}`
+        ? `SGST${taxPercent == null ? '' : ` ${taxPercent / 2}%`}${totalsWord}: ${formatInr(Number(invoice.sgstAmount) || 0)}`
         : '',
       Number(invoice.taxAmount) > 0 && invoice.supplyType !== 'INTER' && invoice.supplyType !== 'INTRA' && Number(invoice.igstAmount) === 0 && Number(invoice.cgstAmount) === 0 && Number(invoice.sgstAmount) === 0
-        ? `Total GST included: ${formatInr(Number(invoice.taxAmount))} · supply type pending`
+        ? `Total GST${totalsWord}: ${formatInr(Number(invoice.taxAmount))} · supply type pending`
         : '',
       invoice.taxConfigurationComplete === false ? 'GST rate, HSN/SAC, or place-of-supply configuration is pending for some lines.' : '',
     ].filter(Boolean);
@@ -258,6 +266,7 @@ export class BillEmailService {
       totalLabel: 'Total payable',
       partWarranties,
       gstSummary,
+      ...(gstAddedOnTop ? { gstNote: 'Service prices include GST. GST on spare parts is added on top. The total is the final amount payable.' } : {}),
     };
   }
   private async loadSignature(url?: string): Promise<Buffer | null> {

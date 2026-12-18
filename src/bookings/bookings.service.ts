@@ -2831,6 +2831,8 @@ export class BookingsService {
         supplyType,
         taxConfigRequired: !part.warrantyCovered,
         warrantyCovered: !!part.warrantyCovered,
+        // Service prices are GST-inclusive; spare parts on a repair bill get GST on top.
+        priceMode: 'EXCLUSIVE' as const,
       })),
       ...additionalCharges.map((charge: any) => ({
         description: charge.label || 'Additional repair charge',
@@ -2886,6 +2888,7 @@ export class BookingsService {
     const settlement =
       computeTechnicianSettlement({
         serviceTotal,
+        serviceTaxPercent: serviceRate,
         additionalCharges,
         parts: collectPartsFromVisits(
           visits as any[],
@@ -3309,9 +3312,13 @@ export class BookingsService {
         1,
       );
 
+    // customerTotal is what customers paid (with GST); customerTotalExTax is the
+    // same money minus GST on the invoice (GST is owed to the government).
     const empty = {
       collections: 0,
       customerTotal: 0,
+      taxAmount: 0,
+      customerTotalExTax: 0,
       fixxerNet: 0,
       technicianNet: 0,
     };
@@ -3324,6 +3331,8 @@ export class BookingsService {
       bookingId: string;
       collectedAt: Date;
       customerTotal: number;
+      taxAmount: number;
+      customerTotalExTax: number;
       fixxerNet: number;
       technicianNet: number;
       paymentMethod?: string;
@@ -3333,6 +3342,8 @@ export class BookingsService {
       bucket: typeof empty,
       row: {
         customerTotal: number;
+        taxAmount: number;
+        customerTotalExTax: number;
         fixxerNet: number;
         technicianNet: number;
       },
@@ -3340,6 +3351,8 @@ export class BookingsService {
       bucket.collections += 1;
       bucket.customerTotal +=
         row.customerTotal;
+      bucket.taxAmount += row.taxAmount;
+      bucket.customerTotalExTax += row.customerTotalExTax;
       bucket.fixxerNet +=
         row.fixxerNet;
       bucket.technicianNet +=
@@ -3387,9 +3400,10 @@ export class BookingsService {
             },
           );
 
+        // The invoice total is what was billed; the split is only a fallback.
         customerTotal =
-          settlement.customerTotal ||
-          customerTotal;
+          customerTotal ||
+          settlement.customerTotal;
 
         fixxerNet =
           settlement.fixxerNet;
@@ -3401,6 +3415,8 @@ export class BookingsService {
       fixxerNet = Number(fixxerNet) || 0;
       technicianNet = Number(technicianNet) || 0;
       customerTotal = Number(customerTotal) || 0;
+      const taxAmount = Math.min(customerTotal, Math.max(0, Number(invoice.taxAmount) || 0));
+      const customerTotalExTax = Math.round((customerTotal - taxAmount) * 100) / 100;
 
       // Skip empty shells (COMPLETED with no invoice yet).
       if (
@@ -3426,6 +3442,8 @@ export class BookingsService {
         ),
         collectedAt,
         customerTotal,
+        taxAmount,
+        customerTotalExTax,
         fixxerNet,
         technicianNet,
         paymentMethod:
@@ -3468,6 +3486,8 @@ export class BookingsService {
         Math.round(
           b.customerTotal * 100,
         ) / 100,
+      taxAmount: Math.round(b.taxAmount * 100) / 100,
+      customerTotalExTax: Math.round(b.customerTotalExTax * 100) / 100,
       fixxerNet:
         Math.round(
           b.fixxerNet * 100,

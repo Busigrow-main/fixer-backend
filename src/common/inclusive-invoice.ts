@@ -1,4 +1,4 @@
-import { extractInclusiveTax } from '../gst/gst.engine';
+import { applyExclusiveTax, extractInclusiveTax } from '../gst/gst.engine';
 
 export type InvoiceSupplyType = 'INTRA' | 'INTER';
 export type InvoiceClassificationType = 'HSN' | 'SAC';
@@ -62,13 +62,15 @@ export type InclusiveInvoiceLineInput = {
   supplyType?: InvoiceSupplyType;
   taxConfigRequired?: boolean;
   warrantyCovered?: boolean;
+  /** INCLUSIVE (default): GST is inside the price. EXCLUSIVE: GST is added on top. */
+  priceMode?: 'INCLUSIVE' | 'EXCLUSIVE';
 };
 
 type GstCaller = {
   breakdown(input: {
     lineItems: { description: string; quantity: number; unitPrice: number; hsn?: string }[];
     taxPercent: number;
-    priceMode: 'INCLUSIVE';
+    priceMode: 'INCLUSIVE' | 'EXCLUSIVE';
     supplyType: InvoiceSupplyType;
   }): any;
 };
@@ -113,6 +115,7 @@ export function inclusiveInvoiceBreakdown(
     );
     const amount = money(grossBeforeDiscount - discountAmount);
     const lineSupplyType = input.supplyType || supplyType;
+    const priceMode = input.priceMode === 'EXCLUSIVE' ? 'EXCLUSIVE' : 'INCLUSIVE';
     const rate = input.taxPercent;
     const rateConfigured = rate != null && Number.isFinite(Number(rate)) && Number(rate) >= 0;
     const classificationCode = String(input.classificationCode || '').trim() || undefined;
@@ -146,7 +149,7 @@ export function inclusiveInvoiceBreakdown(
         classificationCode,
         classificationType: input.classificationType,
         supplyType: lineSupplyType,
-        priceMode: 'INCLUSIVE' as const,
+        priceMode,
         taxConfigurationComplete: configurationComplete,
         hsnConfigured: classificationConfigured,
         warrantyCovered: !!input.warrantyCovered,
@@ -159,17 +162,23 @@ export function inclusiveInvoiceBreakdown(
       ? gstService.breakdown({
           lineItems: [{ description: input.description, quantity: 1, unitPrice: amount, hsn: classificationCode }],
           taxPercent: Number(rate),
-          priceMode: 'INCLUSIVE',
+          priceMode,
           supplyType: lineSupplyType,
         }).lineItems[0]
-      : extractInclusiveTax(amount, Number(rate));
+      : priceMode === 'EXCLUSIVE'
+        ? applyExclusiveTax(amount, Number(rate))
+        : extractInclusiveTax(amount, Number(rate));
+    // What the customer pays for this line: the price itself, or price + GST on top.
+    const customerAmount = priceMode === 'EXCLUSIVE'
+      ? money(Number(calculated.taxableAmount) + Number(calculated.taxAmount))
+      : amount;
     return {
       ...calculated,
       description: input.description,
       quantity,
       unitPrice,
-      amount,
-      grossAmount: amount,
+      amount: customerAmount,
+      grossAmount: customerAmount,
       grossAmountBeforeDiscount: grossBeforeDiscount,
       discountAmount,
       discountEligible: input.discountEligible,
@@ -178,7 +187,7 @@ export function inclusiveInvoiceBreakdown(
       classificationCode,
       classificationType: input.classificationType,
       supplyType: lineSupplyType,
-      priceMode: 'INCLUSIVE' as const,
+      priceMode,
       taxConfigurationComplete: configurationComplete,
       hsnConfigured: classificationConfigured,
       warrantyCovered: !!input.warrantyCovered,
@@ -203,6 +212,7 @@ export function inclusiveInvoiceBreakdown(
     : undefined;
   const rates = [...new Set(lineItems.map((line) => line.taxPercent).filter((rate): rate is number => rate != null))];
   const supplies = [...new Set(lineItems.map((line) => line.supplyType).filter(Boolean))];
+  const modes = [...new Set(lineItems.map((line) => line.priceMode))];
 
   return {
     lineItems,
@@ -213,7 +223,8 @@ export function inclusiveInvoiceBreakdown(
     sgstAmount,
     igstAmount,
     totalAmount,
-    priceMode: 'INCLUSIVE' as const,
+    // Mixed (GST-inclusive service + spare parts with GST on top) has no single mode.
+    priceMode: modes.length === 1 ? modes[0] : undefined,
     taxPercent: rates.length === 1 ? rates[0] : undefined,
     supplyType: supplies.length === 1 ? supplies[0] : undefined,
     taxConfigurationComplete: lineItems.every((line) => line.taxConfigurationComplete),
