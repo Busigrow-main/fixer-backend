@@ -16,7 +16,7 @@ Arrows read "imports / depends on". Engine and leaf modules sit at the bottom; n
 
 ```mermaid
 graph TD
-  App[AppModule] --> Admin & Bookings & TechPlatform & Shop & ShopPartHelp & Feedback & Ops & Leads & Offers & Services & Appliances & CustomerAppliances & Gst & Pincodes & Technicians & Visits & Warranties & Users & Auth
+  App[AppModule] --> Admin & Bookings & TechPlatform & Shop & ShopPartHelp & Feedback & Ops & Leads & Offers & Services & Appliances & CustomerAppliances & Gst & Pincodes & Technicians & Visits & Warranties & Users & Auth & Erp & CasePromise
 
   Admin[AdminModule] --> Bookings & Ops & PartOrders & Pincodes & Shop & SpareParts & Engine & Users & Warranties & Auth
   TechPlatform[TechnicianPlatformModule] --> Bookings & CustomerAppliances & Dispatch & Perf & Settlements & SpareParts & Engine & Technicians & Users & Visits & Warranties & Auth
@@ -24,6 +24,7 @@ graph TD
   Shop[ShopModule] --> Appliances & Offers & PartOrders & Pincodes & SpareParts & Auth
   ShopPartHelp[ShopPartHelpModule] --> PartOrders & SpareParts & Auth
   Visits[VisitsModule] --> SpareParts & Warranties & Auth
+  Erp[ErpModule] --> Engine
   Engine[TechnicianEngineModule] --> Technicians
   Technicians[TechniciansModule] --> Auth
   PartOrders[PartOrdersModule] --> Gst
@@ -32,6 +33,7 @@ graph TD
   Ops[OpsModule] --> Auth
   Feedback[FeedbackModule] --> Auth
   CustomerAppliances[CustomerAppliancesModule] --> Auth
+  CasePromise[CasePromiseModule]
 
   Dispatch[DispatchModule<br/>technician-platform/dispatch]
   Perf[PerformanceSummaryModule]
@@ -101,6 +103,17 @@ Leaf modules (no feature imports): `Users`, `Gst`, `Leads`, `Offers`, `Services`
 | Web consumer | `app/admin/schedule/page.tsx`, `app/admin/components/StaffSlotModal.tsx`, `app/lib/admin-schedule.ts` |
 | Docs | `docs/mongodb-replica-set.md` |
 
+### 2.5b ERP read aggregator (`ErpModule`)
+| | |
+|---|---|
+| Routes | `GET /api/v1/erp/worklist`, `GET /erp/case-timeline?bookingId=`, `GET /erp/readiness`, `GET /erp/change-preview?bookingId&newStart&newEnd` |
+| Files | `erp/erp.module.ts`, `erp/erp.controller.ts`, `erp/erp.service.ts` |
+| Depends on | Booking + CasePromise models; `TechnicianEngineModule` (schedule reads only — never `BookingsService`) |
+| Related | `case-promise/*` (promises CRUD under `/api/v1/case-promises`) |
+| Tests | `erp/erp-scope.spec.ts`, `erp/erp-change-preview.spec.ts` |
+| Web consumer | `app/admin/erp/page.tsx` |
+| Note | Change-preview is a dry run of `rescheduleSlot` / `applyShifts`; it never writes. Full architecture contract (`/admin/erp/*`, readiness per booking, daily close) is Gate 1+ beyond this Gate 0 surface. |
+
 ### 2.6 Technician assignment engine & dispatch
 | | |
 |---|---|
@@ -119,6 +132,15 @@ Leaf modules (no feature imports): `Users`, `Gst`, `Leads`, `Offers`, `Services`
 | Depends on | SpareParts (stock), Warranties (part warranty) |
 | Tests | `visits/visits.service.spec.ts` |
 | Web consumer | `app/admin/bookings/ManageVisitsModal.tsx`, `app/admin/bookings/AddPartModal.tsx`, `app/lib/admin-manage-visits.ts` |
+
+### 2.7b Admin technician part requests (staff jobs stand-in for tech app)
+| | |
+|---|---|
+| Routes | `GET/POST /api/v1/admin/part-requests`, `POST :requestId/{approve,deny,cancel,issue,consume,returns}` |
+| Files | `visits/part-requests-admin.controller.ts`, `visits/technician-part-requests.service.ts`, `visits/dtos/technician-part-request.dto.ts`, `visits/schemas/technician-part-request.schema.ts` |
+| Note | Issue / consume / return for staff jobs: admin is the actor (`runAdminOperation`). Partner techs use `/v1/jobs/:id/part-requests/*`. |
+| Tests | `visits/technician-part-requests.service.spec.ts` |
+| Web consumer | `app/admin/part-requests/page.tsx`, `app/lib/admin-part-requests-api.ts` |
 
 ### 2.8 Warranties
 | | |

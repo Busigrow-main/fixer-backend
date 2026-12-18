@@ -40,4 +40,19 @@ export class ErpController {
   readiness(@Request() req: BranchScopedRequest) {
     return this.erpService.getReadiness(req.branchScope?.branchIds);
   }
+
+  @Get('change-preview')
+  changePreview(
+    @Request() req: BranchScopedRequest,
+    @Query('bookingId') bookingId: string,
+    @Query('newStart') newStart: string,
+    @Query('newEnd') newEnd: string,
+  ) {
+    return this.erpService.getChangePreview(
+      bookingId,
+      newStart,
+      newEnd,
+      req.branchScope?.branchIds,
+    );
+  }
 }

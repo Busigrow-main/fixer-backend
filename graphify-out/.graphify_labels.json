@@ -2,7 +2,6 @@
   "8": "package.json",
   "15": "technician-schedule.ts",
   "19": "technician-engine.ts",
-  "21": "TechnicianPlatformAdminController",
   "23": "@nestjs/swagger",
   "24": "admin.controller.ts",
   "26": "CustomerAppliancesService",
