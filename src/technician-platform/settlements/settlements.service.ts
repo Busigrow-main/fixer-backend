@@ -346,9 +346,17 @@ export class SettlementsService {
       },
     }).select({ earningId: 1 }).lean().exec();
     const claimedIds = new Set(existingClaims.map((item) => String(item.earningId)));
+    // Earnings released by a rejected/cancelled batch carry forward to the next batch.
+    const releasedIds = await this.settlementItemModel.distinct('earningId', {
+      technicianId,
+      claimStatus: SettlementItemClaimStatus.RELEASED,
+    }).exec();
     const earnings = await this.earningModel.find({
       technicianId,
-      earnedAt: { $gte: startAt, $lt: cutoffAt },
+      $or: [
+        { earnedAt: { $gte: startAt, $lt: cutoffAt } },
+        { _id: { $in: releasedIds }, earnedAt: { $lt: cutoffAt } },
+      ],
     }).sort({ earnedAt: 1, _id: 1 }).lean().exec();
 
     for (const earning of earnings) {

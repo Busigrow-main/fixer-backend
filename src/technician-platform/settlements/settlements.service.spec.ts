@@ -568,6 +568,100 @@ describe('SettlementsService', () => {
     ).resolves.toMatchObject({ status: SettlementStatus.REJECTED });
   });
 
+  describe('anti cases', () => {
+    const earn = (technicianId: Types.ObjectId, amount: number, day: string) =>
+      earningModel.create({
+        technicianId,
+        amount,
+        type: 'BONUS',
+        paymentMethod: 'ONLINE',
+        earnedAt: new Date(`${day}T10:00:00.000Z`),
+      });
+
+    it('pays a rejected batch earning exactly once in a later settlement', async () => {
+      const technicianId = new Types.ObjectId();
+      const adminId = new Types.ObjectId().toString();
+      const earning = await earn(technicianId, 250, '2026-11-10');
+
+      const first = await service.prepareTechnician(
+        technicianId.toString(),
+        '2026-11-10',
+        new Date('2026-11-10T18:30:00.000Z'),
+      );
+      await service.reject(first!._id.toString(), 'Wrong amount', { userId: adminId });
+
+      const next = await service.prepareTechnician(
+        technicianId.toString(),
+        '2026-11-11',
+        new Date('2026-11-11T18:30:00.000Z'),
+      );
+      expect(next!.totalEarnings).toBe(250);
+      // A third run must not claim the same earning again.
+      await service.prepareTechnician(
+        technicianId.toString(),
+        '2026-11-12',
+        new Date('2026-11-12T18:30:00.000Z'),
+      );
+      const active = await settlementItemModel.countDocuments({
+        earningId: earning._id,
+        claimStatus: {
+          $in: [SettlementItemClaimStatus.CLAIMED, SettlementItemClaimStatus.FINALIZED],
+        },
+      });
+      expect(active).toBe(1);
+    });
+
+    it('refuses an adjustment on a rejected settlement', async () => {
+      const technicianId = new Types.ObjectId();
+      const adminId = new Types.ObjectId().toString();
+      await earn(technicianId, 100, '2026-11-10');
+      const prepared = await service.prepareTechnician(
+        technicianId.toString(),
+        '2026-11-10',
+        new Date('2026-11-10T18:30:00.000Z'),
+      );
+      await service.reject(prepared!._id.toString(), 'Wrong', { userId: adminId });
+
+      await expect(
+        service.addAdjustment(
+          prepared!._id.toString(),
+          { idempotencyKey: 'adj-on-rejected', amount: 10, reason: 'Late bonus' },
+          { userId: adminId },
+        ),
+      ).rejects.toThrow();
+      await expect(settlementModel.findById(prepared!._id).lean()).resolves.toMatchObject({
+        status: SettlementStatus.REJECTED,
+        adjustments: 0,
+      });
+    });
+
+    it('refuses to cancel or reject a paid settlement and keeps its items', async () => {
+      const technicianId = new Types.ObjectId();
+      const makerId = new Types.ObjectId().toString();
+      const checkerId = new Types.ObjectId().toString();
+      await earn(technicianId, 300, '2026-11-10');
+      const prepared = (await service.prepareAll(undefined, '2026-11-10', { userId: makerId }))
+        .settlements[0];
+      const id = prepared!._id.toString();
+      await service.approve(id, { userId: checkerId });
+      await service.markPayable(id, {}, { userId: checkerId });
+      await service.recordPayment(
+        id,
+        { paymentReference: 'UTR-9', paymentMethod: 'BANK_TRANSFER', successful: true },
+        { userId: checkerId },
+      );
+
+      await expect(service.cancel(id, 'Oops', { userId: checkerId })).rejects.toThrow();
+      await expect(service.reject(id, 'Oops', { userId: checkerId })).rejects.toThrow();
+      expect(
+        await settlementItemModel.countDocuments({
+          settlementId: prepared!._id,
+          claimStatus: SettlementItemClaimStatus.RELEASED,
+        }),
+      ).toBe(0);
+    });
+  });
+
   it('restricts settlement operations to administrators', () => {
     expect(Reflect.getMetadata(ROLES_KEY, SettlementsController)).toEqual([
       'ADMIN',

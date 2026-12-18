@@ -744,4 +744,45 @@ describe('CustomerServiceHistoryService', () => {
       result.appliances.map((a: any) => a.serialNumber),
     ).toContain('OFFPAGE-1');
   });
+
+  it('anti case: never shows another customer’s bookings in the timeline', async () => {
+    const [mine, other] = await models.user.create([
+      { fullName: 'Mine', phone: '9000000071', role: 'CUSTOMER', passwordHash: 'x' },
+      { fullName: 'Other', phone: '9000000072', role: 'CUSTOMER', passwordHash: 'x' },
+    ]);
+    const serviceDoc = await models.service.create({
+      slug: 'repair-privacy',
+      name: 'Repair',
+      title: 'Repair',
+      startingPrice: '100',
+      description: 'Repair service',
+      image: 'repair.png',
+      icon: 'wrench',
+    });
+    const base = {
+      serviceId: serviceDoc._id,
+      subCategoryId: new Types.ObjectId(),
+      addressData: { text: 'Address', zip: '100001' },
+      status: 'PENDING',
+    };
+    const myBooking = await models.booking.create({
+      ...base,
+      userId: mine._id,
+      contactPhone: mine.phone,
+    });
+    const otherBooking = await models.booking.create({
+      ...base,
+      userId: other._id,
+      contactPhone: other.phone,
+    });
+
+    const result = await service.getCustomerServiceHistory(String(mine._id), 1, 1);
+    const ids = [
+      ...result.bookings.map((b: any) => String(b._id)),
+      ...result.unifiedTimeline.map((e: any) => e.bookingId),
+    ];
+    expect(ids).toContain(String(myBooking._id));
+    expect(ids).not.toContain(String(otherBooking._id));
+    expect(result.pagination.total).toBe(1);
+  });
 });
