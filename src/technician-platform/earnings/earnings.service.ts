@@ -1,10 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { ClientSession, Model, Types } from 'mongoose';
 import { Earning, EarningDocument } from '../schemas/earning.schema';
 import { earningDisplayLabel } from '../settlement';
-
-const JOB_PAYOUT_TYPES = ['LABOUR', 'PARTS', 'SELF_PART_FEE'];
 
 @Injectable()
 export class EarningsService {
@@ -34,40 +32,64 @@ export class EarningsService {
     });
   }
 
-  /** True if labour/parts payout lines already exist for this job (not self-part fees). */
-  async hasJobPayout(technicianId: string, bookingId: string) {
-    const count = await this.earningModel.countDocuments({
-      technicianId: new Types.ObjectId(technicianId),
-      bookingId: new Types.ObjectId(bookingId),
-      type: { $in: ['LABOUR', 'PARTS'] },
-    });
+  /** True if this job has labour/parts lines written before sourceKey existed. */
+  async hasLegacyJobPayout(
+    bookingId: string,
+    session?: ClientSession,
+  ): Promise<boolean> {
+    const count = await this.earningModel
+      .countDocuments({
+        bookingId: new Types.ObjectId(bookingId),
+        type: { $in: ['LABOUR', 'PARTS'] },
+        sourceKey: { $exists: false },
+      })
+      .session(session ?? null);
     return count > 0;
   }
 
-  /** Replace labour/parts/fee lines for a job with the current settlement split. */
-  async replaceJobPayout(data: {
-    technicianId: string;
-    bookingId: string;
-    paymentMethod: string;
-    earnedAt: Date;
-    lines: Array<{ amount: number; type: string; description: string }>;
-  }) {
-    await this.earningModel.deleteMany({
-      bookingId: new Types.ObjectId(data.bookingId),
-      type: { $in: JOB_PAYOUT_TYPES },
-    });
-    if (!data.lines.length) return [];
-    return this.earningModel.insertMany(
+  /**
+   * Write job ledger lines once each, keyed by sourceKey. A line that already
+   * exists is left exactly as it is (never re-priced or deleted), so a retry
+   * after a crash adds only the missing lines.
+   */
+  async postJobLines(
+    data: {
+      technicianId: string;
+      bookingId: string;
+      paymentMethod: string;
+      earnedAt: Date;
+      lines: Array<{
+        sourceKey: string;
+        amount: number;
+        type: string;
+        description: string;
+      }>;
+    },
+    session?: ClientSession,
+  ): Promise<number> {
+    if (!data.lines.length) return 0;
+    const result = await this.earningModel.bulkWrite(
       data.lines.map((line) => ({
-        technicianId: new Types.ObjectId(data.technicianId),
-        bookingId: new Types.ObjectId(data.bookingId),
-        amount: line.amount,
-        type: line.type,
-        paymentMethod: data.paymentMethod,
-        description: line.description,
-        earnedAt: data.earnedAt,
+        updateOne: {
+          filter: { sourceKey: line.sourceKey },
+          update: {
+            $setOnInsert: {
+              sourceKey: line.sourceKey,
+              technicianId: new Types.ObjectId(data.technicianId),
+              bookingId: new Types.ObjectId(data.bookingId),
+              amount: line.amount,
+              type: line.type,
+              paymentMethod: data.paymentMethod,
+              description: line.description,
+              earnedAt: data.earnedAt,
+            },
+          },
+          upsert: true,
+        },
       })),
+      { session, ordered: true },
     );
+    return result.upsertedCount;
   }
 
   async getSummary(

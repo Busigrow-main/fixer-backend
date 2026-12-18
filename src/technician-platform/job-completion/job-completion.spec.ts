@@ -20,6 +20,7 @@ import {
   SparePartUsageSchema,
 } from '../../visits/schemas/spare-part-usage.schema';
 import { EarningsService } from '../earnings/earnings.service';
+import { Earning, EarningSchema } from '../schemas/earning.schema';
 import { VisitsService } from '../../visits/visits.service';
 import { WarrantiesService } from '../../warranties/warranties.service';
 import { JobDispatchService } from '../dispatch/job-dispatch.service';
@@ -44,10 +45,13 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
   let module: TestingModule;
 
   const techId = new Types.ObjectId().toString();
-  const mockEarnings = {
-    recordEarning: jest.fn(),
-    hasJobPayout: jest.fn().mockResolvedValue(false),
-  };
+  let earningModel: Model<any>;
+  const lines = (bookingId: unknown) =>
+    earningModel
+      .find({ bookingId })
+      .sort({ sourceKey: 1 })
+      .lean()
+      .exec() as Promise<any[]>;
   const mockTechnicians = {
     findOne: jest.fn().mockResolvedValue({
       _id: techId,
@@ -84,13 +88,14 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
           { name: User.name, schema: UserSchema },
           { name: Technician.name, schema: TechnicianSchema },
           { name: SparePartUsage.name, schema: SparePartUsageSchema },
+          { name: Earning.name, schema: EarningSchema },
         ]),
       ],
       providers: [
         JobCompletionService,
         BookingsService,
         GstService,
-        { provide: EarningsService, useValue: mockEarnings },
+        EarningsService,
         { provide: VisitsService, useValue: mockVisits },
         { provide: TechniciansService, useValue: mockTechnicians },
         TechnicianEngineService,
@@ -114,6 +119,8 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
     completionService = module.get(JobCompletionService);
     bookingsService = module.get(BookingsService);
     bookingModel = module.get(getModelToken(Booking.name));
+    earningModel = module.get(getModelToken(Earning.name));
+    await earningModel.syncIndexes(); // the unique sourceKey index must exist
   });
 
   afterAll(async () => {
@@ -125,9 +132,7 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
   beforeEach(async () => {
     await bookingModel.deleteMany({});
     const serviceModel = module.get<Model<any>>(getModelToken(Service.name));
-    mockEarnings.recordEarning.mockReset();
-    mockEarnings.hasJobPayout.mockReset();
-    mockEarnings.hasJobPayout.mockResolvedValue(false);
+    await earningModel.deleteMany({});
     mockTechnicians.findOne.mockReset();
     mockTechnicians.findOne.mockResolvedValue({
       _id: techId,
@@ -279,31 +284,29 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
     expect(paidBooking?.invoiceData?.taxConfigurationComplete).toBe(false);
     expect(paidBooking?.paymentStatus).toBe('PAID_CASH');
 
-    const labourCall = mockEarnings.recordEarning.mock.calls.find(
-      (c) => c[0].type === 'LABOUR',
+    const id = booking._id.toString();
+    const byKey = Object.fromEntries(
+      (await lines(booking._id)).map((l) => [l.sourceKey, l.amount]),
     );
-    const commissionCall = mockEarnings.recordEarning.mock.calls.find(
-      (c) => c[0].type === 'PARTS' && c[0].description?.includes('commission'),
+    const feeKey = Object.keys(byKey).find((k) =>
+      k.startsWith(`${id}:SELF_PART_FEE:`),
     );
-    const selfPartsCall = mockEarnings.recordEarning.mock.calls.find(
-      (c) =>
-        c[0].type === 'PARTS' && c[0].description?.includes('Self-sourced'),
-    );
-    const feeCall = mockEarnings.recordEarning.mock.calls.find(
-      (c) => c[0].type === 'SELF_PART_FEE',
-    );
+    expect(byKey[`${id}:LABOUR:svc`]).toBe(423.73); // ₹500 minus 18% GST inside it
+    expect(byKey[`${id}:PARTS:inv`]).toBe(100); // 10% of ₹1000
+    expect(byKey[`${id}:PARTS:self`]).toBe(200);
+    expect(feeKey && byKey[feeKey]).toBe(-100);
+    expect(Object.keys(byKey)).toHaveLength(4);
 
-    expect(labourCall[0].amount).toBe(423.73); // ₹500 minus 18% GST inside it
-    expect(commissionCall[0].amount).toBe(100); // 10% of ₹1000
-    expect(selfPartsCall[0].amount).toBe(200);
-    expect(feeCall[0].amount).toBe(-100);
+    // Anti case: the app retries the same payment. Nothing is paid twice,
+    // even though the visit still reports the fee as not applied.
+    await completionService.recordPayment(id, techId, 'CASH');
+    expect(await lines(booking._id)).toHaveLength(4);
     expect(mockTechnicians.recountCompletedJobs).toHaveBeenCalledWith(techId);
     expect(mockTechnicians.releaseFromJob).toHaveBeenCalledWith(techId);
   });
 
-  it('recordPayment does not re-credit labour/parts if payout already exists', async () => {
-    mockEarnings.hasJobPayout.mockResolvedValue(true);
-    const booking = await bookingModel.create({
+  const paidJob = () =>
+    bookingModel.create({
       userId: new Types.ObjectId(),
       serviceId: serviceDoc._id,
       subCategoryId: serviceDoc.subCategories[0]._id,
@@ -314,6 +317,55 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
       status: 'COMPLETED',
       invoiceData: { serviceTotal: 500, partsTotal: 0, totalAmount: 500 },
     });
+  const inventoryVisit = () =>
+    mockVisits.findByBooking.mockResolvedValue([
+      {
+        _id: new Types.ObjectId(),
+        status: 'COMPLETED',
+        partsUsed: [
+          {
+            _id: new Types.ObjectId(),
+            sourcedBy: 'INVENTORY',
+            isThirdParty: false,
+            cost: 1000,
+            quantity: 1,
+          },
+        ],
+      },
+    ]);
+
+  it('anti case: a crash after the first ledger line is completed by the retry, once', async () => {
+    const booking = await paidJob();
+    const id = booking._id.toString();
+    inventoryVisit();
+    // State left by a crash: only the labour line was written.
+    await earningModel.create({
+      sourceKey: `${id}:LABOUR:svc`,
+      technicianId: new Types.ObjectId(techId),
+      bookingId: booking._id,
+      amount: 423.73,
+      type: 'LABOUR',
+      paymentMethod: 'UPI',
+      earnedAt: new Date(),
+    });
+
+    await completionService.recordPayment(id, techId, 'UPI');
+
+    const keys = (await lines(booking._id)).map((l) => l.sourceKey);
+    expect(keys).toEqual([`${id}:LABOUR:svc`, `${id}:PARTS:inv`]);
+  });
+
+  it('anti case: a job paid before sourceKey existed gets no new labour/parts lines', async () => {
+    const booking = await paidJob();
+    mockVisits.findByBooking.mockResolvedValue([]);
+    await earningModel.create({
+      technicianId: new Types.ObjectId(techId),
+      bookingId: booking._id,
+      amount: 500,
+      type: 'LABOUR',
+      paymentMethod: 'UPI',
+      earnedAt: new Date(),
+    });
 
     await completionService.recordPayment(
       booking._id.toString(),
@@ -321,11 +373,38 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
       'UPI',
     );
 
-    expect(
-      mockEarnings.recordEarning.mock.calls.filter((c) =>
-        ['LABOUR', 'PARTS'].includes(c[0].type),
-      ),
-    ).toHaveLength(0);
+    const all = await lines(booking._id);
+    expect(all).toHaveLength(1);
+    expect(all[0].sourceKey).toBeUndefined();
+  });
+
+  it('anti case: a failure mid-payment rolls back the payment status and every line', async () => {
+    const booking = await paidJob();
+    // A broken usage id makes the fee step throw inside the transaction.
+    mockVisits.findByBooking.mockResolvedValue([
+      {
+        _id: new Types.ObjectId(),
+        status: 'COMPLETED',
+        partsUsed: [
+          {
+            _id: 'not-an-id',
+            sourcedBy: 'SELF',
+            isThirdParty: true,
+            cost: 200,
+            quantity: 1,
+          },
+        ],
+      },
+    ]);
+
+    await expect(
+      completionService.recordPayment(booking._id.toString(), techId, 'UPI'),
+    ).rejects.toThrow();
+
+    const after: any = await bookingModel.findById(booking._id).lean().exec();
+    expect(after.paymentStatus).not.toBe('PAID_ONLINE');
+    expect(after.paidAt).toBeUndefined();
+    expect(await lines(booking._id)).toHaveLength(0);
   });
 
   it('verifyOtp records the hash check and does not complete the job', async () => {

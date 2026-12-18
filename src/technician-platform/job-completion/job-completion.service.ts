@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Model, Types, ClientSession } from 'mongoose';
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
 import { BookingsService } from '../../bookings/bookings.service';
@@ -187,36 +187,49 @@ export class JobCompletionService {
       parts: collectPartsFromVisits(visits as any[]),
     });
 
-    const updated = await this.bookingModel.findByIdAndUpdate(
-      jobId,
-      {
-        jobPaymentMethod: method,
-        paymentStatus: paymentStatusMap[method],
-        status: 'PAYMENT_COLLECTED',
-        isBilled: true,
-        paidAt: new Date(),
-      },
-      { returnDocument: 'after' },
-    );
-
-    const alreadyPaidOut = await this.earningsService.hasJobPayout(
-      technicianId,
-      jobId,
-    );
-    if (!alreadyPaidOut) {
-      for (const line of buildTechnicianPayoutLines(settlement, jobId)) {
-        await this.earningsService.recordEarning({
-          technicianId,
-          bookingId: jobId,
-          amount: line.amount,
-          type: line.type,
-          paymentMethod: method,
-          description: line.description,
-        });
-      }
+    // Payment status and every ledger line commit together or not at all.
+    // Lines are keyed by sourceKey, so a retry after a crash adds only what
+    // is missing and never pays a line twice.
+    const earnedAt = new Date();
+    // Assigned inside the transaction callback (the cast stops TS narrowing it to null).
+    let updated = null as BookingDocument | null;
+    const session = await this.bookingModel.db.startSession();
+    try {
+      await session.withTransaction(async () => {
+        updated = await this.bookingModel.findByIdAndUpdate(
+          jobId,
+          {
+            jobPaymentMethod: method,
+            paymentStatus: paymentStatusMap[method],
+            status: 'PAYMENT_COLLECTED',
+            isBilled: true,
+            paidAt: earnedAt,
+          },
+          { returnDocument: 'after', session },
+        );
+        // Jobs paid before sourceKey existed keep their original lines.
+        if (!(await this.earningsService.hasLegacyJobPayout(jobId, session))) {
+          await this.earningsService.postJobLines(
+            {
+              technicianId,
+              bookingId: jobId,
+              paymentMethod: method,
+              earnedAt,
+              lines: buildTechnicianPayoutLines(settlement, jobId).map(
+                (line) => ({
+                  ...line,
+                  sourceKey: `${jobId}:${line.type}:${line.line}`,
+                }),
+              ),
+            },
+            session,
+          );
+        }
+        await this.applySelfPartFees(jobId, technicianId, method, session);
+      });
+    } finally {
+      await session.endSession();
     }
-
-    await this.applySelfPartFees(jobId, technicianId, method);
     await this.completeVisitsAndDeductStock(jobId);
 
     // Engine owns availability reset on payment (same as status → PAYMENT_COLLECTED).
@@ -284,11 +297,12 @@ export class JobCompletionService {
     return presentCompletionBooking(closed?.toObject?.() ?? closed);
   }
 
-  /** Debit ₹100 per pending self-sourced spare-part line. */
+  /** Debit ₹100 per pending self-sourced spare-part line, once per usage. */
   private async applySelfPartFees(
     jobId: string,
     technicianId: string,
     paymentMethod: string,
+    session?: ClientSession,
   ) {
     const visits = await this.visitsService.findByBooking(jobId);
     for (const visit of visits) {
@@ -298,19 +312,32 @@ export class JobCompletionService {
           continue;
 
         const fee = usage.platformFeeAmount || SELF_PART_PLATFORM_FEE;
-        await this.earningsService.recordEarning({
-          technicianId,
-          bookingId: jobId,
-          amount: -Math.abs(fee),
-          type: 'SELF_PART_FEE',
-          paymentMethod,
-          description: `Self-sourced part fee: ${usage.partName || 'part'}`,
-        });
-        await this.sparePartUsageModel.findByIdAndUpdate(usage._id, {
-          platformFeeApplied: true,
-          platformFeeAmount: fee,
-          sourcedBy: 'SELF',
-        });
+        await this.earningsService.postJobLines(
+          {
+            technicianId,
+            bookingId: jobId,
+            paymentMethod,
+            earnedAt: new Date(),
+            lines: [
+              {
+                sourceKey: `${jobId}:SELF_PART_FEE:${String(usage._id)}`,
+                amount: -Math.abs(fee),
+                type: 'SELF_PART_FEE',
+                description: `Self-sourced part fee: ${usage.partName || 'part'}`,
+              },
+            ],
+          },
+          session,
+        );
+        await this.sparePartUsageModel.findByIdAndUpdate(
+          usage._id,
+          {
+            platformFeeApplied: true,
+            platformFeeAmount: fee,
+            sourcedBy: 'SELF',
+          },
+          { session },
+        );
       }
     }
   }

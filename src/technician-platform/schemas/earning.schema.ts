@@ -33,6 +33,18 @@ export class Earning {
 
   @Prop({ required: true })
   earnedAt: Date;
+
+  /**
+   * One ledger line per source: `${bookingId}:${type}:${line}`, e.g.
+   * "bk1:LABOUR:svc" or "bk1:SELF_PART_FEE:<usageId>". Unique, so a retried
+   * payment can never pay a line twice. Lines from before 18 Dec 2026 have none.
+   */
+  @Prop()
+  sourceKey?: string;
 }
 
 export const EarningSchema = SchemaFactory.createForClass(Earning);
+EarningSchema.index(
+  { sourceKey: 1 },
+  { unique: true, partialFilterExpression: { sourceKey: { $type: 'string' } } },
+);

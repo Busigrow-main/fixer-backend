@@ -148,6 +148,8 @@ export function computeTechnicianSettlement(opts: {
 export type TechnicianPayoutLine = {
   amount: number;
   type: 'LABOUR' | 'PARTS' | 'SELF_PART_FEE';
+  /** Which part of the split this is; with bookingId + type it forms Earning.sourceKey. */
+  line: 'svc' | 'inv' | 'self' | 'fees';
   description: string;
 };
 
@@ -162,6 +164,7 @@ export function buildTechnicianPayoutLines(
     lines.push({
       amount: settlement.labour,
       type: 'LABOUR',
+      line: 'svc',
       description: `Service charges for ${bookingId}`,
     });
   }
@@ -169,6 +172,7 @@ export function buildTechnicianPayoutLines(
     lines.push({
       amount: settlement.inventoryCommission,
       type: 'PARTS',
+      line: 'inv',
       description: `10% inventory parts commission for ${bookingId}`,
     });
   }
@@ -176,6 +180,7 @@ export function buildTechnicianPayoutLines(
     lines.push({
       amount: settlement.selfPartsTotal,
       type: 'PARTS',
+      line: 'self',
       description: `Self-sourced parts for ${bookingId}`,
     });
   }
@@ -183,6 +188,7 @@ export function buildTechnicianPayoutLines(
     lines.push({
       amount: -Math.abs(settlement.selfPartFee),
       type: 'SELF_PART_FEE',
+      line: 'fees',
       description: `Outside-parts fee (₹100 × ${settlement.selfPartCount}) for ${bookingId}`,
     });
   }

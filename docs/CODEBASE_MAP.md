@@ -193,7 +193,7 @@ Leaf modules (no feature imports): `Users`, `Gst`, `Leads`, `Offers`, `Services`
 | Jobs | `/v1/jobs` list/available/:jobId, claim, accept, reject, status, arrival | `jobs/technician-jobs.controller.ts`, `jobs/technician-jobs.service.ts` |
 | Job sheet & parts | `/v1/jobs/:jobId/job-sheet`, `/visits`, `/visits/:visitId/parts[...]`, `/v1/jobs/part-transactions`, `GET /v1/spare-parts` | `job-sheet/job-sheet.service.ts`, `job-sheet/technician-spare-parts.controller.ts` |
 | Completion | `/v1/jobs/:jobId/{generate-otp,verify-otp,customer-signature,completion,payment,close}` | served by `jobs/technician-jobs.controller.ts` → `job-completion/job-completion.service.ts` |
-| Earnings | `GET /v1/earnings[/history\|/:id]` | `earnings/*`, `schemas/earning.schema.ts`, `technician-platform/settlement.ts` (share math) |
+| Earnings | `GET /v1/earnings[/history\|/:id]` | `earnings/*`, `schemas/earning.schema.ts` (unique `sourceKey` per ledger line), `technician-platform/settlement.ts` (share math); written once by `JobCompletionService.recordPayment` in one transaction |
 | Notifications | `/v1/notifications[/read\|/register-token]` | `notifications/*`, `schemas/notification.schema.ts` |
 | Profile | `/v1/profile[/profile-picture\|/availability]` | `profile/*` |
 | Tech-platform admin | `/v1/admin/technicians...`, `/v1/admin/verification...`, `/v1/admin/onboarding-call`, `/v1/admin/onboarding-analytics` | `admin/*`, `analytics/onboarding-analytics.service.ts` |
