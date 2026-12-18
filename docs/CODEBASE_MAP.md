@@ -16,7 +16,7 @@ Arrows read "imports / depends on". Engine and leaf modules sit at the bottom; n
 
 ```mermaid
 graph TD
-  App[AppModule] --> Admin & Bookings & TechPlatform & Shop & ShopPartHelp & Feedback & Ops & Leads & Offers & Services & Appliances & CustomerAppliances & Gst & Pincodes & Technicians & Visits & Warranties & Users & Auth & Erp & CasePromise
+  App[AppModule] --> Admin & Bookings & TechPlatform & Shop & ShopPartHelp & Feedback & Ops & Leads & Offers & Services & Appliances & CustomerAppliances & Gst & Pincodes & Technicians & Visits & Warranties & Users & Auth & Erp & CasePromise & People
 
   Admin[AdminModule] --> Bookings & Ops & PartOrders & Pincodes & Shop & SpareParts & Engine & Users & Warranties & Auth
   TechPlatform[TechnicianPlatformModule] --> Bookings & CustomerAppliances & Dispatch & Perf & Settlements & SpareParts & Engine & Technicians & Users & Visits & Warranties & Auth
@@ -34,6 +34,7 @@ graph TD
   Feedback[FeedbackModule] --> Auth
   CustomerAppliances[CustomerAppliancesModule] --> Auth
   CasePromise[CasePromiseModule]
+  People[PeopleModule]
 
   Dispatch[DispatchModule<br/>technician-platform/dispatch]
   Perf[PerformanceSummaryModule]
@@ -113,6 +114,14 @@ Leaf modules (no feature imports): `Users`, `Gst`, `Leads`, `Offers`, `Services`
 | Tests | `erp/erp-scope.spec.ts`, `erp/erp-change-preview.spec.ts`, `erp/erp-close.spec.ts`, `erp/erp-readiness.spec.ts` |
 | Web consumer | `app/admin/erp/page.tsx` |
 | Note | Change-preview is a dry run of `rescheduleSlot` / `applyShifts`; it never writes. Daily close (S16) Gate 0 slice: open stock, pending promises, day earnings with no CLAIMED/FINALIZED settlement item; cash/bank/payout arrays are empty stubs until Gate 2. |
+
+### 2.5c People module (S13 shadow)
+| | |
+|---|---|
+| Routes | `GET /api/v1/admin/people/shadow-status` |
+| Files | `people/people.module.ts`, `people/people.service.ts`, `people/people.controller.ts`, `people/schemas/{shift,availability,clock-event,timesheet}.schema.ts` |
+| Tests | `people/people.service.spec.ts` |
+| Note | Shadow only — collections exist; no attendance writes, no pay-run (S17), no ClockEvent from booking arrival yet (Gate 2). |
 
 ### 2.6 Technician assignment engine & dispatch
 | | |
