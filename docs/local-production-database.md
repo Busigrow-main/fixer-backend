@@ -1,5 +1,7 @@
 # Run the backend locally against the deployed database
 
+> **Outdated (18 December 2026).** The Azure VM below is gone. Production is one AWS EC2 box (Mumbai, `13.202.85.58`) with Mongo in Docker, bound to `127.0.0.1` on the server only; see `deploy/DEPLOY_AWS_EC2.md`. Do not tunnel local dev to it. Use a local Mongo (`docker compose up -d mongo`, `MONGO_URI=mongodb://127.0.0.1:27017/fixxer`). For a read-only check on production, SSH in (`ssh -i ~/.ssh/fixxer-prod.pem ubuntu@13.202.85.58`) and run `mongosh` inside `fixxer-mongo`. Scripts in `src/scripts` are not shipped in the build.
+
 Local `npm run start:dev` reads `MONGO_URI` from `.env`. That value points at the MongoDB running on the Azure VM, database `fixxer`. The database is not exposed on the public IP. This Mac reaches it through an SSH tunnel on port `27018`.
 
 Writes from your laptop, including creates, updates, and seed scripts, change the live database.

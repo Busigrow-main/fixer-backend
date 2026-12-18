@@ -2,8 +2,8 @@
  * One-off backfill: assign the pilot branch to existing bookings and users.
  * Pilot branch: Patna (one-branch ERP pilot fixture).
  *
- * Dry run (default):  npm run branch:backfill-pilot
- * Apply changes:      npm run branch:backfill-pilot -- --apply
+ * Dry run (default):  npx ts-node -r tsconfig-paths/register src/scripts/backfill-pilot-branch.ts
+ * Apply changes:      same command + --apply
  */
 import mongoose from 'mongoose';
 import 'dotenv/config';
