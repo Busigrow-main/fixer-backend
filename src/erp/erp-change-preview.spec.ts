@@ -36,6 +36,9 @@ describe('ErpService.getChangePreview', () => {
       Booking as any,
       CasePromise as any,
       Technician as any,
+      {} as any,
+      {} as any,
+      {} as any,
       schedule,
     );
 

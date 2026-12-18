@@ -106,13 +106,13 @@ Leaf modules (no feature imports): `Users`, `Gst`, `Leads`, `Offers`, `Services`
 ### 2.5b ERP read aggregator (`ErpModule`)
 | | |
 |---|---|
-| Routes | `GET /api/v1/erp/worklist`, `GET /erp/case-timeline?bookingId=`, `GET /erp/readiness`, `GET /erp/change-preview?bookingId&newStart&newEnd` |
+| Routes | `GET /api/v1/erp/worklist`, `GET /erp/case-timeline?bookingId=`, `GET /erp/readiness` (branch) + `?bookingId=` (per case), `GET /erp/change-preview?bookingId&newStart&newEnd`, `GET /erp/close?date=` |
 | Files | `erp/erp.module.ts`, `erp/erp.controller.ts`, `erp/erp.service.ts` |
-| Depends on | Booking + CasePromise models; `TechnicianEngineModule` (schedule reads only — never `BookingsService`) |
+| Depends on | Booking + CasePromise + TechnicianPartRequest + Earning + SettlementItem models; `TechnicianEngineModule` (schedule reads only — never `BookingsService`) |
 | Related | `case-promise/*` (promises CRUD under `/api/v1/case-promises`) |
-| Tests | `erp/erp-scope.spec.ts`, `erp/erp-change-preview.spec.ts` |
+| Tests | `erp/erp-scope.spec.ts`, `erp/erp-change-preview.spec.ts`, `erp/erp-close.spec.ts`, `erp/erp-readiness.spec.ts` |
 | Web consumer | `app/admin/erp/page.tsx` |
-| Note | Change-preview is a dry run of `rescheduleSlot` / `applyShifts`; it never writes. Full architecture contract (`/admin/erp/*`, readiness per booking, daily close) is Gate 1+ beyond this Gate 0 surface. |
+| Note | Change-preview is a dry run of `rescheduleSlot` / `applyShifts`; it never writes. Daily close (S16) Gate 0 slice: open stock, pending promises, day earnings with no CLAIMED/FINALIZED settlement item; cash/bank/payout arrays are empty stubs until Gate 2. |
 
 ### 2.6 Technician assignment engine & dispatch
 | | |

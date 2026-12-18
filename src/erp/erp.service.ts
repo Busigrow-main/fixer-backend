@@ -16,20 +16,57 @@ import {
   TechnicianDocument,
 } from '../technicians/schemas/technician.schema';
 import {
+  TechnicianPartRequest,
+  TechnicianPartRequestDocument,
+} from '../visits/schemas/technician-part-request.schema';
+import {
+  Earning,
+  EarningDocument,
+} from '../technician-platform/schemas/earning.schema';
+import {
+  SettlementItem,
+  SettlementItemClaimStatus,
+  SettlementItemDocument,
+} from '../technician-platform/settlements/schemas/settlement-item.schema';
+import {
   LIVE_JOB_STATUSES,
   TechnicianEngineError,
 } from '../technician-engine/technician-engine';
 import { TechnicianScheduleService } from '../technician-engine/technician-schedule.service';
 import {
+  SERVICE_UTC_OFFSET_MINUTES,
   assertNotInPast,
   assertValidSlot,
   isFixxerStaff,
   isWithinWorkingHours,
   nextAvailableHourlySlot,
   planPushAfter,
+  serviceDayKey,
   type ScheduledJob,
   type SlotWindow,
 } from '../technician-engine/technician-schedule';
+
+const CLOSE_LIST_LIMIT = 100;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function formatIstHm(at: Date): string {
+  return new Date(at.getTime() + SERVICE_UTC_OFFSET_MINUTES * 60_000)
+    .toISOString()
+    .slice(11, 16);
+}
+
+/** IST calendar day [00:00, 24:00) for `YYYY-MM-DD`, or today IST if omitted/invalid. */
+function istDayRange(dateParam?: string): { date: string; from: Date; to: Date } {
+  const today = serviceDayKey(new Date());
+  const date =
+    dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : today;
+  const from = new Date(`${date}T00:00:00.000+05:30`);
+  if (Number.isNaN(from.getTime())) {
+    const fallbackFrom = new Date(`${today}T00:00:00.000+05:30`);
+    return { date: today, from: fallbackFrom, to: new Date(fallbackFrom.getTime() + DAY_MS) };
+  }
+  return { date, from, to: new Date(from.getTime() + DAY_MS) };
+}
 
 @Injectable()
 export class ErpService {
@@ -40,6 +77,12 @@ export class ErpService {
     private readonly casePromiseModel: Model<CasePromiseDocument>,
     @InjectModel(Technician.name)
     private readonly technicianModel: Model<TechnicianDocument>,
+    @InjectModel(TechnicianPartRequest.name)
+    private readonly partRequestModel: Model<TechnicianPartRequestDocument>,
+    @InjectModel(Earning.name)
+    private readonly earningModel: Model<EarningDocument>,
+    @InjectModel(SettlementItem.name)
+    private readonly settlementItemModel: Model<SettlementItemDocument>,
     private readonly schedule: TechnicianScheduleService,
   ) {}
 
@@ -246,7 +289,11 @@ export class ErpService {
     };
   }
 
-  async getReadiness(branchIds?: unknown[]) {
+  async getReadiness(branchIds?: unknown[], bookingId?: string) {
+    if (bookingId) {
+      return this.getBookingReadiness(bookingId, branchIds);
+    }
+
     const filter = branchFilter(branchIds);
 
     const [activeJobs, pendingPromises] = await Promise.all([
@@ -268,6 +315,315 @@ export class ErpService {
       activeJobs,
       pendingPromises,
       timestamp: new Date(),
+    };
+  }
+
+  /**
+   * Per-booking readiness (R6 / architecture readiness/:bookingId).
+   * Blockers from assignment, slot, open parts and pending promises; shortlist
+   * from free Fixxer staff when the job still needs a technician or a slot.
+   */
+  async getBookingReadiness(bookingId: string, branchIds?: unknown[]) {
+    if (!bookingId || !Types.ObjectId.isValid(bookingId)) {
+      throw new NotFoundException('Booking not found');
+    }
+    const scope = branchFilter(branchIds);
+    const booking = await this.bookingModel
+      .findOne({ _id: bookingId, ...scope })
+      .lean()
+      .exec();
+    if (!booking) throw new NotFoundException('Booking not found');
+
+    const status = String(booking.status || '').toUpperCase();
+    const blockers: string[] = [];
+    const technicianId = booking.technicianId
+      ? String(booking.technicianId)
+      : '';
+
+    if (!technicianId) {
+      blockers.push('No technician assigned');
+    } else {
+      const tech = await this.technicianModel
+        .findById(technicianId)
+        .lean()
+        .exec();
+      if (isFixxerStaff(tech)) {
+        if (!booking.scheduledStart || !booking.scheduledEnd) {
+          blockers.push('Fixxer staff job needs a time slot');
+        }
+        if (tech?.availabilityStatus === 'UNAVAILABLE') {
+          blockers.push('Assigned technician is marked unavailable');
+        }
+      }
+    }
+
+    const bookingObjectId = new Types.ObjectId(bookingId);
+    const [pendingPromiseCount, openParts] = await Promise.all([
+      this.casePromiseModel
+        .countDocuments({
+          bookingId: { $in: [bookingObjectId, bookingId] },
+          status: 'PENDING',
+          ...scope,
+        })
+        .exec(),
+      this.partRequestModel
+        .find({
+          bookingId: { $in: [bookingObjectId, bookingId] },
+          status: {
+            $in: ['PENDING', 'APPROVED', 'PARTIALLY_ISSUED', 'ISSUED'],
+          },
+        })
+        .select(
+          'status issuedQuantity consumedQuantity unusedReturnedQuantity defectiveReturnedQuantity approvedQuantity',
+        )
+        .lean()
+        .exec(),
+    ]);
+
+    if (pendingPromiseCount > 0) {
+      blockers.push(
+        `${pendingPromiseCount} pending promise${pendingPromiseCount === 1 ? '' : 's'}`,
+      );
+    }
+
+    let outstandingParts = 0;
+    let awaitingIssue = 0;
+    let awaitingApproval = 0;
+    for (const row of openParts) {
+      if (row.status === 'PENDING') {
+        awaitingApproval += 1;
+        continue;
+      }
+      const outstanding =
+        Number(row.issuedQuantity || 0) -
+        Number(row.consumedQuantity || 0) -
+        Number(row.unusedReturnedQuantity || 0) -
+        Number(row.defectiveReturnedQuantity || 0);
+      if (outstanding > 0) outstandingParts += outstanding;
+      const toIssue =
+        Number(row.approvedQuantity || 0) - Number(row.issuedQuantity || 0);
+      if (toIssue > 0) awaitingIssue += toIssue;
+    }
+    if (awaitingApproval > 0) {
+      blockers.push(
+        `${awaitingApproval} part request${awaitingApproval === 1 ? '' : 's'} awaiting approval`,
+      );
+    }
+    if (awaitingIssue > 0) {
+      blockers.push(`${awaitingIssue} approved unit(s) not yet issued`);
+    }
+    if (outstandingParts > 0) {
+      blockers.push(
+        `${outstandingParts} issued unit(s) not consumed or returned`,
+      );
+    }
+
+    const needsShortlist =
+      !technicianId ||
+      blockers.some((b) => b.includes('time slot') || b.includes('unavailable'));
+
+    let shortlist: { technicianId: string; name: string; why: string[] }[] = [];
+    if (needsShortlist) {
+      const zip =
+        (booking as { addressData?: { zip?: string } }).addressData?.zip ||
+        undefined;
+      const windowStart =
+        booking.scheduledStart instanceof Date
+          ? booking.scheduledStart
+          : (() => {
+              const day = serviceDayKey(new Date());
+              return new Date(`${day}T10:00:00.000+05:30`);
+            })();
+      const durationMs =
+        booking.scheduledStart && booking.scheduledEnd
+          ? Math.max(
+              60 * 60 * 1000,
+              new Date(booking.scheduledEnd).getTime() -
+                new Date(booking.scheduledStart).getTime(),
+            )
+          : 60 * 60 * 1000;
+      const window: SlotWindow = {
+        start: windowStart,
+        end: new Date(windowStart.getTime() + durationMs),
+      };
+      const free = await this.schedule.freeStaffFor(
+        window,
+        technicianId || undefined,
+        bookingId,
+        zip ? { zip } : undefined,
+      );
+      shortlist = free.slice(0, 5).map((tech) => {
+        const why = [`free ${formatIstHm(window.start)}-${formatIstHm(window.end)}`];
+        if (zip) why.push(`zone: ${zip}`);
+        return {
+          technicianId: tech._id,
+          name: tech.name,
+          why,
+        };
+      });
+    }
+
+    return {
+      bookingId,
+      ready: blockers.length === 0,
+      blockers,
+      shortlist,
+      status,
+      timestamp: new Date(),
+    };
+  }
+
+  /**
+   * Gate 0 daily close (S16): open stock, pending promises, earnings earned that
+   * IST day with no active settlement claim. Cash / bank / payout rows stay empty
+   * until Gate 2 money rails exist.
+   */
+  async getDailyClose(dateParam?: string, branchIds?: unknown[]) {
+    const { date, from, to } = istDayRange(dateParam);
+    const scope = branchFilter(branchIds);
+    const scoped = Object.keys(scope).length > 0;
+
+    const branchBookingIds = scoped
+      ? (
+          await this.bookingModel
+            .find({ ...scope }, { _id: 1 })
+            .lean()
+            .exec()
+        ).map((row) => row._id)
+      : null;
+
+    const stockFilter: Record<string, unknown> = {
+      status: { $in: ['APPROVED', 'PARTIALLY_ISSUED', 'ISSUED'] },
+      $expr: {
+        $gt: [
+          {
+            $subtract: [
+              '$issuedQuantity',
+              {
+                $add: [
+                  '$consumedQuantity',
+                  '$unusedReturnedQuantity',
+                  '$defectiveReturnedQuantity',
+                ],
+              },
+            ],
+          },
+          0,
+        ],
+      },
+    };
+    if (branchBookingIds) {
+      stockFilter.bookingId = { $in: branchBookingIds };
+    }
+
+    const promiseFilter: Record<string, unknown> = {
+      status: 'PENDING',
+      ...scope,
+    };
+
+    const [stockNotReturned, pendingPromises, dayEarnings] = await Promise.all([
+      this.partRequestModel
+        .find(stockFilter)
+        .select(
+          'bookingId technicianId sparePartId issuedQuantity consumedQuantity unusedReturnedQuantity defectiveReturnedQuantity status updatedAt',
+        )
+        .sort({ updatedAt: -1 })
+        .limit(CLOSE_LIST_LIMIT)
+        .lean()
+        .exec(),
+      this.casePromiseModel
+        .find(promiseFilter)
+        .select('bookingId type status description ownerId createdAt branchId')
+        .sort({ createdAt: -1 })
+        .limit(CLOSE_LIST_LIMIT)
+        .lean()
+        .exec(),
+      this.earningModel
+        .find({
+          earnedAt: { $gte: from, $lt: to },
+          ...(branchBookingIds
+            ? { bookingId: { $in: branchBookingIds } }
+            : {}),
+        })
+        .select('technicianId bookingId amount type earnedAt sourceKey')
+        .sort({ earnedAt: -1 })
+        .limit(500)
+        .lean()
+        .exec(),
+    ]);
+
+    const earningIds = dayEarnings.map((row) => row._id);
+    const claimed =
+      earningIds.length === 0
+        ? []
+        : await this.settlementItemModel
+            .find({
+              earningId: { $in: earningIds },
+              claimStatus: {
+                $in: [
+                  SettlementItemClaimStatus.CLAIMED,
+                  SettlementItemClaimStatus.FINALIZED,
+                ],
+              },
+            })
+            .select('earningId')
+            .lean()
+            .exec();
+    const claimedIds = new Set(claimed.map((row) => String(row.earningId)));
+    const earningsNotInSettlement = dayEarnings
+      .filter((row) => !claimedIds.has(String(row._id)))
+      .slice(0, CLOSE_LIST_LIMIT)
+      .map((row) => ({
+        earningId: String(row._id),
+        technicianId: String(row.technicianId),
+        bookingId: row.bookingId ? String(row.bookingId) : null,
+        amount: row.amount,
+        type: row.type,
+        earnedAt: row.earnedAt,
+        sourceKey: row.sourceKey ?? null,
+      }));
+
+    return {
+      date,
+      timezone: 'Asia/Kolkata',
+      utcOffsetMinutes: SERVICE_UTC_OFFSET_MINUTES,
+      stockNotReturned: stockNotReturned.map((row) => {
+        const outstanding =
+          Number(row.issuedQuantity || 0) -
+          Number(row.consumedQuantity || 0) -
+          Number(row.unusedReturnedQuantity || 0) -
+          Number(row.defectiveReturnedQuantity || 0);
+        return {
+          requestId: String(row._id),
+          bookingId: String(row.bookingId),
+          technicianId: String(row.technicianId),
+          sparePartId: String(row.sparePartId),
+          status: row.status,
+          outstanding,
+          href: '/admin/part-requests',
+        };
+      }),
+      pendingPromises: pendingPromises.map((row) => ({
+        promiseId: String(row._id),
+        bookingId: String(row.bookingId),
+        type: row.type,
+        description: row.description ?? null,
+        createdAt: (row as { createdAt?: Date }).createdAt ?? null,
+        href: `/admin/erp?bookingId=${String(row.bookingId)}`,
+      })),
+      earningsNotInSettlement,
+      // Gate 2 money rails — present so the close contract stays stable.
+      cashHandovers: [] as unknown[],
+      unmatchedBankLines: [] as unknown[],
+      payoutIssues: [] as unknown[],
+      counts: {
+        stockNotReturned: stockNotReturned.length,
+        pendingPromises: pendingPromises.length,
+        earningsNotInSettlement: earningsNotInSettlement.length,
+        cashHandovers: 0,
+        unmatchedBankLines: 0,
+        payoutIssues: 0,
+      },
     };
   }
 }
