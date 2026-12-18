@@ -16,14 +16,18 @@ export class TechnicianEngineError extends Error {
   }
 }
 
-export function isAvailabilityStatus(value: unknown): value is AvailabilityStatus {
+export function isAvailabilityStatus(
+  value: unknown,
+): value is AvailabilityStatus {
   return (
     typeof value === 'string' &&
     (AVAILABILITY_STATUSES as readonly string[]).includes(value)
   );
 }
 
-export function isJobStatusInFlow(value: unknown): value is TechnicianJobStatus {
+export function isJobStatusInFlow(
+  value: unknown,
+): value is TechnicianJobStatus {
   return (
     typeof value === 'string' &&
     (JOB_STATUS_FLOW as readonly string[]).includes(value)
@@ -71,7 +75,9 @@ export function availabilityForJobEvent(
 
 /** Events that happen before the technician is on the way / on site. */
 export function isPreArrivalJobEvent(event: TechnicianJobEvent): boolean {
-  return event === 'CLAIMED' || event === 'ADMIN_ASSIGNED' || event === 'ACCEPTED';
+  return (
+    event === 'CLAIMED' || event === 'ADMIN_ASSIGNED' || event === 'ACCEPTED'
+  );
 }
 
 /**
@@ -102,10 +108,14 @@ export function assertCanClaimJob(input: {
   availabilityStatus?: string | null;
 }): void {
   if (!input.isActive) {
-    throw new TechnicianEngineError('You must be active and available to claim a job');
+    throw new TechnicianEngineError(
+      'You must be active and available to claim a job',
+    );
   }
   if (input.availabilityStatus !== 'AVAILABLE') {
-    throw new TechnicianEngineError('You must be active and available to claim a job');
+    throw new TechnicianEngineError(
+      'You must be active and available to claim a job',
+    );
   }
 }
 
@@ -126,7 +136,11 @@ export const NON_OCCUPYING_BOOKING_STATUSES = [
 ] as const;
 
 /** Statuses in which a booking occupies its technician right now. */
-export const TECH_OCCUPYING_STATUSES = ['ASSIGNED', 'EN_ROUTE', 'IN_PROGRESS'] as const;
+export const TECH_OCCUPYING_STATUSES = [
+  'ASSIGNED',
+  'EN_ROUTE',
+  'IN_PROGRESS',
+] as const;
 
 export function isTechOccupyingStatus(status?: string | null): boolean {
   return (TECH_OCCUPYING_STATUSES as readonly string[]).includes(
@@ -224,24 +238,28 @@ export function assertAssignableTechnician(
     throw new TechnicianEngineError('Technician not found');
   }
   if (!isAvailableForAssignment(tech)) {
-    throw new TechnicianEngineError(
-      'Technician is not active and available',
-    );
+    throw new TechnicianEngineError('Technician is not active and available');
   }
 }
 
-export function assertCanAcceptAssignment(assignmentStatus?: string | null): void {
+export function assertCanAcceptAssignment(
+  assignmentStatus?: string | null,
+): void {
   if (assignmentStatus !== 'PENDING_ACCEPTANCE') {
     throw new TechnicianEngineError('Job is not pending acceptance');
   }
 }
 
-export function assertCanRejectAssignment(assignmentStatus?: string | null): void {
+export function assertCanRejectAssignment(
+  assignmentStatus?: string | null,
+): void {
   assertCanAcceptAssignment(assignmentStatus);
 }
 
 /** Status steps require an accepted assignment. */
-export function assertAssignmentAccepted(assignmentStatus?: string | null): void {
+export function assertAssignmentAccepted(
+  assignmentStatus?: string | null,
+): void {
   if (assignmentStatus !== 'ACCEPTED') {
     throw new TechnicianEngineError('Job must be accepted first');
   }

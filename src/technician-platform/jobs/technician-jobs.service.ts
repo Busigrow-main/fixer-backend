@@ -18,6 +18,7 @@ import {
 import {
   Booking,
   BookingDocument,
+  revMatch,
 } from '../../bookings/schemas/booking.schema';
 import { JobDispatchService } from '../dispatch/job-dispatch.service';
 import { categoriesForServiceSlug } from '../dispatch/service-category.util';
@@ -165,6 +166,7 @@ export class TechnicianJobsService {
         {
           _id: jobId,
           dispatchStatus: 'OPEN',
+          ...revMatch(existing.rev),
           $or: [{ technicianId: null }, { technicianId: { $exists: false } }],
         },
         {
@@ -180,6 +182,7 @@ export class TechnicianJobsService {
             ...issued.fields,
             fixxerCodeVerifiedAt: null,
           },
+          $inc: { rev: 1 },
           $unset: { assignmentEmailSentAt: 1 },
         },
         { returnDocument: 'after' },
@@ -211,18 +214,26 @@ export class TechnicianJobsService {
     this.technicianEngine.assertCanAccept(booking.assignmentStatus);
 
     const updated = await this.bookingModel
-      .findByIdAndUpdate(
-        jobId,
+      .findOneAndUpdate(
+        { _id: jobId, ...revMatch(booking.rev) },
         {
-          assignmentStatus: 'ACCEPTED',
-          acceptedAt: new Date(),
-          status: 'ASSIGNED',
+          $set: {
+            assignmentStatus: 'ACCEPTED',
+            acceptedAt: new Date(),
+            status: 'ASSIGNED',
+          },
+          $inc: { rev: 1 },
         },
         { returnDocument: 'after' },
       )
       .populate('userId', 'fullName phone')
       .populate('serviceId', 'name')
       .exec();
+    if (!updated) {
+      throw new ConflictException(
+        'Job was changed by someone else. Reload and try again.',
+      );
+    }
 
     await this.technicianEngine.applyJobEvent(technicianId, 'ACCEPTED');
 

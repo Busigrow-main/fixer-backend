@@ -19,7 +19,6 @@
   "50": "fixxer-release.sh",
   "51": "verify-images.ts",
   "52": "CartController",
-  "55": "technician-onboarding.controller.ts",
   "57": "PerformanceSummaryController",
   "59": "scripts/seed-appliances.js",
   "60": "seed-5000-parts.js",

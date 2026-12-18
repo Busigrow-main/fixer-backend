@@ -24,7 +24,11 @@ const MINUTE = 60_000;
 const SHIFT_MS = OVERRUN_SHIFT_MINUTES * MINUTE;
 
 /** Statuses in which a scheduled booking holds its slot. */
-export const SLOT_HOLDING_STATUSES = ['ASSIGNED', 'EN_ROUTE', 'IN_PROGRESS'] as const;
+export const SLOT_HOLDING_STATUSES = [
+  'ASSIGNED',
+  'EN_ROUTE',
+  'IN_PROGRESS',
+] as const;
 
 /** Pre-arrival: the only status the overrun shift may move. */
 export const SLOT_MOVABLE_STATUSES = ['ASSIGNED'] as const;
@@ -47,33 +51,46 @@ export interface SlotShift {
   to: SlotWindow;
 }
 
-export function isFixxerStaff(tech?: { employmentType?: string | null } | null): boolean {
+export function isFixxerStaff(
+  tech?: { employmentType?: string | null } | null,
+): boolean {
   return tech?.employmentType === 'FIXXER_STAFF';
 }
 
 function holdsSlot(status: string): boolean {
-  return (SLOT_HOLDING_STATUSES as readonly string[]).includes(String(status).toUpperCase());
+  return (SLOT_HOLDING_STATUSES as readonly string[]).includes(
+    String(status).toUpperCase(),
+  );
 }
 
 function isMovable(status: string): boolean {
-  return (SLOT_MOVABLE_STATUSES as readonly string[]).includes(String(status).toUpperCase());
+  return (SLOT_MOVABLE_STATUSES as readonly string[]).includes(
+    String(status).toUpperCase(),
+  );
 }
 
 /** IST calendar day key (YYYY-MM-DD) for an instant. */
 export function serviceDayKey(at: Date): string {
-  return new Date(at.getTime() + SERVICE_UTC_OFFSET_MINUTES * MINUTE).toISOString().slice(0, 10);
+  return new Date(at.getTime() + SERVICE_UTC_OFFSET_MINUTES * MINUTE)
+    .toISOString()
+    .slice(0, 10);
 }
 
 /** Minutes since IST midnight for an instant. */
 function serviceMinuteOfDay(at: Date): number {
   const local = new Date(at.getTime() + SERVICE_UTC_OFFSET_MINUTES * MINUTE);
-  return local.getUTCHours() * 60 + local.getUTCMinutes() + local.getUTCSeconds() / 60;
+  return (
+    local.getUTCHours() * 60 +
+    local.getUTCMinutes() +
+    local.getUTCSeconds() / 60
+  );
 }
 
 /** 08:00 and 21:00 IST of the IST day containing `at`, as UTC instants. */
 export function workdayBounds(at: Date): SlotWindow {
   const midnightUtc =
-    Date.parse(`${serviceDayKey(at)}T00:00:00.000Z`) - SERVICE_UTC_OFFSET_MINUTES * MINUTE;
+    Date.parse(`${serviceDayKey(at)}T00:00:00.000Z`) -
+    SERVICE_UTC_OFFSET_MINUTES * MINUTE;
   return {
     start: new Date(midnightUtc + WORKDAY_START_MINUTES * MINUTE),
     end: new Date(midnightUtc + WORKDAY_END_MINUTES * MINUTE),
@@ -82,7 +99,9 @@ export function workdayBounds(at: Date): SlotWindow {
 
 /** Touching windows (end === start) do not overlap. */
 export function windowsOverlap(a: SlotWindow, b: SlotWindow): boolean {
-  return a.start.getTime() < b.end.getTime() && b.start.getTime() < a.end.getTime();
+  return (
+    a.start.getTime() < b.end.getTime() && b.start.getTime() < a.end.getTime()
+  );
 }
 
 /** Grace for "starting now": a slot may start up to this long before the current time. */
@@ -93,26 +112,44 @@ export const PAST_SLOT_GRACE_MINUTES = 15;
  * single IST calendar day. Working hours are checked separately (soft — see
  * isWithinWorkingHours) so the admin can override them.
  */
-export function assertValidSlot(window: { start?: unknown; end?: unknown }): SlotWindow {
-  const start = window.start instanceof Date ? window.start : new Date(String(window.start ?? ''));
-  const end = window.end instanceof Date ? window.end : new Date(String(window.end ?? ''));
+export function assertValidSlot(window: {
+  start?: unknown;
+  end?: unknown;
+}): SlotWindow {
+  const start =
+    window.start instanceof Date
+      ? window.start
+      : new Date(String(window.start ?? ''));
+  const end =
+    window.end instanceof Date
+      ? window.end
+      : new Date(String(window.end ?? ''));
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-    throw new TechnicianEngineError('Slot start and end must be valid date-times');
+    throw new TechnicianEngineError(
+      'Slot start and end must be valid date-times',
+    );
   }
   if (end.getTime() <= start.getTime()) {
     throw new TechnicianEngineError('Slot end must be after its start');
   }
   const dayEnd = workdayBounds(start).start.getTime() + 16 * 60 * MINUTE; // next IST midnight
   if (end.getTime() > dayEnd) {
-    throw new TechnicianEngineError('A slot must start and end on the same day');
+    throw new TechnicianEngineError(
+      'A slot must start and end on the same day',
+    );
   }
   return { start, end };
 }
 
 /** No new slot in the past (with a short grace for "starting now"). */
 export function assertNotInPast(window: SlotWindow, now: Date): void {
-  if (window.start.getTime() < now.getTime() - PAST_SLOT_GRACE_MINUTES * MINUTE) {
-    throw new TechnicianEngineError('That time has already passed. Pick a time from now on.');
+  if (
+    window.start.getTime() <
+    now.getTime() - PAST_SLOT_GRACE_MINUTES * MINUTE
+  ) {
+    throw new TechnicianEngineError(
+      'That time has already passed. Pick a time from now on.',
+    );
   }
 }
 
@@ -120,7 +157,8 @@ export function assertNotInPast(window: SlotWindow, now: Date): void {
 export function isWithinWorkingHours(window: SlotWindow): boolean {
   const day = workdayBounds(window.start);
   return (
-    window.start.getTime() >= day.start.getTime() && window.end.getTime() <= day.end.getTime()
+    window.start.getTime() >= day.start.getTime() &&
+    window.end.getTime() <= day.end.getTime()
   );
 }
 
@@ -138,7 +176,10 @@ export function slotConflicts(
   );
 }
 
-function holdingWindowsSorted(jobs: readonly ScheduledJob[], excludeBookingId?: string) {
+function holdingWindowsSorted(
+  jobs: readonly ScheduledJob[],
+  excludeBookingId?: string,
+) {
   return jobs
     .filter((j) => j.bookingId !== excludeBookingId && holdsSlot(j.status))
     .map((j) => ({ start: j.start, end: j.end }))
@@ -168,10 +209,12 @@ export function freeSlots(
     const we = w.end.getTime();
     if (we <= cursor) continue;
     if (ws >= endOfDay) break;
-    if (ws - cursor >= need) gaps.push({ start: new Date(cursor), end: new Date(ws) });
+    if (ws - cursor >= need)
+      gaps.push({ start: new Date(cursor), end: new Date(ws) });
     cursor = Math.max(cursor, we);
   }
-  if (endOfDay - cursor >= need) gaps.push({ start: new Date(cursor), end: new Date(endOfDay) });
+  if (endOfDay - cursor >= need)
+    gaps.push({ start: new Date(cursor), end: new Date(endOfDay) });
   return gaps;
 }
 
@@ -271,7 +314,8 @@ function cascade(
     .sort(
       (a, b) =>
         a.start.getTime() - b.start.getTime() ||
-        Number(b.bookingId === sourceBookingId) - Number(a.bookingId === sourceBookingId),
+        Number(b.bookingId === sourceBookingId) -
+          Number(a.bookingId === sourceBookingId),
     );
 
   const shifts: SlotShift[] = [];
@@ -360,6 +404,8 @@ export function describeSlotClash(input: {
   const free = input.nextFreeStart
     ? ` Free from ${formatServiceTime(input.nextFreeStart)}.`
     : ' No free slot of this length left today.';
-  const hours = input.outsideWorkingHours ? ' Also outside working hours (8 AM – 9 PM).' : '';
+  const hours = input.outsideWorkingHours
+    ? ' Also outside working hours (8 AM – 9 PM).'
+    : '';
   return `Technician is busy ${busy}.${free}${hours}`;
 }

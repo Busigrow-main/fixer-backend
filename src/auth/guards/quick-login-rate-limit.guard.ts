@@ -22,14 +22,19 @@ export class QuickLoginRateLimitGuard implements CanActivate {
     const ip = String(req.socket?.remoteAddress || req.ip || 'unknown');
     const now = Date.now();
     this.prune(now);
-    const keys = [`ip:${ip}`, ...(phone.length === 10 ? [`phone:${phone}`] : [])];
+    const keys = [
+      `ip:${ip}`,
+      ...(phone.length === 10 ? [`phone:${phone}`] : []),
+    ];
     const limits: Record<string, number> = {
       [`ip:${ip}`]: MAX_PER_IP,
       [`phone:${phone}`]: MAX_PER_PHONE,
     };
 
     for (const key of keys) {
-      const recent = (this.hits.get(key) || []).filter((at) => now - at < WINDOW_MS);
+      const recent = (this.hits.get(key) || []).filter(
+        (at) => now - at < WINDOW_MS,
+      );
       if (recent.length >= (limits[key] ?? MAX_PER_PHONE)) {
         throw new HttpException(
           'Too many sign-in attempts. Try again later.',

@@ -262,6 +262,15 @@
     }
   },
   "src/bookings/bookings.concurrent-assignment.spec.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 4
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 5
+    },
     "prettier/prettier": {
       "count": 5
     }
@@ -353,13 +362,13 @@
       "count": 7
     },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 62
+      "count": 63
     },
     "@typescript-eslint/no-unsafe-call": {
       "count": 6
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 157
+      "count": 158
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 8
@@ -496,6 +505,14 @@
       "count": 3
     }
   },
+  "src/bookings/rev-match.spec.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 4
+    }
+  },
   "src/bookings/schemas/booking.schema.ts": {
     "prettier/prettier": {
       "count": 30
@@ -504,6 +521,19 @@
   "src/bookings/templates/bill-email.template.ts": {
     "prettier/prettier": {
       "count": 4
+    }
+  },
+  "src/case-promise/case-promise.controller.ts": {
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 7
+    }
+  },
+  "src/case-promise/case-promise.service.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 1
     }
   },
   "src/common/calendar-date.spec.ts": {
@@ -593,6 +623,22 @@
   "src/customer-appliances/schemas/customer-appliance.schema.ts": {
     "prettier/prettier": {
       "count": 1
+    }
+  },
+  "src/erp/erp-scope.spec.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 10
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unsafe-return": {
+      "count": 1
+    }
+  },
+  "src/erp/erp.controller.ts": {
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 3
     }
   },
   "src/feedback/feedback.controller.ts": {
@@ -1623,10 +1669,10 @@
   },
   "src/technician-platform/jobs/technician-activity-status.spec.ts": {
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 25
+      "count": 27
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 22
+      "count": 23
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 3
@@ -1637,13 +1683,13 @@
   },
   "src/technician-platform/jobs/technician-jobs.claim.spec.ts": {
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 16
+      "count": 19
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 22
+      "count": 27
     },
     "@typescript-eslint/no-unsafe-return": {
-      "count": 1
+      "count": 2
     },
     "prettier/prettier": {
       "count": 10

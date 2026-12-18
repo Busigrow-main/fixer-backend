@@ -15,6 +15,10 @@ import {
   ServiceSchema,
 } from '../services/schemas/service.schema';
 import { User, UserSchema } from '../users/schemas/user.schema';
+import {
+  CasePromise,
+  CasePromiseSchema,
+} from '../case-promise/schemas/case-promise.schema';
 import { CustomerAppliancesService } from '../customer-appliances/customer-appliances.service';
 import { NotificationDispatchService } from '../technician-platform/common/notification-dispatch.service';
 import { JobDispatchService } from '../technician-platform/dispatch/job-dispatch.service';
@@ -52,6 +56,7 @@ describe('BookingsService – concurrent staff assignment', () => {
           { name: Service.name, schema: ServiceSchema },
           { name: User.name, schema: UserSchema },
           { name: Technician.name, schema: TechnicianSchema },
+          { name: CasePromise.name, schema: CasePromiseSchema },
         ]),
       ],
       providers: [
@@ -110,6 +115,82 @@ describe('BookingsService – concurrent staff assignment', () => {
     } else {
       process.env.FIXXER_CODE_KEY = originalFixxerCodeKey;
     }
+  });
+
+  it('keeps the first window, tells ops, and works on bookings saved before rev existed', async () => {
+    const subCategoryId = new Types.ObjectId();
+    const service = await serviceModel.create({
+      slug: 'window-test',
+      name: 'Window test',
+      title: 'Window test',
+      startingPrice: '₹100',
+      icon: 'test',
+      image: 'test',
+      description: 'Test service',
+      subCategories: [
+        {
+          _id: subCategoryId,
+          name: 'Test',
+          price: '₹100',
+          priceNumeric: 10000,
+        },
+      ],
+    });
+    const technician = await technicianModel.create({
+      name: 'Window test technician',
+      phone: `test-${new Types.ObjectId().toString()}`,
+      employmentType: 'FIXXER_STAFF',
+      isActive: true,
+      availabilityStatus: 'AVAILABLE',
+    });
+    // Insert raw so the booking has no rev field, like data saved before S3.
+    const bookingId = new Types.ObjectId();
+    await bookingModel.collection.insertOne({
+      _id: bookingId,
+      userId: new Types.ObjectId(),
+      serviceId: service._id,
+      subCategoryId,
+      contactPhone: '9999999997',
+      addressData: { zip: '800001', text: 'Isolated test address' },
+      status: 'PENDING',
+      changeHistory: [],
+    });
+    const adminId = new Types.ObjectId().toString();
+    const day = serviceDayKey(new Date(Date.now() + 72 * 60 * 60 * 1000));
+    const at = (hour: number) => {
+      const start = new Date(
+        `${day}T${String(hour).padStart(2, '0')}:00:00+05:30`,
+      );
+      return { start, end: new Date(start.getTime() + 60 * 60 * 1000) };
+    };
+    const assignAt = (hour: number) =>
+      bookingsService.assignTechnician(
+        bookingId.toString(),
+        technician._id.toString(),
+        { actorRole: 'ADMIN', actorId: adminId },
+        at(hour),
+      );
+
+    await assignAt(10);
+    await assignAt(12);
+    await assignAt(14);
+
+    const saved = await bookingModel.findById(bookingId).lean().exec();
+    expect(saved?.scheduledStart?.getTime()).toBe(at(14).start.getTime());
+    expect(saved?.originalWindow?.map((d) => new Date(d).getTime())).toEqual([
+      at(10).start.getTime(),
+      at(10).end.getTime(),
+    ]);
+    expect(saved?.rev).toBe(3);
+    const promises = await moduleRef
+      .get(getModelToken(CasePromise.name))
+      .find({ bookingId })
+      .lean()
+      .exec();
+    expect(promises).toHaveLength(2);
+    expect(promises.every((p: any) => String(p.ownerId) === adminId)).toBe(
+      true,
+    );
   });
 
   it('moves a simultaneous same-slot assignment forward by one hour', async () => {
@@ -186,13 +267,20 @@ describe('BookingsService – concurrent staff assignment', () => {
         booking.status === 'ASSIGNED',
     );
     expect(assigned).toHaveLength(2);
-    expect(assigned.every((booking) => booking.assignmentStatus === 'ACCEPTED')).toBe(true);
-    expect(assigned.map((booking) => booking.scheduledStart?.getTime())).toEqual([
-      start.getTime(),
-      start.getTime() + 60 * 60 * 1000,
-    ]);
-    expect(assigned[0].scheduledEnd?.getTime()).toBe(assigned[1].scheduledStart?.getTime());
-    expect(persisted.every((booking) => String(booking.technicianId) === String(technician._id))).toBe(true);
+    expect(
+      assigned.every((booking) => booking.assignmentStatus === 'ACCEPTED'),
+    ).toBe(true);
+    expect(
+      assigned.map((booking) => booking.scheduledStart?.getTime()),
+    ).toEqual([start.getTime(), start.getTime() + 60 * 60 * 1000]);
+    expect(assigned[0].scheduledEnd?.getTime()).toBe(
+      assigned[1].scheduledStart?.getTime(),
+    );
+    expect(
+      persisted.every(
+        (booking) => String(booking.technicianId) === String(technician._id),
+      ),
+    ).toBe(true);
   });
 
   it('allows the same technician to be assigned another non-overlapping slot', async () => {
@@ -292,9 +380,8 @@ describe('BookingsService – concurrent staff assignment', () => {
       .sort({ scheduledStart: 1 })
       .lean()
       .exec();
-    expect(rescheduled.map((booking) => booking.scheduledStart?.getTime())).toEqual([
-      firstStart.getTime(),
-      secondStart.getTime(),
-    ]);
+    expect(
+      rescheduled.map((booking) => booking.scheduledStart?.getTime()),
+    ).toEqual([firstStart.getTime(), secondStart.getTime()]);
   });
 });

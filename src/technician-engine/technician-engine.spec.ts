@@ -26,7 +26,9 @@ describe('Technician engine (core)', () => {
     it('restores AVAILABLE when job completed, rejected, or payment collected', () => {
       expect(availabilityForJobEvent('REJECTED')).toBe('AVAILABLE');
       expect(availabilityForJobEvent('JOB_COMPLETED')).toBe('AVAILABLE');
-      expect(availabilityForJobEvent('JOB_PAYMENT_COLLECTED')).toBe('AVAILABLE');
+      expect(availabilityForJobEvent('JOB_PAYMENT_COLLECTED')).toBe(
+        'AVAILABLE',
+      );
       expect(availabilityForJobEvent('RELEASED')).toBe('AVAILABLE');
       expect(availabilityForJobEvent('JOB_CANCELLED')).toBe('AVAILABLE');
     });
@@ -34,19 +36,39 @@ describe('Technician engine (core)', () => {
 
   describe('booking status transitions', () => {
     it('allows the normal job flow and admin shortcuts', () => {
-      expect(() => assertBookingStatusTransition('ASSIGNED', 'EN_ROUTE')).not.toThrow();
-      expect(() => assertBookingStatusTransition('ASSIGNED', 'IN_PROGRESS')).not.toThrow();
-      expect(() => assertBookingStatusTransition('IN_PROGRESS', 'COMPLETED')).not.toThrow();
-      expect(() => assertBookingStatusTransition('COMPLETED', 'PAYMENT_COLLECTED')).not.toThrow();
-      expect(() => assertBookingStatusTransition('RESCHEDULED', 'ASSIGNED')).not.toThrow();
-      expect(() => assertBookingStatusTransition('IN_PROGRESS', 'IN_PROGRESS')).not.toThrow();
+      expect(() =>
+        assertBookingStatusTransition('ASSIGNED', 'EN_ROUTE'),
+      ).not.toThrow();
+      expect(() =>
+        assertBookingStatusTransition('ASSIGNED', 'IN_PROGRESS'),
+      ).not.toThrow();
+      expect(() =>
+        assertBookingStatusTransition('IN_PROGRESS', 'COMPLETED'),
+      ).not.toThrow();
+      expect(() =>
+        assertBookingStatusTransition('COMPLETED', 'PAYMENT_COLLECTED'),
+      ).not.toThrow();
+      expect(() =>
+        assertBookingStatusTransition('RESCHEDULED', 'ASSIGNED'),
+      ).not.toThrow();
+      expect(() =>
+        assertBookingStatusTransition('IN_PROGRESS', 'IN_PROGRESS'),
+      ).not.toThrow();
     });
 
     it('refuses reopening finished jobs and skipping to payment', () => {
-      expect(() => assertBookingStatusTransition('COMPLETED', 'IN_PROGRESS')).toThrow(TechnicianEngineError);
-      expect(() => assertBookingStatusTransition('IN_PROGRESS', 'PAYMENT_COLLECTED')).toThrow(TechnicianEngineError);
-      expect(() => assertBookingStatusTransition('PAYMENT_COLLECTED', 'COMPLETED')).toThrow(/no longer change/);
-      expect(() => assertBookingStatusTransition('CANCELLED', 'CONFIRMED')).toThrow(/no longer change/);
+      expect(() =>
+        assertBookingStatusTransition('COMPLETED', 'IN_PROGRESS'),
+      ).toThrow(TechnicianEngineError);
+      expect(() =>
+        assertBookingStatusTransition('IN_PROGRESS', 'PAYMENT_COLLECTED'),
+      ).toThrow(TechnicianEngineError);
+      expect(() =>
+        assertBookingStatusTransition('PAYMENT_COLLECTED', 'COMPLETED'),
+      ).toThrow(/no longer change/);
+      expect(() =>
+        assertBookingStatusTransition('CANCELLED', 'CONFIRMED'),
+      ).toThrow(/no longer change/);
     });
 
     it('rescheduled bookings do not count as occupying a technician', () => {
@@ -56,16 +78,24 @@ describe('Technician engine (core)', () => {
 
   describe('manual availability switch', () => {
     it('allows UNAVAILABLE always and AVAILABLE only without an open job', () => {
-      expect(assertManualAvailabilityChange('UNAVAILABLE', true)).toBe('UNAVAILABLE');
-      expect(assertManualAvailabilityChange('AVAILABLE', false)).toBe('AVAILABLE');
+      expect(assertManualAvailabilityChange('UNAVAILABLE', true)).toBe(
+        'UNAVAILABLE',
+      );
+      expect(assertManualAvailabilityChange('AVAILABLE', false)).toBe(
+        'AVAILABLE',
+      );
       expect(() => assertManualAvailabilityChange('AVAILABLE', true)).toThrow(
         /Finish your current job/,
       );
     });
 
     it('never allows ON_JOB or unknown values by hand', () => {
-      expect(() => assertManualAvailabilityChange('ON_JOB', false)).toThrow(TechnicianEngineError);
-      expect(() => assertManualAvailabilityChange('ONLINE', false)).toThrow(TechnicianEngineError);
+      expect(() => assertManualAvailabilityChange('ON_JOB', false)).toThrow(
+        TechnicianEngineError,
+      );
+      expect(() => assertManualAvailabilityChange('ONLINE', false)).toThrow(
+        TechnicianEngineError,
+      );
     });
   });
 
@@ -86,8 +116,12 @@ describe('Technician engine (core)', () => {
   describe('admin assign gates', () => {
     it('blocks terminal bookings; assign needs active AVAILABLE techs', () => {
       expect(() => assertBookingAssignable('CONFIRMED')).not.toThrow();
-      expect(() => assertBookingAssignable('cancelled')).toThrow(/cancelled or completed/i);
-      expect(() => assertBookingAssignable('COMPLETED')).toThrow(/cancelled or completed/i);
+      expect(() => assertBookingAssignable('cancelled')).toThrow(
+        /cancelled or completed/i,
+      );
+      expect(() => assertBookingAssignable('COMPLETED')).toThrow(
+        /cancelled or completed/i,
+      );
       expect(() => assertBookingAssignable('PAYMENT_COLLECTED')).toThrow(
         /cancelled or completed/i,
       );
@@ -126,10 +160,12 @@ describe('Technician engine (core)', () => {
     });
 
     it('allows one-step advances only', () => {
-      expect(assertJobStatusTransition('ASSIGNED', 'EN_ROUTE')).toBe('EN_ROUTE');
-      expect(() => assertJobStatusTransition('ASSIGNED', 'IN_PROGRESS')).toThrow(
-        /Cannot skip/,
+      expect(assertJobStatusTransition('ASSIGNED', 'EN_ROUTE')).toBe(
+        'EN_ROUTE',
       );
+      expect(() =>
+        assertJobStatusTransition('ASSIGNED', 'IN_PROGRESS'),
+      ).toThrow(/Cannot skip/);
       expect(jobEventForStatusStep('IN_PROGRESS')).toBe('JOB_IN_PROGRESS');
       expect(jobEventForStatusStep('COMPLETED')).toBe('JOB_COMPLETED');
       expect(jobEventForStatusStep('PAYMENT_COLLECTED')).toBe(

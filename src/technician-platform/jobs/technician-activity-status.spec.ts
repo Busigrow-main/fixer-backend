@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { TechnicianJobsService } from './technician-jobs.service';
 import { TechnicianProfileService } from '../profile/technician-profile.service';
@@ -36,6 +36,8 @@ describe('Technician activity + job status flow', () => {
     const booking = {
       _id: jobId,
       technicianId,
+      rev: 3,
+      jobSheetRevision: 1,
       status: 'ASSIGNED',
       assignmentStatus: 'ACCEPTED',
       dispatchStatus: 'ADMIN_ASSIGNED',
@@ -76,7 +78,9 @@ describe('Technician activity + job status flow', () => {
       findOneAndUpdate: jest.fn().mockReturnValue({
         populate: jest.fn().mockReturnValue({
           populate: jest.fn().mockReturnValue({
-            exec: jest.fn().mockResolvedValue(null),
+            exec: jest
+              .fn()
+              .mockResolvedValue({ ...booking, assignmentStatus: 'ACCEPTED' }),
           }),
         }),
       }),
@@ -162,17 +166,36 @@ describe('Technician activity + job status flow', () => {
 
       await service.acceptJob(technicianId, jobId);
 
-      expect(bookingModel.findByIdAndUpdate).toHaveBeenCalledWith(
-        jobId,
+      expect(bookingModel.findOneAndUpdate).toHaveBeenCalledWith(
+        { _id: jobId, rev: 3 },
         expect.objectContaining({
-          assignmentStatus: 'ACCEPTED',
-          status: 'ASSIGNED',
+          $set: expect.objectContaining({
+            assignmentStatus: 'ACCEPTED',
+            status: 'ASSIGNED',
+          }),
+          $inc: { rev: 1 },
         }),
         expect.any(Object),
       );
       expect(techniciansService.update).toHaveBeenCalledWith(technicianId, {
         availabilityStatus: 'ON_JOB',
       });
+    });
+
+    it('anti case: a lost rev race on accept is a conflict, never a silent success', async () => {
+      const { service, bookingModel } = buildJobsService({
+        booking: { assignmentStatus: 'PENDING_ACCEPTANCE', status: 'ASSIGNED' },
+      });
+      bookingModel.findOneAndUpdate = jest.fn().mockReturnValue({
+        populate: jest.fn().mockReturnValue({
+          populate: jest
+            .fn()
+            .mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+        }),
+      });
+      await expect(
+        service.acceptJob(technicianId, jobId),
+      ).rejects.toBeInstanceOf(ConflictException);
     });
 
     it('rejects accept when already ACCEPTED', async () => {

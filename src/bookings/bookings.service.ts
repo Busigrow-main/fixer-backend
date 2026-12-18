@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { ClientSession, Model, Types } from 'mongoose';
-import { Booking, BookingDocument } from './schemas/booking.schema';
+import { Booking, BookingDocument, revMatch } from './schemas/booking.schema';
 import { User, UserDocument } from '../users/schemas/user.schema';
 import { Service, ServiceDocument } from '../services/schemas/service.schema';
 import {
@@ -23,6 +23,10 @@ import {
   computeTechnicianSettlement,
 } from '../technician-platform/settlement';
 import { CustomerAppliancesService } from '../customer-appliances/customer-appliances.service';
+import {
+  CasePromise,
+  CasePromiseDocument,
+} from '../case-promise/schemas/case-promise.schema';
 import {
   buildCustomerPricingSummary,
   getCustomerStatusView,
@@ -160,6 +164,9 @@ export class BookingsService {
     @Optional() private billEmail?: BillEmailService,
     @Optional() private technicianEngine?: TechnicianEngineService,
     @Optional() private technicianSchedule?: TechnicianScheduleService,
+    @Optional()
+    @InjectModel(CasePromise.name)
+    private casePromiseModel?: Model<CasePromiseDocument>,
   ) {}
 
   /** Save the booking contact number on a Google account that has no phone yet. */
@@ -1450,6 +1457,19 @@ export class BookingsService {
     const $unset: Record<string, 1> = issued
       ? { assignmentEmailSentAt: 1 }
       : {};
+
+    // Preserve original scheduling window before any slot change (Gate 0 S9).
+    const existingWindow =
+      existing.scheduledStart && existing.scheduledEnd
+        ? [existing.scheduledStart, existing.scheduledEnd]
+        : undefined;
+    const windowChanging =
+      existingWindow &&
+      ((staffSlot &&
+        (staffSlot.start.getTime() !== existing.scheduledStart!.getTime() ||
+          staffSlot.end.getTime() !== existing.scheduledEnd!.getTime())) ||
+        (!staffSlot && existing.scheduledStart));
+
     if (staffSlot) {
       // Admin-managed staff: no accept step in the app.
       Object.assign($set, {
@@ -1459,6 +1479,14 @@ export class BookingsService {
         scheduledEnd: staffSlot.end,
         expectedArrivalAt: staffSlot.start,
       });
+      // The first window is kept for good; later changes never overwrite it.
+      if (
+        windowChanging &&
+        existingWindow &&
+        !existing.originalWindow?.length
+      ) {
+        $set['originalWindow'] = existingWindow;
+      }
     } else if (existing.scheduledStart) {
       // Moving a slotted booking to a partner drops the staff slot.
       Object.assign($unset, {
@@ -1466,8 +1494,19 @@ export class BookingsService {
         scheduledEnd: 1,
         expectedArrivalAt: 1,
       });
+      // The first window is kept for good; later changes never overwrite it.
+      if (
+        windowChanging &&
+        existingWindow &&
+        !existing.originalWindow?.length
+      ) {
+        $set['originalWindow'] = existingWindow;
+      }
     }
-    const update = Object.keys($unset).length ? { $set, $unset } : { $set };
+    const update: Record<string, unknown> = { $set, $inc: { rev: 1 } };
+    if (Object.keys($unset).length) {
+      update.$unset = $unset;
+    }
 
     let slotCheck: SlotCheck | null = null;
     const eligibility = staffSlot
@@ -1510,19 +1549,44 @@ export class BookingsService {
               expectedArrivalAt: staffSlot!.start,
             });
             return this.bookingModel
-              .findByIdAndUpdate(id, update, {
-                returnDocument: 'after',
-                session,
-              })
+              .findOneAndUpdate(
+                { _id: id, ...revMatch(existing.rev) },
+                update,
+                {
+                  returnDocument: 'after',
+                  session,
+                },
+              )
               .exec();
           },
         )
       : await this.bookingModel
-          .findByIdAndUpdate(id, update, { returnDocument: 'after' })
+          .findOneAndUpdate({ _id: id, ...revMatch(existing.rev) }, update, {
+            returnDocument: 'after',
+          })
           .exec();
 
     if (!updatedBooking) {
-      throw new NotFoundException('Booking not found');
+      // It existed above, so someone else changed it in between.
+      throw new ConflictException(
+        'Booking was changed by someone else. Reload and try again.',
+      );
+    }
+
+    // Create CUSTOMER_UPDATE promise when the scheduling window changed (Gate 0 S9).
+    if (windowChanging && existingWindow && this.casePromiseModel) {
+      await this.casePromiseModel.create({
+        type: 'CUSTOMER_UPDATE',
+        status: 'PENDING',
+        bookingId: new Types.ObjectId(id),
+        // Ops (the admin who moved the slot) owes the customer the update.
+        ownerId: new Types.ObjectId(audit?.actorId || technicianId),
+        createdBy: audit?.actorId
+          ? new Types.ObjectId(audit.actorId)
+          : undefined,
+        branchId: (existing as any).branchId,
+        description: `Scheduled window changed from ${existingWindow[0].toISOString()} to ${existingWindow[1].toISOString()}`,
+      });
     }
 
     if (issued) {

@@ -422,6 +422,10 @@ export class Booking {
   @Prop({ type: Types.ObjectId, ref: 'Technician' })
   technicianId?: Types.ObjectId;
 
+  /** Branch this booking belongs to (Gate 0 branch scope). */
+  @Prop({ type: Types.ObjectId, index: true })
+  branchId?: Types.ObjectId;
+
   @Prop({
     type: String,
     enum: ['PENDING_ACCEPTANCE', 'ACCEPTED', 'DECLINED'],
@@ -456,6 +460,10 @@ export class Booking {
 
   @Prop()
   scheduledEnd?: Date;
+
+  /** Originally scheduled time window, preserved when slots change (Gate 0 S9). */
+  @Prop({ type: [Date] })
+  originalWindow?: Date[];
 
   @Prop({ type: Types.ObjectId, ref: 'Service', required: true })
   serviceId: Types.ObjectId;
@@ -708,6 +716,10 @@ export class Booking {
   @Prop({ default: 0 })
   jobSheetRevision: number;
 
+  /** Optimistic-locking revision bumped on claim/assign/job-sheet writes. */
+  @Prop({ default: 0 })
+  rev: number;
+
   @Prop()
   jobSheetUpdatedAt?: Date;
 
@@ -759,3 +771,11 @@ BookingSchema.index({
   'addressData.zip': 1,
   serviceId: 1,
 });
+
+/**
+ * Optimistic-lock filter for `rev`. Bookings saved before `rev` existed have no
+ * field in Mongo but read back as 0, so 0 must also match a missing field.
+ */
+export function revMatch(rev?: number | null) {
+  return Number(rev) > 0 ? { rev: Number(rev) } : { rev: { $in: [0, null] } };
+}

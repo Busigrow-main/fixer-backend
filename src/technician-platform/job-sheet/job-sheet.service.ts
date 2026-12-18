@@ -182,9 +182,22 @@ export class JobSheetService {
         body.invoice.additionalCharges;
     }
 
-    await this.bookingModel
-      .findByIdAndUpdate(jobId, { $set: setPayload })
+    // Older bookings have no jobSheetRevision field; 0 must match a missing field too.
+    const sheetRev = Number(booking.jobSheetRevision) || 0;
+    const saved = await this.bookingModel
+      .findOneAndUpdate(
+        {
+          _id: jobId,
+          jobSheetRevision: sheetRev > 0 ? sheetRev : { $in: [0, null] },
+        },
+        { $set: setPayload, $inc: { rev: 1 } },
+      )
       .exec();
+    if (!saved) {
+      throw new ConflictException(
+        'Job sheet was changed by someone else. Reload and try again.',
+      );
+    }
 
     // returnDetail:false — avoid populateBookingDetail/reconcile side-effects on status
     await this.bookingsService.generateInvoiceData(jobId, {
