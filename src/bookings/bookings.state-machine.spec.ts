@@ -49,7 +49,9 @@ describe('BookingsService – State Machine', () => {
   const mockNotification = { notify: jest.fn() };
   const mockVisits = {
     findByBooking: jest.fn().mockResolvedValue([]),
-    correctCatalogCost: jest.fn(async (usage: any) => Number(usage?.cost) || 0),
+    correctCatalogCost: jest.fn((usage: any) =>
+      Promise.resolve(Number(usage?.cost) || 0),
+    ),
   };
   const mockTechnicianEngine = {
     onAdminAssigned: jest
@@ -270,7 +272,7 @@ describe('BookingsService – State Machine', () => {
     expect(doc!.invoiceData?.priceMode).toBe('INCLUSIVE');
   });
 
-  async function createEligibleTech(overrides: Record<string, unknown> = {}) {
+  function createEligibleTech(overrides: Record<string, unknown> = {}) {
     const techModel = module.get(getModelToken(Technician.name));
     return techModel.create({
       name: 'Tech',
