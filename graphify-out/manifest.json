@@ -2002,9 +2002,9 @@
     "semantic_hash": ""
   },
   "docs/CODEBASE_MAP.md": {
-    "mtime": 1797593673.0609164,
-    "seen": 1797593688.311161,
-    "ast_hash": "c04f70c278270ce5ddb285c85a56afa3",
+    "mtime": 1797594660.2531538,
+    "seen": 1797594692.4396129,
+    "ast_hash": "31d8bf13f5d1285de5cc5bfa5f045f6b",
     "semantic_hash": ""
   },
   "docs/aws-ses-email.md": {
@@ -2344,51 +2344,51 @@
     "semantic_hash": ""
   },
   "src/people/people.controller.ts": {
-    "mtime": 1797593662.2436526,
-    "seen": 1797593688.310974,
-    "ast_hash": "3fe7a1248d33e3310c9535d63ebe60f8",
+    "mtime": 1797594650.2015705,
+    "seen": 1797594692.439466,
+    "ast_hash": "2e3c095c3ba40c844969464df020a889",
     "semantic_hash": ""
   },
   "src/people/people.module.ts": {
-    "mtime": 1797593664.107226,
-    "seen": 1797593688.310975,
-    "ast_hash": "6480a1f8b6769c8ee0960151fe304d28",
+    "mtime": 1797594640.3826888,
+    "seen": 1797594692.439466,
+    "ast_hash": "158738c717f004050746551cef1f5143",
     "semantic_hash": ""
   },
   "src/people/people.service.spec.ts": {
-    "mtime": 1797593665.9397683,
-    "seen": 1797593688.310976,
-    "ast_hash": "765a770210eca279a3047a59fdf842ee",
+    "mtime": 1797594664.4652252,
+    "seen": 1797594692.439467,
+    "ast_hash": "1bc4a6387eea376092a6839d4b9a1222",
     "semantic_hash": ""
   },
   "src/people/people.service.ts": {
-    "mtime": 1797593661.0872788,
-    "seen": 1797593688.310977,
-    "ast_hash": "9c3147117f00c366ab3dfd4241d59e37",
+    "mtime": 1797594647.7804193,
+    "seen": 1797594692.439467,
+    "ast_hash": "dee55fe979b93eecdb1f221859bc61fe",
     "semantic_hash": ""
   },
   "src/people/schemas/availability.schema.ts": {
-    "mtime": 1797593645.2553213,
-    "seen": 1797593688.310977,
-    "ast_hash": "f094b42d2adf1e32f2e4b516c6d0711f",
+    "mtime": 1797593715.8335493,
+    "seen": 1797594692.4394681,
+    "ast_hash": "3fb5946123ffa56325f4db7ec5809d91",
     "semantic_hash": ""
   },
   "src/people/schemas/clock-event.schema.ts": {
-    "mtime": 1797593648.3125048,
-    "seen": 1797593688.310978,
-    "ast_hash": "c29d62e0b2ca6b568ad25e2345f7baf2",
+    "mtime": 1797593715.8336103,
+    "seen": 1797594692.439469,
+    "ast_hash": "05ae6bd6b7d3b0a508ef62546db85a02",
     "semantic_hash": ""
   },
   "src/people/schemas/shift.schema.ts": {
-    "mtime": 1797593636.4669297,
-    "seen": 1797593688.3109791,
-    "ast_hash": "b965bdf5e6258de8988ba16213afaf06",
+    "mtime": 1797593715.8336015,
+    "seen": 1797594692.439469,
+    "ast_hash": "abab4137e0712a4e435dcb86f431a3a0",
     "semantic_hash": ""
   },
   "src/people/schemas/timesheet.schema.ts": {
-    "mtime": 1797593651.1951735,
-    "seen": 1797593688.3109791,
-    "ast_hash": "6f593e8c1e0ad3f94821f392ba58ad49",
+    "mtime": 1797593715.8336291,
+    "seen": 1797594692.43947,
+    "ast_hash": "f42592d37833c2a1cbfbabaafd257198",
     "semantic_hash": ""
   },
   "package-lock.json": {

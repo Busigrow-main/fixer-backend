@@ -1,6 +1,6 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { JWT_AUTH } from '../common/swagger';
@@ -17,5 +17,12 @@ export class PeopleController {
   @Get('shadow-status')
   shadowStatus() {
     return this.peopleService.shadowStatus();
+  }
+
+  /** S17: timesheets vs earnings for one IST day. Read-only. */
+  @Get('pay-run-shadow')
+  @ApiQuery({ name: 'date', required: false, description: 'IST YYYY-MM-DD' })
+  shadowPayRun(@Query('date') date?: string) {
+    return this.peopleService.shadowPayRun(date);
   }
 }
