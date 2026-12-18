@@ -25,7 +25,10 @@ import {
   computeTechnicianSettlement,
   buildTechnicianPayoutLines,
 } from '../settlement';
-import { Booking, BookingDocument } from '../../bookings/schemas/booking.schema';
+import {
+  Booking,
+  BookingDocument,
+} from '../../bookings/schemas/booking.schema';
 import {
   SparePartUsage,
   SparePartUsageDocument,
@@ -64,7 +67,10 @@ export class JobCompletionService {
       console.log(`[JOB OTP] ${jobId}: ${otp}`);
     }
 
-    return { sent: true, devOtp: process.env.NODE_ENV !== 'production' ? otp : undefined };
+    return {
+      sent: true,
+      devOtp: process.env.NODE_ENV !== 'production' ? otp : undefined,
+    };
   }
 
   async verifyOtp(jobId: string, technicianId: string, otp: string) {
@@ -73,7 +79,10 @@ export class JobCompletionService {
     if (!booking.completionOtpHash) {
       throw new BadRequestException('OTP not generated');
     }
-    if (booking.completionOtpExpiresAt && booking.completionOtpExpiresAt < new Date()) {
+    if (
+      booking.completionOtpExpiresAt &&
+      booking.completionOtpExpiresAt < new Date()
+    ) {
       throw new BadRequestException('OTP expired');
     }
 
@@ -94,7 +103,11 @@ export class JobCompletionService {
     );
   }
 
-  async uploadSignature(jobId: string, technicianId: string, signatureUrl: string) {
+  async uploadSignature(
+    jobId: string,
+    technicianId: string,
+    signatureUrl: string,
+  ) {
     await this.getOwnedBooking(jobId, technicianId);
     return presentCompletionBooking(
       (
@@ -110,7 +123,12 @@ export class JobCompletionService {
   async submitCompletion(
     jobId: string,
     technicianId: string,
-    payload: { labourCharge?: number; partsCharge?: number; remarks: string; images: string[] },
+    payload: {
+      labourCharge?: number;
+      partsCharge?: number;
+      remarks: string;
+      images: string[];
+    },
   ) {
     const booking = await this.getOwnedBooking(jobId, technicianId);
 
@@ -123,7 +141,8 @@ export class JobCompletionService {
     await this.bookingModel.findByIdAndUpdate(jobId, {
       $set: {
         'completionData.remarks': remarks,
-        'completionData.images': payload.images || booking.completionData?.images || [],
+        'completionData.images':
+          payload.images || booking.completionData?.images || [],
         jobSheetUpdatedAt: new Date(),
         jobSheetUpdatedBy: 'TECHNICIAN',
       },
@@ -131,7 +150,9 @@ export class JobCompletionService {
     });
 
     // Single source of truth: recompute invoice from visits/catalog
-    return this.bookingsService.generateInvoiceData(jobId, { returnDetail: false });
+    return this.bookingsService.generateInvoiceData(jobId, {
+      returnDetail: false,
+    });
   }
 
   async recordPayment(
@@ -155,7 +176,9 @@ export class JobCompletionService {
     const settlement = computeTechnicianSettlement({
       serviceTotal: invoice?.serviceTotal || 0,
       // The service line is first on the invoice whenever there is a service charge.
-      serviceTaxPercent: invoice?.serviceTotal ? invoice?.lineItems?.[0]?.taxPercent : undefined,
+      serviceTaxPercent: invoice?.serviceTotal
+        ? invoice?.lineItems?.[0]?.taxPercent
+        : undefined,
       additionalCharges: invoice?.additionalCharges || [],
       parts: collectPartsFromVisits(visits as any[]),
     });
@@ -199,7 +222,10 @@ export class JobCompletionService {
         'PAYMENT_COLLECTED',
       );
     } catch (err) {
-      console.error('Failed to release technician availability after payment:', err);
+      console.error(
+        'Failed to release technician availability after payment:',
+        err,
+      );
     }
 
     return presentCompletionBooking(updated?.toObject?.() ?? updated);
@@ -209,8 +235,11 @@ export class JobCompletionService {
     const booking = await this.getOwnedBooking(jobId, technicianId);
     await this.bookingsService.requireFixxerCode(jobId, fixxerCode);
 
-    const verified = booking.completionOtpVerified || !!booking.customerSignatureUrl;
-    const paymentDone = ['PAID_CASH', 'PAID_ONLINE'].includes(booking.paymentStatus);
+    const verified =
+      booking.completionOtpVerified || !!booking.customerSignatureUrl;
+    const paymentDone = ['PAID_CASH', 'PAID_ONLINE'].includes(
+      booking.paymentStatus,
+    );
 
     if (!verified || !paymentDone) {
       throw new BadRequestException(
@@ -257,7 +286,8 @@ export class JobCompletionService {
     for (const visit of visits) {
       for (const usage of (visit.partsUsed || []) as any[]) {
         const isSelf = usage.isThirdParty || usage.sourcedBy === 'SELF';
-        if (!isSelf || usage.platformFeeApplied || usage.warrantyCovered) continue;
+        if (!isSelf || usage.platformFeeApplied || usage.warrantyCovered)
+          continue;
 
         const fee = usage.platformFeeAmount || SELF_PART_PLATFORM_FEE;
         await this.earningsService.recordEarning({

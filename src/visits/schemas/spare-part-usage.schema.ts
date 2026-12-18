@@ -82,7 +82,8 @@ export class SparePartUsage {
   replacedWarrantyId?: Types.ObjectId;
 }
 
-export const SparePartUsageSchema = SchemaFactory.createForClass(SparePartUsage);
+export const SparePartUsageSchema =
+  SchemaFactory.createForClass(SparePartUsage);
 
 // Unique among usages that have a serial (sparse skips null/undefined)
 SparePartUsageSchema.index(

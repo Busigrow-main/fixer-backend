@@ -1,11 +1,26 @@
 import * as dotenv from 'dotenv';
 import * as mongoose from 'mongoose';
-import { Appliance, ApplianceSchema } from '../appliances/schemas/appliance.schema';
-import { SparePart, SparePartSchema } from '../spare-parts/schemas/spare-part.schema';
-import { ApplianceType, ApplianceTypeSchema } from '../spare-parts/schemas/appliance-type.schema';
+import {
+  Appliance,
+  ApplianceSchema,
+} from '../appliances/schemas/appliance.schema';
+import {
+  SparePart,
+  SparePartSchema,
+} from '../spare-parts/schemas/spare-part.schema';
+import {
+  ApplianceType,
+  ApplianceTypeSchema,
+} from '../spare-parts/schemas/appliance-type.schema';
 import { Brand, BrandSchema } from '../spare-parts/schemas/brand.schema';
-import { PartCategory, PartCategorySchema } from '../spare-parts/schemas/part-category.schema';
-import { CategoryTree, CategoryTreeSchema } from '../spare-parts/schemas/category-tree.schema';
+import {
+  PartCategory,
+  PartCategorySchema,
+} from '../spare-parts/schemas/part-category.schema';
+import {
+  CategoryTree,
+  CategoryTreeSchema,
+} from '../spare-parts/schemas/category-tree.schema';
 
 dotenv.config();
 
@@ -13,17 +28,49 @@ const TARGET_APPLIANCES = 24;
 const TARGET_SPARE_PARTS = 120;
 
 const TYPES = [
-  { slug: 'refrigerator', name: 'Refrigerator', icon: 'Refrigerator', sortOrder: 1 },
-  { slug: 'washing-machine', name: 'Washing Machine', icon: 'WashingMachine', sortOrder: 2 },
-  { slug: 'air-conditioner', name: 'Air Conditioner', icon: 'AirConditioner', sortOrder: 3 },
-  { slug: 'microwave-oven', name: 'Microwave & OTG', icon: 'Microwave', sortOrder: 4 },
+  {
+    slug: 'refrigerator',
+    name: 'Refrigerator',
+    icon: 'Refrigerator',
+    sortOrder: 1,
+  },
+  {
+    slug: 'washing-machine',
+    name: 'Washing Machine',
+    icon: 'WashingMachine',
+    sortOrder: 2,
+  },
+  {
+    slug: 'air-conditioner',
+    name: 'Air Conditioner',
+    icon: 'AirConditioner',
+    sortOrder: 3,
+  },
+  {
+    slug: 'microwave-oven',
+    name: 'Microwave & OTG',
+    icon: 'Microwave',
+    sortOrder: 4,
+  },
 ];
 
 const BRANDS = [
-  { slug: 'samsung', name: 'Samsung', applianceTypes: TYPES.map((type) => type.slug) },
+  {
+    slug: 'samsung',
+    name: 'Samsung',
+    applianceTypes: TYPES.map((type) => type.slug),
+  },
   { slug: 'lg', name: 'LG', applianceTypes: TYPES.map((type) => type.slug) },
-  { slug: 'whirlpool', name: 'Whirlpool', applianceTypes: ['refrigerator', 'washing-machine'] },
-  { slug: 'godrej', name: 'Godrej', applianceTypes: ['refrigerator', 'washing-machine', 'air-conditioner'] },
+  {
+    slug: 'whirlpool',
+    name: 'Whirlpool',
+    applianceTypes: ['refrigerator', 'washing-machine'],
+  },
+  {
+    slug: 'godrej',
+    name: 'Godrej',
+    applianceTypes: ['refrigerator', 'washing-machine', 'air-conditioner'],
+  },
   { slug: 'voltas', name: 'Voltas', applianceTypes: ['air-conditioner'] },
   { slug: 'daikin', name: 'Daikin', applianceTypes: ['air-conditioner'] },
 ];
@@ -82,7 +129,13 @@ function buildParts() {
       partCategory: category[1],
       partNumber,
       alternatePartNumbers: [],
-      partType: { type: universal ? 'Universal' : index % 3 === 0 ? 'OEM' : 'OEM-Equivalent' },
+      partType: {
+        type: universal
+          ? 'Universal'
+          : index % 3 === 0
+            ? 'OEM'
+            : 'OEM-Equivalent',
+      },
       // SparePart prices are stored in paise (see spare-part.schema.ts): ₹450 → 45000
       price: (450 + (index % 18) * 125) * 100,
       mrp: (650 + (index % 18) * 150) * 100,
@@ -90,8 +143,11 @@ function buildParts() {
       isInStock: true,
       tags: [type.name, category[1], brand.name],
       searchKeywords: [partNumber, type.slug, category[0]],
-      installationDifficulty: { type: index % 4 === 0 ? 'Professional Only' : 'Medium' },
-      warrantyMonths: index % 5 === 0 ? 12 : index % 5 === 1 ? 2 : index % 5 === 2 ? 0 : 6,
+      installationDifficulty: {
+        type: index % 4 === 0 ? 'Professional Only' : 'Medium',
+      },
+      warrantyMonths:
+        index % 5 === 0 ? 12 : index % 5 === 1 ? 2 : index % 5 === 2 ? 0 : 6,
       ...(verifiedGst?.gstRatePercent !== undefined
         ? { gstRatePercent: verifiedGst.gstRatePercent }
         : {}),
@@ -125,7 +181,8 @@ function buildAppliances() {
       starRating: 3 + (index % 3),
       acType: 'split',
       isInverter: index % 2 === 1,
-      roomSizeRecommendation: capacityTon <= 1 ? 'Up to 100 sq. ft.' : '100 – 160 sq. ft.',
+      roomSizeRecommendation:
+        capacityTon <= 1 ? 'Up to 100 sq. ft.' : '100 – 160 sq. ft.',
       shortDescription: `Demo ${brand} air conditioner listing for the Fixer Shop catalogue.`,
       images: [image],
       descriptionSections: [],
@@ -145,7 +202,12 @@ function buildAppliances() {
         operatingModes: ['Cool', 'Dry', 'Fan', 'Auto', 'Sleep'],
       },
       highlights: [],
-      whatsInBox: ['Indoor Unit', 'Outdoor Unit', 'Remote Control', 'User Manual'],
+      whatsInBox: [
+        'Indoor Unit',
+        'Outdoor Unit',
+        'Remote Control',
+        'User Manual',
+      ],
       inStock: true,
       installationIncluded: true,
       compressorWarrantyYears: 10,
@@ -160,12 +222,23 @@ async function seed() {
   const uri = process.env.MONGO_URI || 'mongodb://localhost:27017/fixxer';
   await mongoose.connect(uri);
 
-  const ApplianceModel = mongoose.models.Appliance ?? mongoose.model(Appliance.name, ApplianceSchema);
-  const SparePartModel = mongoose.models.SparePart ?? mongoose.model(SparePart.name, SparePartSchema);
-  const ApplianceTypeModel = mongoose.models.ApplianceType ?? mongoose.model(ApplianceType.name, ApplianceTypeSchema);
-  const BrandModel = mongoose.models.Brand ?? mongoose.model(Brand.name, BrandSchema);
-  const PartCategoryModel = mongoose.models.PartCategory ?? mongoose.model(PartCategory.name, PartCategorySchema);
-  const CategoryTreeModel = mongoose.models.CategoryTree ?? mongoose.model(CategoryTree.name, CategoryTreeSchema);
+  const ApplianceModel =
+    mongoose.models.Appliance ??
+    mongoose.model(Appliance.name, ApplianceSchema);
+  const SparePartModel =
+    mongoose.models.SparePart ??
+    mongoose.model(SparePart.name, SparePartSchema);
+  const ApplianceTypeModel =
+    mongoose.models.ApplianceType ??
+    mongoose.model(ApplianceType.name, ApplianceTypeSchema);
+  const BrandModel =
+    mongoose.models.Brand ?? mongoose.model(Brand.name, BrandSchema);
+  const PartCategoryModel =
+    mongoose.models.PartCategory ??
+    mongoose.model(PartCategory.name, PartCategorySchema);
+  const CategoryTreeModel =
+    mongoose.models.CategoryTree ??
+    mongoose.model(CategoryTree.name, CategoryTreeSchema);
 
   const [applianceCount, sparePartCount] = await Promise.all([
     ApplianceModel.countDocuments({ isActive: true }),
@@ -178,7 +251,11 @@ async function seed() {
   if (applianceCount < TARGET_APPLIANCES) {
     await ApplianceModel.bulkWrite(
       appliances.map((doc) => ({
-        updateOne: { filter: { sku: doc.sku }, update: { $setOnInsert: doc }, upsert: true },
+        updateOne: {
+          filter: { sku: doc.sku },
+          update: { $setOnInsert: doc },
+          upsert: true,
+        },
       })),
     );
   }
@@ -186,7 +263,11 @@ async function seed() {
   if (sparePartCount < TARGET_SPARE_PARTS) {
     await SparePartModel.bulkWrite(
       parts.map((doc) => ({
-        updateOne: { filter: { sku: doc.sku }, update: { $setOnInsert: doc }, upsert: true },
+        updateOne: {
+          filter: { sku: doc.sku },
+          update: { $setOnInsert: doc },
+          upsert: true,
+        },
       })),
     );
   }
@@ -194,50 +275,98 @@ async function seed() {
   for (const type of TYPES) {
     await ApplianceTypeModel.updateOne(
       { slug: type.slug },
-      { $setOnInsert: { ...type, description: `${type.name} spare parts catalogue`, isActive: true } },
+      {
+        $setOnInsert: {
+          ...type,
+          description: `${type.name} spare parts catalogue`,
+          isActive: true,
+        },
+      },
       { upsert: true },
     );
   }
 
   for (const brand of BRANDS) {
-    await BrandModel.updateOne({ slug: brand.slug }, { $setOnInsert: { ...brand, isActive: true } }, { upsert: true });
+    await BrandModel.updateOne(
+      { slug: brand.slug },
+      { $setOnInsert: { ...brand, isActive: true } },
+      { upsert: true },
+    );
   }
 
   for (const [slug, name, applianceTypeSlug, icon] of CATEGORIES) {
     await PartCategoryModel.updateOne(
       { slug },
-      { $setOnInsert: { slug, name, applianceTypeSlug, icon, sortOrder: 1, isActive: true } },
+      {
+        $setOnInsert: {
+          slug,
+          name,
+          applianceTypeSlug,
+          icon,
+          sortOrder: 1,
+          isActive: true,
+        },
+      },
       { upsert: true },
     );
   }
 
   for (const type of TYPES) {
-    const categories = await PartCategoryModel.find({ applianceTypeSlug: type.slug, isActive: true }).sort({ sortOrder: 1 }).lean();
-    const brandsForType = BRANDS.filter((brand) => brand.applianceTypes.includes(type.slug));
+    const categories = await PartCategoryModel.find({
+      applianceTypeSlug: type.slug,
+      isActive: true,
+    })
+      .sort({ sortOrder: 1 })
+      .lean();
+    const brandsForType = BRANDS.filter((brand) =>
+      brand.applianceTypes.includes(type.slug),
+    );
     const brandCounts = await SparePartModel.aggregate([
-      { $match: { applianceTypeSlug: type.slug, isActive: true, brandSlug: { $ne: null } } },
+      {
+        $match: {
+          applianceTypeSlug: type.slug,
+          isActive: true,
+          brandSlug: { $ne: null },
+        },
+      },
       { $group: { _id: '$brandSlug', partCount: { $sum: 1 } } },
     ]);
     const categoryData = await Promise.all(
       categories.map(async (category) => {
         const categoryParts = await SparePartModel.aggregate([
-          { $match: { applianceTypeSlug: type.slug, partCategory: category.name, isActive: true } },
+          {
+            $match: {
+              applianceTypeSlug: type.slug,
+              partCategory: category.name,
+              isActive: true,
+            },
+          },
           { $group: { _id: '$brandSlug', partCount: { $sum: 1 } } },
         ]);
         return {
           slug: category.slug,
           name: category.name,
           icon: category.icon || 'category',
-          partCount: categoryParts.reduce((sum, item) => sum + item.partCount, 0),
-          brands: categoryParts.filter((item) => item._id).map((item) => ({
-            brandSlug: item._id,
-            brandName: BRANDS.find((brand) => brand.slug === item._id)?.name || item._id,
-            partCount: item.partCount,
-          })),
+          partCount: categoryParts.reduce(
+            (sum, item) => sum + item.partCount,
+            0,
+          ),
+          brands: categoryParts
+            .filter((item) => item._id)
+            .map((item) => ({
+              brandSlug: item._id,
+              brandName:
+                BRANDS.find((brand) => brand.slug === item._id)?.name ||
+                item._id,
+              partCount: item.partCount,
+            })),
         };
       }),
     );
-    const typeParts = await SparePartModel.countDocuments({ applianceTypeSlug: type.slug, isActive: true });
+    const typeParts = await SparePartModel.countDocuments({
+      applianceTypeSlug: type.slug,
+      isActive: true,
+    });
     await CategoryTreeModel.updateOne(
       { applianceTypeSlug: type.slug },
       {
@@ -250,19 +379,32 @@ async function seed() {
             brandSlug: brand.slug,
             brandName: brand.name,
             logoUrl: '',
-            partCount: brandCounts.find((item) => item._id === brand.slug)?.partCount || 0,
+            partCount:
+              brandCounts.find((item) => item._id === brand.slug)?.partCount ||
+              0,
           })),
           totalPartsCount: typeParts,
-          universalPartsCount: await SparePartModel.countDocuments({ applianceTypeSlug: type.slug, isUniversal: true, isActive: true }),
+          universalPartsCount: await SparePartModel.countDocuments({
+            applianceTypeSlug: type.slug,
+            isUniversal: true,
+            isActive: true,
+          }),
         },
       },
       { upsert: true },
     );
-    await ApplianceTypeModel.updateOne({ slug: type.slug }, { $set: { partCount: typeParts } });
+    await ApplianceTypeModel.updateOne(
+      { slug: type.slug },
+      { $set: { partCount: typeParts } },
+    );
   }
 
-  console.log(`Shop catalog checked: ${applianceCount} appliances, ${sparePartCount} spare parts before seeding.`);
-  console.log(`Targets: ${TARGET_APPLIANCES} appliances, ${TARGET_SPARE_PARTS} spare parts.`);
+  console.log(
+    `Shop catalog checked: ${applianceCount} appliances, ${sparePartCount} spare parts before seeding.`,
+  );
+  console.log(
+    `Targets: ${TARGET_APPLIANCES} appliances, ${TARGET_SPARE_PARTS} spare parts.`,
+  );
   await mongoose.disconnect();
 }
 

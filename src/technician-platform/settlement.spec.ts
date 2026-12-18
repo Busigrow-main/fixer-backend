@@ -26,7 +26,10 @@ describe('computeTechnicianSettlement', () => {
   });
 
   it('anti case: a 0% GST service pays the full price as labour', () => {
-    const s = computeTechnicianSettlement({ serviceTotal: 249, serviceTaxPercent: 0 });
+    const s = computeTechnicianSettlement({
+      serviceTotal: 249,
+      serviceTaxPercent: 0,
+    });
     expect(s.labour).toBe(249);
     expect(s.labourGst).toBe(0);
   });
@@ -136,12 +139,16 @@ describe('buildTechnicianPayoutLines', () => {
   });
 
   it('can include the outside-parts fee as a debit', () => {
-    const lines = buildTechnicianPayoutLines(settlement, 'job1', { includeFees: true });
+    const lines = buildTechnicianPayoutLines(settlement, 'job1', {
+      includeFees: true,
+    });
     expect(lines[lines.length - 1]).toMatchObject({
       type: 'SELF_PART_FEE',
       amount: -100,
     });
-    expect(lines.reduce((s, l) => s + l.amount, 0)).toBe(settlement.technicianNet);
+    expect(lines.reduce((s, l) => s + l.amount, 0)).toBe(
+      settlement.technicianNet,
+    );
   });
 });
 
@@ -154,6 +161,8 @@ describe('earningDisplayLabel', () => {
         description: '10% inventory parts commission for x',
       }),
     ).toBe('Inventory commission (10%)');
-    expect(earningDisplayLabel({ type: 'SELF_PART_FEE' })).toBe('Outside-parts fee');
+    expect(earningDisplayLabel({ type: 'SELF_PART_FEE' })).toBe(
+      'Outside-parts fee',
+    );
   });
 });

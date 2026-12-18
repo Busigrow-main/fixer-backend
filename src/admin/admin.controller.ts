@@ -114,10 +114,7 @@ export class AdminController {
 
   @Put('shop-settings')
   @ApiOperation({ summary: 'Enable or disable Fixxer Shop maintenance mode' })
-  async updateShopSettings(
-    @Body() body: ShopSettingsDto,
-    @Req() req: any,
-  ) {
+  async updateShopSettings(@Body() body: ShopSettingsDto, @Req() req: any) {
     if (
       body.maintenanceEnabled === undefined &&
       body.maintenanceMessage === undefined
@@ -149,18 +146,15 @@ export class AdminController {
 
   // ─── Users ────────────────────────────────────────────────
   @Get('users')
-  async getUsers(
-    @Query('page') page = '1',
-    @Query('limit') limit = '20',
-  ) {
-    return this.adminService.getUsers(
-      parseInt(page),
-      parseInt(limit),
-    );
+  async getUsers(@Query('page') page = '1', @Query('limit') limit = '20') {
+    return this.adminService.getUsers(parseInt(page), parseInt(limit));
   }
 
   @Get('customers/:customerId/service-history')
-  @ApiOperation({ summary: 'Get a customer profile with paginated booking and service history' })
+  @ApiOperation({
+    summary:
+      'Get a customer profile with paginated booking and service history',
+  })
   async getCustomerServiceHistory(
     @Param('customerId') customerId: string,
     @Query('page') page = '1',
@@ -176,7 +170,9 @@ export class AdminController {
   }
 
   @Get('appliance-mappings/by-serial/:serial/timeline')
-  @ApiOperation({ summary: 'Get an appliance mapping with its paginated service timeline' })
+  @ApiOperation({
+    summary: 'Get an appliance mapping with its paginated service timeline',
+  })
   async getApplianceServiceTimeline(
     @Param('serial') serial: string,
     @Query('page') page = '1',
@@ -191,14 +187,9 @@ export class AdminController {
 
   @Put('users/:id/role')
   @ApiOperation({ summary: 'Set a user role to CUSTOMER or ADMIN' })
-  async updateUserRole(
-    @Param('id') id: string,
-    @Body() body: RoleBodyDto,
-  ) {
+  async updateUserRole(@Param('id') id: string, @Body() body: RoleBodyDto) {
     if (!['CUSTOMER', 'ADMIN'].includes(body.role)) {
-      throw new BadRequestException(
-        'Invalid role. Must be CUSTOMER or ADMIN',
-      );
+      throw new BadRequestException('Invalid role. Must be CUSTOMER or ADMIN');
     }
 
     return this.adminService.updateUserRole(id, body.role);
@@ -259,8 +250,10 @@ export class AdminController {
   @ApiProduces('text/csv')
   @ApiOperation({ summary: 'Export bookings as CSV' })
   async exportBookings(@Res() res: Response) {
-    const { data: bookings } =
-      await this.bookingsService.findAllForAdmin(1, 100000);
+    const { data: bookings } = await this.bookingsService.findAllForAdmin(
+      1,
+      100000,
+    );
 
     const headers = [
       '_id',
@@ -341,13 +334,19 @@ export class AdminController {
         reason: body.reason,
       },
       body.scheduledStart || body.scheduledEnd
-        ? { start: body.scheduledStart, end: body.scheduledEnd, override: !!body.override }
+        ? {
+            start: body.scheduledStart,
+            end: body.scheduledEnd,
+            override: !!body.override,
+          }
         : undefined,
     );
   }
 
   @Put('bookings/:id/slot')
-  @ApiOperation({ summary: 'Change the time slot of a not-started Fixxer-staff booking' })
+  @ApiOperation({
+    summary: 'Change the time slot of a not-started Fixxer-staff booking',
+  })
   async rescheduleSlot(
     @Param('id') id: string,
     @Body() body: BookingSlotDto,
@@ -355,7 +354,11 @@ export class AdminController {
   ) {
     return this.bookingsService.rescheduleSlot(
       id,
-      { start: body.scheduledStart, end: body.scheduledEnd, override: !!body.override },
+      {
+        start: body.scheduledStart,
+        end: body.scheduledEnd,
+        override: !!body.override,
+      },
       {
         actorRole: 'ADMIN',
         actorId: req.user?.userId || req.user?.sub,
@@ -366,13 +369,17 @@ export class AdminController {
 
   // ─── Fixxer staff schedule ────────────────────────────────
   @Get('schedule')
-  @ApiOperation({ summary: 'Day board: staff technicians, their slots, unassigned bookings' })
+  @ApiOperation({
+    summary: 'Day board: staff technicians, their slots, unassigned bookings',
+  })
   async getDaySchedule(@Query('date') date?: string) {
     return this.technicianSchedule.daySchedule(parseServiceDay(date));
   }
 
   @Get('schedule/free-technicians')
-  @ApiOperation({ summary: 'Fixxer staff free for the whole window [start, end)' })
+  @ApiOperation({
+    summary: 'Fixxer staff free for the whole window [start, end)',
+  })
   async getFreeTechnicians(
     @Query('start') start: string,
     @Query('end') end: string,
@@ -382,18 +389,26 @@ export class AdminController {
     const eligibility = excludeBookingId
       ? await this.bookingsService.slotEligibilityFor(excludeBookingId)
       : undefined;
-    return this.technicianSchedule.freeStaffFor(window, undefined, excludeBookingId, eligibility);
+    return this.technicianSchedule.freeStaffFor(
+      window,
+      undefined,
+      excludeBookingId,
+      eligibility,
+    );
   }
 
   @Get('schedule/check')
-  @ApiOperation({ summary: 'Clash check for one technician + window (no write)' })
+  @ApiOperation({
+    summary: 'Clash check for one technician + window (no write)',
+  })
   async checkSlot(
     @Query('technicianId') technicianId: string,
     @Query('start') start: string,
     @Query('end') end: string,
     @Query('excludeBookingId') excludeBookingId?: string,
   ) {
-    if (!technicianId) throw new BadRequestException('technicianId is required');
+    if (!technicianId)
+      throw new BadRequestException('technicianId is required');
     const eligibility = excludeBookingId
       ? await this.bookingsService.slotEligibilityFor(excludeBookingId)
       : undefined;
@@ -407,7 +422,9 @@ export class AdminController {
   }
 
   @Get('schedule/technicians/:id/free-slots')
-  @ApiOperation({ summary: 'Free gaps (8 AM–9 PM IST) that fit `duration` minutes' })
+  @ApiOperation({
+    summary: 'Free gaps (8 AM–9 PM IST) that fit `duration` minutes',
+  })
   async getFreeSlots(
     @Param('id') id: string,
     @Query('date') date: string,
@@ -415,13 +432,21 @@ export class AdminController {
   ) {
     const minutes = Number(duration);
     if (!Number.isFinite(minutes) || minutes <= 0) {
-      throw new BadRequestException('duration (minutes) must be greater than zero');
+      throw new BadRequestException(
+        'duration (minutes) must be greater than zero',
+      );
     }
-    return this.technicianSchedule.freeSlotsFor(id, parseServiceDay(date), minutes);
+    return this.technicianSchedule.freeSlotsFor(
+      id,
+      parseServiceDay(date),
+      minutes,
+    );
   }
 
   @Put('bookings/:id/unassign')
-  @ApiOperation({ summary: 'Remove the technician from a booking without a replacement' })
+  @ApiOperation({
+    summary: 'Remove the technician from a booking without a replacement',
+  })
   async unassignTechnician(@Param('id') id: string, @Req() req: any) {
     return this.bookingsService.unassignTechnician(id, {
       actorRole: 'ADMIN',
@@ -439,33 +464,18 @@ export class AdminController {
 
   @Post('bookings/:id/notes')
   @ApiOperation({ summary: 'Add an admin note to a booking' })
-  async addBookingNote(
-    @Param('id') id: string,
-    @Body() body: NoteDto,
-  ) {
+  async addBookingNote(@Param('id') id: string, @Body() body: NoteDto) {
     return this.bookingsService.addAdminNote(id, body.note);
   }
 
   @Put('bookings/:id/job-details')
-  async updateJobDetails(
-    @Param('id') id: string,
-    @Body() details: any,
-  ) {
-    return this.bookingsService.updateJobDetails(
-      id,
-      details,
-    );
+  async updateJobDetails(@Param('id') id: string, @Body() details: any) {
+    return this.bookingsService.updateJobDetails(id, details);
   }
 
   @Put('bookings/:id/product-details')
-  async updateProductDetails(
-    @Param('id') id: string,
-    @Body() details: any,
-  ) {
-    return this.bookingsService.updateProductDetails(
-      id,
-      details,
-    );
+  async updateProductDetails(@Param('id') id: string, @Body() details: any) {
+    return this.bookingsService.updateProductDetails(id, details);
   }
 
   @Put('bookings/:id/service-properties')
@@ -539,16 +549,11 @@ export class AdminController {
   }
 
   @Get('warranties/by-serial/:serial')
-  async getWarrantyBySerial(
-    @Param('serial') serial: string,
-  ) {
-    const warranty =
-      await this.warrantiesService.findBySerial(serial);
+  async getWarrantyBySerial(@Param('serial') serial: string) {
+    const warranty = await this.warrantiesService.findBySerial(serial);
 
     if (!warranty) {
-      throw new BadRequestException(
-        `No warranty found for serial ${serial}`,
-      );
+      throw new BadRequestException(`No warranty found for serial ${serial}`);
     }
 
     return warranty;
@@ -557,13 +562,10 @@ export class AdminController {
   @Get('warranties')
   async lookupWarranty(@Query('serial') serial?: string) {
     if (!serial?.trim()) {
-      throw new BadRequestException(
-        'serial query parameter is required',
-      );
+      throw new BadRequestException('serial query parameter is required');
     }
 
-    const warranty =
-      await this.warrantiesService.findBySerial(serial);
+    const warranty = await this.warrantiesService.findBySerial(serial);
 
     if (!warranty) {
       return {
@@ -620,11 +622,7 @@ export class AdminController {
     @Param('id') id: string,
     @Body() body: StatusReasonDto,
   ) {
-    return this.partOrdersService.updateStatus(
-      id,
-      body.status,
-      body.reason,
-    );
+    return this.partOrdersService.updateStatus(id, body.status, body.reason);
   }
 
   @Put('part-orders/:id/tracking')
@@ -634,10 +632,7 @@ export class AdminController {
     @Body()
     trackingData: TrackingDto,
   ) {
-    return this.partOrdersService.attachTracking(
-      id,
-      trackingData,
-    );
+    return this.partOrdersService.attachTracking(id, trackingData);
   }
 
   // ─── Spare Parts Bulk Upload ──────────────────────────────
@@ -662,18 +657,14 @@ export class AdminController {
           cb(null, true);
         } else {
           cb(
-            new BadRequestException(
-              'Only CSV and XLSX files are supported',
-            ),
+            new BadRequestException('Only CSV and XLSX files are supported'),
             false,
           );
         }
       },
     }),
   )
-  async bulkUpload(
-    @UploadedFile() file: Express.Multer.File,
-  ) {
+  async bulkUpload(@UploadedFile() file: Express.Multer.File) {
     if (!file) {
       throw new BadRequestException('No file uploaded');
     }
@@ -688,9 +679,7 @@ export class AdminController {
     }
 
     if (!rows || rows.length === 0) {
-      throw new BadRequestException(
-        'File contains no data rows',
-      );
+      throw new BadRequestException('File contains no data rows');
     }
 
     return this.adminService.processBulkUpload(rows);
@@ -738,11 +727,7 @@ export class AdminController {
         .on('data', (row: any) => rows.push(row))
         .on('end', () => resolve(rows))
         .on('error', (err: Error) =>
-          reject(
-            new BadRequestException(
-              `CSV parsing error: ${err.message}`,
-            ),
-          ),
+          reject(new BadRequestException(`CSV parsing error: ${err.message}`)),
         );
     });
   }
@@ -752,8 +737,7 @@ export class AdminController {
   @ApiProduces('text/csv')
   @ApiOperation({ summary: 'Export spare parts as CSV' })
   async exportSpareParts(@Res() res: Response) {
-    const parts =
-      await this.sparePartsService.exportAll();
+    const parts = await this.sparePartsService.exportAll();
 
     const headers = [
       'partNumber',
@@ -840,9 +824,7 @@ export class AdminController {
   async createServiceablePincode(
     @Body() createDto: CreateServiceablePincodeDto,
   ) {
-    return this.serviceablePincodesService.create(
-      createDto,
-    );
+    return this.serviceablePincodesService.create(createDto);
   }
 
   @Put('serviceable-pincodes/:id')
@@ -850,16 +832,11 @@ export class AdminController {
     @Param('id') id: string,
     @Body() updateDto: UpdateServiceablePincodeDto,
   ) {
-    return this.serviceablePincodesService.update(
-      id,
-      updateDto,
-    );
+    return this.serviceablePincodesService.update(id, updateDto);
   }
 
   @Put('serviceable-pincodes/:id/deactivate')
-  async deactivateServiceablePincode(
-    @Param('id') id: string,
-  ) {
+  async deactivateServiceablePincode(@Param('id') id: string) {
     return this.serviceablePincodesService.remove(id);
   }
 }
@@ -877,7 +854,8 @@ function toSlot(start: string, end: string) {
   try {
     return assertValidSlot({ start, end });
   } catch (err) {
-    if (err instanceof TechnicianEngineError) throw new BadRequestException(err.message);
+    if (err instanceof TechnicianEngineError)
+      throw new BadRequestException(err.message);
     throw err;
   }
 }

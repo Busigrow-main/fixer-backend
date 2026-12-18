@@ -78,10 +78,7 @@ import {
   inclusiveInvoiceBreakdown,
   resolveInvoiceSupplyType,
 } from '../common/inclusive-invoice';
-import {
-  FIXXER_SERVICE_GST_PERCENT,
-  fixxerServiceSac,
-} from '../gst/gst.types';
+import { FIXXER_SERVICE_GST_PERCENT, fixxerServiceSac } from '../gst/gst.types';
 import {
   BookingAuditContext,
   buildChangeEvent,
@@ -130,7 +127,8 @@ export const INVOICE_TEMPLATE_VERSION = 'fixxer-tax-invoice-v2';
 
 /** Indian financial year code (April–March), e.g. 15 Dec 2026 → '26-27'. */
 export function invoiceFyCode(date: Date = new Date()): string {
-  const startYear = date.getMonth() >= 3 ? date.getFullYear() : date.getFullYear() - 1;
+  const startYear =
+    date.getMonth() >= 3 ? date.getFullYear() : date.getFullYear() - 1;
   const start = String(startYear % 100).padStart(2, '0');
   const end = String((startYear + 1) % 100).padStart(2, '0');
   return `${start}-${end}`;
@@ -194,9 +192,8 @@ export class BookingsService {
     const target = String(subCategoryId);
 
     return (
-      service.subCategories.find(
-        (sc: any) => String(sc?._id) === target,
-      ) || null
+      service.subCategories.find((sc: any) => String(sc?._id) === target) ||
+      null
     );
   }
 
@@ -294,10 +291,7 @@ export class BookingsService {
       await this.technicianEngine.syncStaffAvailability(technicianId);
     if (staffStatus !== null) return;
     if (
-      await this.technicianHasOtherActiveJob(
-        technicianId,
-        String(booking._id),
-      )
+      await this.technicianHasOtherActiveJob(technicianId, String(booking._id))
     ) {
       return;
     }
@@ -421,13 +415,18 @@ export class BookingsService {
   }
 
   /** Admin: remove the technician from a booking without assigning a replacement. */
-  async unassignTechnician(id: string, audit?: BookingAuditContext): Promise<any> {
+  async unassignTechnician(
+    id: string,
+    audit?: BookingAuditContext,
+  ): Promise<any> {
     const existing = await this.bookingModel.findById(id).exec();
     if (!existing) {
       throw new NotFoundException('Booking not found');
     }
     if (!existing.technicianId) {
-      throw new BadRequestException('No technician is assigned to this booking');
+      throw new BadRequestException(
+        'No technician is assigned to this booking',
+      );
     }
     const status = String(existing.status || '').toUpperCase();
     if (['CANCELLED', 'COMPLETED', 'PAYMENT_COLLECTED'].includes(status)) {
@@ -436,8 +435,13 @@ export class BookingsService {
       );
     }
     // Keep PENDING / RESCHEDULED as they are; an active job goes back to CONFIRMED.
-    const nextStatus = status === 'PENDING' || status === 'RESCHEDULED' ? status : 'CONFIRMED';
-    return this.detachTechnician(existing, nextStatus, audit || { actorRole: 'ADMIN' });
+    const nextStatus =
+      status === 'PENDING' || status === 'RESCHEDULED' ? status : 'CONFIRMED';
+    return this.detachTechnician(
+      existing,
+      nextStatus,
+      audit || { actorRole: 'ADMIN' },
+    );
   }
 
   /** Full booking detail for admin/customer — always includes populated visits/parts. */
@@ -447,9 +451,11 @@ export class BookingsService {
    * Must run on the raw ObjectId ref — populate() turns missing techs into null
    * and would otherwise demote valid in-progress jobs.
    */
-  private async reconcileAssignmentInvariant(
-    booking: { _id?: any; status?: string; technicianId?: any },
-  ): Promise<void> {
+  private async reconcileAssignmentInvariant(booking: {
+    _id?: any;
+    status?: string;
+    technicianId?: any;
+  }): Promise<void> {
     if (!booking?._id) return;
     if (!statusRequiresTechnician(booking.status)) return;
     if (booking.technicianId) return;
@@ -490,20 +496,16 @@ export class BookingsService {
     const visits = await this.visitsService.findByBooking(id);
 
     const visitsPlain = visits.map((v) =>
-      typeof (v as any).toObject === 'function'
-        ? (v as any).toObject()
-        : v,
+      typeof (v as any).toObject === 'function' ? (v as any).toObject() : v,
     );
 
     const technicianSettlement = computeTechnicianSettlement({
       serviceTotal: (booking as any).invoiceData?.serviceTotal || 0,
-      additionalCharges:
-        (booking as any).invoiceData?.additionalCharges || [],
+      additionalCharges: (booking as any).invoiceData?.additionalCharges || [],
       parts: collectPartsFromVisits(visitsPlain),
     });
 
-    const installedParts =
-      await this.warrantiesService.listInstalledParts(id);
+    const installedParts = await this.warrantiesService.listInstalledParts(id);
 
     const parentId = (booking as any).parentId
       ? String((booking as any).parentId)
@@ -522,7 +524,10 @@ export class BookingsService {
     if (Object.keys(sheetPatch).length) {
       await this.bookingModel.findByIdAndUpdate(id, {
         $set: Object.fromEntries(
-          Object.entries(sheetPatch).map(([key, value]) => [`jobDetails.${key}`, value]),
+          Object.entries(sheetPatch).map(([key, value]) => [
+            `jobDetails.${key}`,
+            value,
+          ]),
         ),
       });
       (booking as any).jobDetails = {
@@ -538,8 +543,7 @@ export class BookingsService {
       installedParts,
       originalParts,
       isWarrantyClaim:
-        (booking as any).serviceType === 'WARRANTY_CHECK' ||
-        !!parentId,
+        (booking as any).serviceType === 'WARRANTY_CHECK' || !!parentId,
     });
   }
 
@@ -547,8 +551,7 @@ export class BookingsService {
     // Production data historically stores userId as a plain string even though the
     // schema declares ObjectId. Match both shapes so bookings always surface.
     const userFilter =
-      Types.ObjectId.isValid(userId) &&
-      String(userId).length === 24
+      Types.ObjectId.isValid(userId) && String(userId).length === 24
         ? {
             $or: [
               { userId: new Types.ObjectId(userId) },
@@ -580,30 +583,20 @@ export class BookingsService {
       const bookingId = String(booking._id);
 
       const installedParts =
-        await this.warrantiesService.listInstalledParts(
-          bookingId,
-        );
+        await this.warrantiesService.listInstalledParts(bookingId);
 
-      const parentId = booking.parentId
-        ? String(booking.parentId)
-        : null;
+      const parentId = booking.parentId ? String(booking.parentId) : null;
 
       const originalParts =
-        await this.warrantiesService.listOriginalPartsForClaim(
-          parentId,
-        );
+        await this.warrantiesService.listOriginalPartsForClaim(parentId);
 
       const isWarrantyClaim =
-        booking.serviceType === 'WARRANTY_CHECK' ||
-        !!parentId;
+        booking.serviceType === 'WARRANTY_CHECK' || !!parentId;
 
-      const visitsRaw =
-        await this.visitsService.findByBooking(bookingId);
+      const visitsRaw = await this.visitsService.findByBooking(bookingId);
 
       const visitsPlain = visitsRaw.map((v) =>
-        typeof (v as any).toObject === 'function'
-          ? (v as any).toObject()
-          : v,
+        typeof (v as any).toObject === 'function' ? (v as any).toObject() : v,
       );
 
       const refreshedInvoice = await this.syncInvoicePartsFromVisits(
@@ -613,35 +606,23 @@ export class BookingsService {
       booking.invoiceData = refreshedInvoice.invoiceData;
       booking.estimatedAmount = refreshedInvoice.estimatedAmount;
 
-      const upcomingVisit =
-        pickUpcomingVisitSchedule(visitsPlain);
+      const upcomingVisit = pickUpcomingVisitSchedule(visitsPlain);
 
-      const schedule = resolveExpectedArrival(
-        booking,
-        upcomingVisit,
+      const schedule = resolveExpectedArrival(booking, upcomingVisit);
+
+      const technician = await this.resolveTechnicianForCustomer(
+        booking.technicianId,
       );
 
-      const technician =
-        await this.resolveTechnicianForCustomer(
-          booking.technicianId,
-        );
+      const hasTechnicianAssigned = !!(technician || booking.technicianId);
 
-      const hasTechnicianAssigned = !!(
-        technician ||
-        booking.technicianId
-      );
+      const statusView = getCustomerStatusView(booking.status, {
+        isWarrantyClaim,
+        arrivalAt: booking.arrivalAt,
+        hasTechnicianAssigned,
+      });
 
-      const statusView = getCustomerStatusView(
-        booking.status,
-        {
-          isWarrantyClaim,
-          arrivalAt: booking.arrivalAt,
-          hasTechnicianAssigned,
-        },
-      );
-
-      const pricing =
-        buildCustomerPricingSummary(booking);
+      const pricing = buildCustomerPricingSummary(booking);
 
       const customerBooking = { ...booking };
       delete customerBooking.adminNotes;
@@ -664,10 +645,7 @@ export class BookingsService {
       const row = stripFixxerCodeSecrets({
         ...customerBooking,
         // Keep raw id for debugging; customer UI should prefer `technician`.
-        technicianId:
-          technician ||
-          booking.technicianId ||
-          null,
+        technicianId: technician || booking.technicianId || null,
         technician,
         hasTechnicianAssigned,
         installedParts,
@@ -697,7 +675,9 @@ export class BookingsService {
 
   private async syncInvoicePartsFromVisits(booking: any, _visits: any[]) {
     // Refresh the invoice snapshot from visits; customer prices are GST-inclusive.
-    return this.generateInvoiceData(String(booking._id), { returnDetail: false });
+    return this.generateInvoiceData(String(booking._id), {
+      returnDetail: false,
+    });
   }
 
   async findAllForAdmin(
@@ -740,10 +720,7 @@ export class BookingsService {
       }
     }
 
-    if (
-      dispatchStatus &&
-      dispatchStatus !== 'ALL'
-    ) {
+    if (dispatchStatus && dispatchStatus !== 'ALL') {
       filter.dispatchStatus = dispatchStatus;
     }
 
@@ -760,10 +737,7 @@ export class BookingsService {
       const searchRegex = new RegExp(escapedSearch, 'i');
       const matchingUsers = await this.userModel
         .find({
-          $or: [
-            { phone: searchRegex },
-            { fullName: searchRegex },
-          ],
+          $or: [{ phone: searchRegex }, { fullName: searchRegex }],
         })
         .select('_id')
         .lean()
@@ -822,9 +796,7 @@ export class BookingsService {
         })
         .exec(),
 
-      this.bookingModel
-        .countDocuments(filter)
-        .exec(),
+      this.bookingModel.countDocuments(filter).exec(),
     ]);
 
     return { data, total };
@@ -841,13 +813,10 @@ export class BookingsService {
   }
 
   async findOne(id: string): Promise<any> {
-    const booking =
-      await this.bookingModel.findById(id).exec();
+    const booking = await this.bookingModel.findById(id).exec();
 
     if (!booking) {
-      throw new NotFoundException(
-        'Booking not found',
-      );
+      throw new NotFoundException('Booking not found');
     }
 
     // Always rebuild parts and totals from visits. A manual service fee is kept.
@@ -856,43 +825,25 @@ export class BookingsService {
         returnDetail: false,
       });
     } catch (err) {
-      console.error(
-        '[findOne] generateInvoiceData failed:',
-        err?.message,
-      );
+      console.error('[findOne] generateInvoiceData failed:', err?.message);
     }
 
     return this.populateBookingDetail(id);
   }
 
-  async create(
-    createBookingDto: any,
-    userId: string,
-  ): Promise<Booking> {
-    console.log(
-      'BOOKING ADDRESS DATA:',
-      createBookingDto.addressData,
-    );
+  async create(createBookingDto: any, userId: string): Promise<Booking> {
+    console.log('BOOKING ADDRESS DATA:', createBookingDto.addressData);
 
-    const pincode = String(
-      createBookingDto.addressData?.zip || '',
-    ).trim();
+    const pincode = String(createBookingDto.addressData?.zip || '').trim();
 
-    console.log(
-      'BOOKING PINCODE:',
-      pincode,
-    );
+    console.log('BOOKING PINCODE:', pincode);
 
     if (!/^\d{6}$/.test(pincode)) {
-      throw new BadRequestException(
-        'Please enter a valid 6-digit pincode',
-      );
+      throw new BadRequestException('Please enter a valid 6-digit pincode');
     }
 
     const isServiceable =
-      await this.serviceablePincodesService.isServiceable(
-        pincode,
-      );
+      await this.serviceablePincodesService.isServiceable(pincode);
 
     if (!isServiceable) {
       throw new BadRequestException(
@@ -907,13 +858,18 @@ export class BookingsService {
     }
     if (
       preferredVisitSlot &&
-      !Object.prototype.hasOwnProperty.call(SLOT_END_MINUTES, preferredVisitSlot)
+      !Object.prototype.hasOwnProperty.call(
+        SLOT_END_MINUTES,
+        preferredVisitSlot,
+      )
     ) {
       throw new BadRequestException('Please select a valid visit window.');
     }
     const serviceNow = getServiceNow();
     if (preferredVisitDate && preferredVisitDate < serviceNow.date) {
-      throw new BadRequestException('Please select today or a future visit date.');
+      throw new BadRequestException(
+        'Please select today or a future visit date.',
+      );
     }
     if (
       preferredVisitDate === serviceNow.date &&
@@ -927,23 +883,19 @@ export class BookingsService {
     }
 
     if (createBookingDto.serviceId) {
-      const service =
-        await this.serviceModel
-          .findById(createBookingDto.serviceId)
-          .exec();
+      const service = await this.serviceModel
+        .findById(createBookingDto.serviceId)
+        .exec();
 
       if (!service) {
-        throw new BadRequestException(
-          'Service not found',
-        );
+        throw new BadRequestException('Service not found');
       }
 
       if (createBookingDto.subCategoryId) {
-        const subCat =
-          this.findSubCategoryById(
-            service,
-            createBookingDto.subCategoryId,
-          );
+        const subCat = this.findSubCategoryById(
+          service,
+          createBookingDto.subCategoryId,
+        );
 
         if (!subCat) {
           throw new BadRequestException(
@@ -953,34 +905,26 @@ export class BookingsService {
       }
     }
 
-    const createdBooking =
-      new this.bookingModel({
-        ...createBookingDto,
+    const createdBooking = new this.bookingModel({
+      ...createBookingDto,
 
-        // Normalize so new rows are ObjectIds; findAllByUser still accepts legacy strings.
-        userId: Types.ObjectId.isValid(userId)
-          ? new Types.ObjectId(userId)
-          : userId,
+      // Normalize so new rows are ObjectIds; findAllByUser still accepts legacy strings.
+      userId: Types.ObjectId.isValid(userId)
+        ? new Types.ObjectId(userId)
+        : userId,
 
-        dispatchStatus: 'OPEN',
-      });
+      dispatchStatus: 'OPEN',
+    });
 
-    const savedBooking =
-      await createdBooking.save();
+    const savedBooking = await createdBooking.save();
 
-    await this.attachBookingPhoneToUser(
-      userId,
-      createBookingDto.contactPhone,
-    );
+    await this.attachBookingPhoneToUser(userId, createBookingDto.contactPhone);
 
-    const withInvoice =
-      await this.generateInvoiceData(
-        savedBooking._id.toString(),
-      );
-
-    void this.jobDispatch.broadcastJob(
+    const withInvoice = await this.generateInvoiceData(
       savedBooking._id.toString(),
     );
+
+    void this.jobDispatch.broadcastJob(savedBooking._id.toString());
 
     // Link to existing serial mappings for this phone (non-blocking)
     void this.customerAppliancesService.linkBookingByPhone(
@@ -997,8 +941,7 @@ export class BookingsService {
     reason: string,
   ): Promise<any> {
     const userFilter =
-      Types.ObjectId.isValid(userId) &&
-      String(userId).length === 24
+      Types.ObjectId.isValid(userId) && String(userId).length === 24
         ? {
             $or: [
               {
@@ -1011,24 +954,19 @@ export class BookingsService {
           }
         : { userId: String(userId) };
 
-    const booking =
-      await this.bookingModel
-        .findOne({
-          _id: id,
-          ...userFilter,
-        })
-        .exec();
+    const booking = await this.bookingModel
+      .findOne({
+        _id: id,
+        ...userFilter,
+      })
+      .exec();
 
     if (!booking) {
-      throw new NotFoundException(
-        'Booking not found',
-      );
+      throw new NotFoundException('Booking not found');
     }
 
     if (booking.status === 'CANCELLED') {
-      throw new BadRequestException(
-        'Booking is already cancelled',
-      );
+      throw new BadRequestException('Booking is already cancelled');
     }
 
     const nonCancellableStatuses = [
@@ -1037,23 +975,14 @@ export class BookingsService {
       'PAYMENT_COLLECTED',
     ];
 
-    if (
-      nonCancellableStatuses.includes(
-        booking.status,
-      )
-    ) {
-      throw new BadRequestException(
-        'This booking can no longer be cancelled',
-      );
+    if (nonCancellableStatuses.includes(booking.status)) {
+      throw new BadRequestException('This booking can no longer be cancelled');
     }
 
-    const trimmedReason =
-      String(reason || '').trim();
+    const trimmedReason = String(reason || '').trim();
 
     if (!trimmedReason) {
-      throw new BadRequestException(
-        'Cancellation reason is required',
-      );
+      throw new BadRequestException('Cancellation reason is required');
     }
 
     if (trimmedReason.length > 500) {
@@ -1066,8 +995,7 @@ export class BookingsService {
     booking.dispatchStatus = 'EXPIRED';
 
     // Store customer cancellation details
-    booking.cancellationReason =
-      trimmedReason;
+    booking.cancellationReason = trimmedReason;
     booking.cancelledAt = new Date();
     booking.cancelledBy = 'CUSTOMER';
 
@@ -1077,47 +1005,28 @@ export class BookingsService {
     return this.populateBookingDetail(id);
   }
 
-  private async lockServiceWarranty(
-    id: string,
-  ) {
-    const booking =
-      await this.bookingModel
-        .findById(id)
-        .exec();
+  private async lockServiceWarranty(id: string) {
+    const booking = await this.bookingModel.findById(id).exec();
 
     if (!booking) return;
 
     if (booking.warrantyExpiry) {
-      const existingService =
-        await this.warrantiesService.findByBooking(
-          id,
-        );
+      const existingService = await this.warrantiesService.findByBooking(id);
 
-      if (
-        existingService.some(
-          (w) => w.type === 'SERVICE',
-        )
-      ) {
+      if (existingService.some((w) => w.type === 'SERVICE')) {
         return;
       }
     }
 
-    const period =
-      booking.jobDetails?.warrantyPeriod ||
-      '60 Days';
+    const period = booking.jobDetails?.warrantyPeriod || '60 Days';
 
-    const daysMatch =
-      String(period).match(/(\d+)/);
+    const daysMatch = String(period).match(/(\d+)/);
 
-    const days = daysMatch
-      ? parseInt(daysMatch[1], 10)
-      : 60;
+    const days = daysMatch ? parseInt(daysMatch[1], 10) : 60;
 
     const expiryDate = new Date();
 
-    expiryDate.setDate(
-      expiryDate.getDate() + days,
-    );
+    expiryDate.setDate(expiryDate.getDate() + days);
 
     await this.bookingModel
       .findByIdAndUpdate(id, {
@@ -1135,16 +1044,9 @@ export class BookingsService {
       },
     ]);
 
-    const existingService =
-      await this.warrantiesService.findByBooking(
-        id,
-      );
+    const existingService = await this.warrantiesService.findByBooking(id);
 
-    if (
-      existingService.some(
-        (w) => w.type === 'SERVICE',
-      )
-    ) {
+    if (existingService.some((w) => w.type === 'SERVICE')) {
       return;
     }
 
@@ -1159,13 +1061,9 @@ export class BookingsService {
     });
   }
 
-  async registerWarrantiesOnComplete(
-    id: string,
-  ) {
+  async registerWarrantiesOnComplete(id: string) {
     await this.lockServiceWarranty(id);
-    await this.warrantiesService.registerPartsForBooking(
-      id,
-    );
+    await this.warrantiesService.registerPartsForBooking(id);
   }
 
   async requireFixxerCode(id: string, submitted?: string): Promise<void> {
@@ -1175,10 +1073,14 @@ export class BookingsService {
     }
     if (booking.fixxerCodeVerifiedAt) return;
     if (!booking.technicianId) {
-      throw new BadRequestException('Assign a technician before closing this job');
+      throw new BadRequestException(
+        'Assign a technician before closing this job',
+      );
     }
     if (!booking.fixxerCodeCiphertext) {
-      throw new BadRequestException('FIXXER CODE has not been issued for this job');
+      throw new BadRequestException(
+        'FIXXER CODE has not been issued for this job',
+      );
     }
 
     const stored = decryptFixxerCode(booking);
@@ -1272,30 +1174,20 @@ export class BookingsService {
      * normal booking lifecycle status.
      */
     if (nextStatus === 'CANCELLED') {
-      const booking =
-        await this.bookingModel
-          .findById(id)
-          .exec();
+      const booking = await this.bookingModel.findById(id).exec();
 
       if (!booking) {
-        throw new NotFoundException(
-          'Booking not found',
-        );
+        throw new NotFoundException('Booking not found');
       }
 
       if (String(booking.status || '').toUpperCase() === 'CANCELLED') {
-        throw new BadRequestException(
-          'Booking is already cancelled',
-        );
+        throw new BadRequestException('Booking is already cancelled');
       }
 
-      const trimmedReason =
-        String(reason || '').trim();
+      const trimmedReason = String(reason || '').trim();
 
       if (!trimmedReason) {
-        throw new BadRequestException(
-          'Cancellation reason is required',
-        );
+        throw new BadRequestException('Cancellation reason is required');
       }
 
       if (trimmedReason.length > 500) {
@@ -1307,8 +1199,7 @@ export class BookingsService {
       const previousStatus = booking.status;
       booking.status = 'CANCELLED';
       booking.dispatchStatus = 'EXPIRED';
-      booking.cancellationReason =
-        trimmedReason;
+      booking.cancellationReason = trimmedReason;
       booking.cancelledAt = new Date();
       booking.cancelledBy = 'ADMIN';
 
@@ -1328,13 +1219,10 @@ export class BookingsService {
       return this.populateBookingDetail(id);
     }
 
-    const existing =
-      await this.bookingModel.findById(id).exec();
+    const existing = await this.bookingModel.findById(id).exec();
 
     if (!existing) {
-      throw new NotFoundException(
-        'Booking not found',
-      );
+      throw new NotFoundException('Booking not found');
     }
 
     const previousStatus = String(existing.status || '').toUpperCase();
@@ -1374,7 +1262,9 @@ export class BookingsService {
       isTechOccupyingStatus(nextStatus) &&
       !isTechOccupyingStatus(previousStatus);
     if (reservesTechnician) {
-      const tech = await this.technicianModel.findById(existing.technicianId).exec();
+      const tech = await this.technicianModel
+        .findById(existing.technicianId)
+        .exec();
       if (isFixxerStaff(tech)) {
         await this.assertStaffSlotStillFree(existing);
       } else {
@@ -1399,19 +1289,16 @@ export class BookingsService {
      * Preserve the existing behavior for every
      * non-cancellation status update.
      */
-    const updatedBooking =
-      await this.bookingModel
-        .findByIdAndUpdate(
-          id,
-          { status: nextStatus },
-          { returnDocument: 'after' },
-        )
-        .exec();
+    const updatedBooking = await this.bookingModel
+      .findByIdAndUpdate(
+        id,
+        { status: nextStatus },
+        { returnDocument: 'after' },
+      )
+      .exec();
 
     if (!updatedBooking) {
-      throw new NotFoundException(
-        'Booking not found',
-      );
+      throw new NotFoundException('Booking not found');
     }
 
     if (existing.technicianId && this.technicianEngine) {
@@ -1443,19 +1330,11 @@ export class BookingsService {
 
     if (nextStatus === 'COMPLETED') {
       try {
-        await this.generateInvoiceData(
-          id,
-          { returnDetail: false },
-        );
+        await this.generateInvoiceData(id, { returnDetail: false });
 
-        await this.registerWarrantiesOnComplete(
-          id,
-        );
+        await this.registerWarrantiesOnComplete(id);
       } catch (err) {
-        console.error(
-          'Invoice/Warranty lock failed:',
-          err,
-        );
+        console.error('Invoice/Warranty lock failed:', err);
       }
 
       if (
@@ -1537,7 +1416,9 @@ export class BookingsService {
         // Re-selecting the current assignee is fine while this booking occupies them.
         // A RESCHEDULED booking doesn't, so they must be free again (may be on another job).
         if (!tech?.isActive) {
-          throw new TechnicianEngineError('Technician is not active and available');
+          throw new TechnicianEngineError(
+            'Technician is not active and available',
+          );
         }
       } else {
         await this.assertTechnicianFreeFor(tech, id);
@@ -1551,8 +1432,7 @@ export class BookingsService {
 
     const requestedStaffSlot = staffSlot;
     let autoShiftedHours = 0;
-    const keepCode =
-      sameTechnician && !!existing.fixxerCodeCiphertext;
+    const keepCode = sameTechnician && !!existing.fixxerCodeCiphertext;
     const issued = keepCode ? null : this.prepareAssignmentCode();
     const now = new Date();
 
@@ -1565,11 +1445,11 @@ export class BookingsService {
       declinedAt: null,
       declineReason: null,
       dispatchStatus: 'ADMIN_ASSIGNED',
-      ...(issued
-        ? { ...issued.fields, fixxerCodeVerifiedAt: null }
-        : {}),
+      ...(issued ? { ...issued.fields, fixxerCodeVerifiedAt: null } : {}),
     };
-    const $unset: Record<string, 1> = issued ? { assignmentEmailSentAt: 1 } : {};
+    const $unset: Record<string, 1> = issued
+      ? { assignmentEmailSentAt: 1 }
+      : {};
     if (staffSlot) {
       // Admin-managed staff: no accept step in the app.
       Object.assign($set, {
@@ -1581,58 +1461,68 @@ export class BookingsService {
       });
     } else if (existing.scheduledStart) {
       // Moving a slotted booking to a partner drops the staff slot.
-      Object.assign($unset, { scheduledStart: 1, scheduledEnd: 1, expectedArrivalAt: 1 });
+      Object.assign($unset, {
+        scheduledStart: 1,
+        scheduledEnd: 1,
+        expectedArrivalAt: 1,
+      });
     }
     const update = Object.keys($unset).length ? { $set, $unset } : { $set };
 
     let slotCheck: SlotCheck | null = null;
-    const eligibility = staffSlot ? await this.eligibilityOf(existing) : undefined;
+    const eligibility = staffSlot
+      ? await this.eligibilityOf(existing)
+      : undefined;
     const updatedBooking = staffSlot
-      ? await this.schedule().withTechnicianLock(technicianId, async (session) => {
-          const requested = requestedStaffSlot!;
-          const jobs = await this.schedule().jobsForTechnicianDay(
-            technicianId,
-            requested.start,
-            session,
-          );
-          const plan = nextAvailableHourlySlot(requested, jobs, id);
-          if (!plan) {
+      ? await this.schedule().withTechnicianLock(
+          technicianId,
+          async (session) => {
+            const requested = requestedStaffSlot!;
+            const jobs = await this.schedule().jobsForTechnicianDay(
+              technicianId,
+              requested.start,
+              session,
+            );
+            const plan = nextAvailableHourlySlot(requested, jobs, id);
+            if (!plan) {
+              slotCheck = await this.schedule().checkSlot(
+                technicianId,
+                requested,
+                id,
+                session,
+                eligibility,
+              );
+              throw this.slotConflict(slotCheck);
+            }
+            staffSlot = plan.window;
+            autoShiftedHours = plan.shiftedHours;
             slotCheck = await this.schedule().checkSlot(
               technicianId,
-              requested,
+              staffSlot!,
               id,
               session,
               eligibility,
             );
-            throw this.slotConflict(slotCheck);
-          }
-          staffSlot = plan.window;
-          autoShiftedHours = plan.shiftedHours;
-          slotCheck = await this.schedule().checkSlot(
-            technicianId,
-            staffSlot!,
-            id,
-            session,
-            eligibility,
-          );
-          this.assertSlotCheck(slotCheck, !!slot?.override);
-          Object.assign($set, {
-            scheduledStart: staffSlot!.start,
-            scheduledEnd: staffSlot!.end,
-            expectedArrivalAt: staffSlot!.start,
-          });
-          return this.bookingModel
-            .findByIdAndUpdate(id, update, { returnDocument: 'after', session })
-            .exec();
-        })
+            this.assertSlotCheck(slotCheck, !!slot?.override);
+            Object.assign($set, {
+              scheduledStart: staffSlot!.start,
+              scheduledEnd: staffSlot!.end,
+              expectedArrivalAt: staffSlot!.start,
+            });
+            return this.bookingModel
+              .findByIdAndUpdate(id, update, {
+                returnDocument: 'after',
+                session,
+              })
+              .exec();
+          },
+        )
       : await this.bookingModel
           .findByIdAndUpdate(id, update, { returnDocument: 'after' })
           .exec();
 
     if (!updatedBooking) {
-      throw new NotFoundException(
-        'Booking not found',
-      );
+      throw new NotFoundException('Booking not found');
     }
 
     if (issued) {
@@ -1663,7 +1553,8 @@ export class BookingsService {
       );
     }
 
-    const actorRole = (audit?.actorRole || 'ADMIN') as BookingAuditContext['actorRole'];
+    const actorRole = (audit?.actorRole ||
+      'ADMIN') as BookingAuditContext['actorRole'];
     const events: BookingChangeEventInput[] = [];
     if (previousTechnicianId !== String(technicianId)) {
       events.push({
@@ -1686,10 +1577,12 @@ export class BookingsService {
       }
     }
     const slotChanged =
-      (existing.scheduledStart ? new Date(existing.scheduledStart).getTime() : null) !==
-        (staffSlot ? staffSlot.start.getTime() : null) ||
-      (existing.scheduledEnd ? new Date(existing.scheduledEnd).getTime() : null) !==
-        (staffSlot ? staffSlot.end.getTime() : null);
+      (existing.scheduledStart
+        ? new Date(existing.scheduledStart).getTime()
+        : null) !== (staffSlot ? staffSlot.start.getTime() : null) ||
+      (existing.scheduledEnd
+        ? new Date(existing.scheduledEnd).getTime()
+        : null) !== (staffSlot ? staffSlot.end.getTime() : null);
     if (slotChanged) {
       const scheduleAudit = autoShiftedHours
         ? {
@@ -1698,12 +1591,22 @@ export class BookingsService {
             reason: `Automatically moved ${autoShiftedHours} hour${autoShiftedHours === 1 ? '' : 's'} to avoid an overlap`,
           }
         : audit;
-      events.push(this.scheduleEvent(existing, staffSlot, actorRole, scheduleAudit, slotCheck));
+      events.push(
+        this.scheduleEvent(
+          existing,
+          staffSlot,
+          actorRole,
+          scheduleAudit,
+          slotCheck,
+        ),
+      );
     }
     await this.appendChangeHistory(id, events);
 
     const detail = await this.populateBookingDetail(id);
-    return autoShiftedHours ? { ...detail, autoShiftedByHours: autoShiftedHours } : detail;
+    return autoShiftedHours
+      ? { ...detail, autoShiftedByHours: autoShiftedHours }
+      : detail;
   }
 
   /**
@@ -1722,12 +1625,19 @@ export class BookingsService {
     const existing = await this.bookingModel.findById(id).exec();
     if (!existing) throw new NotFoundException('Booking not found');
     if (!existing.technicianId) {
-      throw new BadRequestException('Assign a technician before setting a time');
+      throw new BadRequestException(
+        'Assign a technician before setting a time',
+      );
     }
     const technicianId = String(existing.technicianId);
-    const tech = await this.technicianModel.findById(technicianId).lean().exec();
+    const tech = await this.technicianModel
+      .findById(technicianId)
+      .lean()
+      .exec();
     if (!isFixxerStaff(tech)) {
-      throw new BadRequestException('Time slots are only used for Fixxer technicians');
+      throw new BadRequestException(
+        'Time slots are only used for Fixxer technicians',
+      );
     }
     const status = String(existing.status || '').toUpperCase();
     const live = (LIVE_JOB_STATUSES as readonly string[]).includes(status);
@@ -1746,7 +1656,8 @@ export class BookingsService {
           : slot;
       window = this.requireStaffSlot(input, audit, { runningJob: live });
     } catch (err) {
-      if (err instanceof TechnicianEngineError) throw new BadRequestException(err.message);
+      if (err instanceof TechnicianEngineError)
+        throw new BadRequestException(err.message);
       throw err;
     }
     const requestedWindow = window;
@@ -1790,7 +1701,13 @@ export class BookingsService {
         }
         window = plan.window;
         autoShiftedHours = plan.shiftedHours;
-        slotCheck = await this.schedule().checkSlot(technicianId, window, id, session, eligibility);
+        slotCheck = await this.schedule().checkSlot(
+          technicianId,
+          window,
+          id,
+          session,
+          eligibility,
+        );
         this.assertSlotCheck(slotCheck, !!slot.override);
       }
       await this.bookingModel
@@ -1810,7 +1727,11 @@ export class BookingsService {
         )
         .exec();
       if (live) {
-        const jobs = await this.schedule().jobsForTechnicianDay(technicianId, window.start, session);
+        const jobs = await this.schedule().jobsForTechnicianDay(
+          technicianId,
+          window.start,
+          session,
+        );
         const plan = planPushAfter(jobs, id, now);
         pushed = await this.applyShifts(
           session,
@@ -1826,7 +1747,8 @@ export class BookingsService {
     const scheduleAudit = autoShiftedHours
       ? {
           ...audit,
-          actorRole: (audit?.actorRole || 'ADMIN') as BookingAuditContext['actorRole'],
+          actorRole: (audit?.actorRole ||
+            'ADMIN') as BookingAuditContext['actorRole'],
           reason: `Automatically moved ${autoShiftedHours} hour${autoShiftedHours === 1 ? '' : 's'} to avoid an overlap`,
         }
       : audit;
@@ -1863,22 +1785,26 @@ export class BookingsService {
       await schedule.jobsForTechnicianDay(technicianId, now),
       now,
     );
-    if (!preview.shifts.length) return { shifted: 0, overflow: preview.overflow };
+    if (!preview.shifts.length)
+      return { shifted: 0, overflow: preview.overflow };
 
-    const applied = await schedule.withTechnicianLock(technicianId, async (session) => {
-      const plan = planOverrunShift(
-        await schedule.jobsForTechnicianDay(technicianId, now, session),
-        now,
-      );
-      const moved = await this.applyShifts(
-        session,
-        technicianId,
-        plan.shifts,
-        'Auto-shifted: previous job not closed on time',
-        now,
-      );
-      return { moved, overflow: plan.overflow };
-    });
+    const applied = await schedule.withTechnicianLock(
+      technicianId,
+      async (session) => {
+        const plan = planOverrunShift(
+          await schedule.jobsForTechnicianDay(technicianId, now, session),
+          now,
+        );
+        const moved = await this.applyShifts(
+          session,
+          technicianId,
+          plan.shifts,
+          'Auto-shifted: previous job not closed on time',
+          now,
+        );
+        return { moved, overflow: plan.overflow };
+      },
+    );
 
     return { shifted: applied.moved.length, overflow: applied.overflow };
   }
@@ -1932,7 +1858,9 @@ export class BookingsService {
   }
 
   /** Service categories + pincode of a booking, for "who else is free" suggestions. */
-  async slotEligibilityFor(bookingId: string): Promise<SlotEligibility | undefined> {
+  async slotEligibilityFor(
+    bookingId: string,
+  ): Promise<SlotEligibility | undefined> {
     if (!Types.ObjectId.isValid(bookingId)) return undefined;
     const booking = await this.bookingModel
       .findById(bookingId, { serviceId: 1, addressData: 1 })
@@ -1984,7 +1912,9 @@ export class BookingsService {
       assertNotInPast(window, now);
     }
     if (slot.override && !String(audit?.reason || '').trim()) {
-      throw new TechnicianEngineError('Give a reason to assign over a busy slot');
+      throw new TechnicianEngineError(
+        'Give a reason to assign over a busy slot',
+      );
     }
     return window;
   }
@@ -2003,7 +1933,10 @@ export class BookingsService {
   }
 
   private assertSlotCheck(check: SlotCheck, allowSoftOverride: boolean): void {
-    if (check.conflicts.length > 0 || (slotCheckHasClash(check) && !allowSoftOverride)) {
+    if (
+      check.conflicts.length > 0 ||
+      (slotCheckHasClash(check) && !allowSoftOverride)
+    ) {
       throw this.slotConflict(check);
     }
   }
@@ -2035,17 +1968,22 @@ export class BookingsService {
    * Re-activating a staff booking (e.g. RESCHEDULED → ASSIGNED): its slot must exist
    * and still be free. To move it, use "change time" / assign with override.
    */
-  private async assertStaffSlotStillFree(existing: BookingDocument): Promise<void> {
+  private async assertStaffSlotStillFree(
+    existing: BookingDocument,
+  ): Promise<void> {
     if (!existing.scheduledStart || !existing.scheduledEnd) {
       throw new BadRequestException(
         'Set a time slot for this Fixxer technician first (assign again with a time).',
       );
     }
     try {
-      assertNotInPast({ start: existing.scheduledStart, end: existing.scheduledEnd }, new Date());
+      assertNotInPast(
+        { start: existing.scheduledStart, end: existing.scheduledEnd },
+        new Date(),
+      );
     } catch {
       throw new BadRequestException(
-        'This job\'s time slot has passed. Assign again with a new time.',
+        "This job's time slot has passed. Assign again with a new time.",
       );
     }
     const check = await this.schedule().checkSlot(
@@ -2061,33 +1999,23 @@ export class BookingsService {
   }
 
   private jobDetailsHasContent(
-    details:
-      | Record<string, any>
-      | null
-      | undefined,
+    details: Record<string, any> | null | undefined,
   ): boolean {
     if (!details) return false;
 
     return Object.values(details).some(
       (v) =>
-        typeof v === 'string' &&
-        v.trim().length > 0 &&
-        v.trim() !== '60 Days',
+        typeof v === 'string' && v.trim().length > 0 && v.trim() !== '60 Days',
     );
   }
 
   private productDetailsHasContent(
-    details:
-      | Record<string, any>
-      | null
-      | undefined,
+    details: Record<string, any> | null | undefined,
   ): boolean {
     if (!details) return false;
 
     return Object.values(details).some(
-      (v) =>
-        typeof v === 'string' &&
-        v.trim().length > 0,
+      (v) => typeof v === 'string' && v.trim().length > 0,
     );
   }
 
@@ -2096,38 +2024,23 @@ export class BookingsService {
     details: any,
     role: 'ADMIN' | 'TECHNICIAN' = 'ADMIN',
   ): Promise<any> {
-    const existing =
-      await this.bookingModel
-        .findById(id)
-        .exec();
+    const existing = await this.bookingModel.findById(id).exec();
 
     if (!existing) {
-      throw new NotFoundException(
-        'Booking not found',
-      );
+      throw new NotFoundException('Booking not found');
     }
 
-    if (
-      existing.sheetLockedAt &&
-      role !== 'ADMIN'
-    ) {
-      throw new BadRequestException(
-        'Job sheet is locked',
-      );
+    if (existing.sheetLockedAt && role !== 'ADMIN') {
+      throw new BadRequestException('Job sheet is locked');
     }
 
-    const incomingEmpty =
-      !this.jobDetailsHasContent(details);
+    const incomingEmpty = !this.jobDetailsHasContent(details);
 
-    const existingHasContent =
-      this.jobDetailsHasContent(
-        existing.jobDetails as any,
-      );
+    const existingHasContent = this.jobDetailsHasContent(
+      existing.jobDetails as any,
+    );
 
-    if (
-      incomingEmpty &&
-      existingHasContent
-    ) {
+    if (incomingEmpty && existingHasContent) {
       throw new BadRequestException(
         'Refusing to overwrite job sheet with empty details',
       );
@@ -2138,9 +2051,7 @@ export class BookingsService {
       jobSheetUpdatedBy: role,
     };
 
-    for (const [key, value] of Object.entries(
-      details,
-    )) {
+    for (const [key, value] of Object.entries(details)) {
       if (value !== undefined) {
         setOps[`jobDetails.${key}`] = value;
       }
@@ -2161,40 +2072,23 @@ export class BookingsService {
     details: any,
     role: 'ADMIN' | 'TECHNICIAN' = 'ADMIN',
   ): Promise<any> {
-    const existing =
-      await this.bookingModel
-        .findById(id)
-        .exec();
+    const existing = await this.bookingModel.findById(id).exec();
 
     if (!existing) {
-      throw new NotFoundException(
-        'Booking not found',
-      );
+      throw new NotFoundException('Booking not found');
     }
 
-    if (
-      existing.sheetLockedAt &&
-      role !== 'ADMIN'
-    ) {
-      throw new BadRequestException(
-        'Job sheet is locked',
-      );
+    if (existing.sheetLockedAt && role !== 'ADMIN') {
+      throw new BadRequestException('Job sheet is locked');
     }
 
-    const incomingEmpty =
-      !this.productDetailsHasContent(
-        details,
-      );
+    const incomingEmpty = !this.productDetailsHasContent(details);
 
-    const existingHasContent =
-      this.productDetailsHasContent(
-        existing.productDetails as any,
-      );
+    const existingHasContent = this.productDetailsHasContent(
+      existing.productDetails as any,
+    );
 
-    if (
-      incomingEmpty &&
-      existingHasContent
-    ) {
+    if (incomingEmpty && existingHasContent) {
       throw new BadRequestException(
         'Refusing to overwrite product details with empty values',
       );
@@ -2205,12 +2099,9 @@ export class BookingsService {
       jobSheetUpdatedBy: role,
     };
 
-    for (const [key, value] of Object.entries(
-      details,
-    )) {
+    for (const [key, value] of Object.entries(details)) {
       if (value !== undefined) {
-        setOps[`productDetails.${key}`] =
-          value;
+        setOps[`productDetails.${key}`] = value;
       }
     }
 
@@ -2221,18 +2112,11 @@ export class BookingsService {
       })
       .exec();
 
-    await this.generateInvoiceData(
-      id,
-      { returnDetail: false },
-    );
+    await this.generateInvoiceData(id, { returnDetail: false });
 
     // When a serial is saved, establish/refresh phone ↔ serial mapping
     if (details?.serialNumber) {
-      const refreshed =
-        await this.bookingModel
-          .findById(id)
-          .lean()
-          .exec();
+      const refreshed = await this.bookingModel.findById(id).lean().exec();
 
       if (refreshed) {
         void this.customerAppliancesService.syncFromBooking(
@@ -2258,19 +2142,12 @@ export class BookingsService {
       throw new NotFoundException('Booking not found');
     }
 
-    const booking =
-      await this.bookingModel
-        .findByIdAndUpdate(
-          id,
-          data,
-          { returnDocument: 'after' },
-        )
-        .exec();
+    const booking = await this.bookingModel
+      .findByIdAndUpdate(id, data, { returnDocument: 'after' })
+      .exec();
 
     if (!booking) {
-      throw new NotFoundException(
-        'Booking not found',
-      );
+      throw new NotFoundException('Booking not found');
     }
 
     const events: BookingChangeEventInput[] = [];
@@ -2305,9 +2182,7 @@ export class BookingsService {
     return this.populateBookingDetail(id);
   }
 
-  private parseNumericPrice(
-    price: string | number,
-  ): number {
+  private parseNumericPrice(price: string | number): number {
     if (typeof price === 'number') {
       return price;
     }
@@ -2315,16 +2190,11 @@ export class BookingsService {
     if (!price) return 0;
 
     // Extract numeric part from strings like "Starting at ₹249" or "₹1,499.00"
-    const cleaned = price
-      .toString()
-      .replace(/,/g, '');
+    const cleaned = price.toString().replace(/,/g, '');
 
-    const match =
-      cleaned.match(/(\d+)/);
+    const match = cleaned.match(/(\d+)/);
 
-    return match
-      ? parseFloat(match[1])
-      : 0;
+    return match ? parseFloat(match[1]) : 0;
   }
 
   async updateInvoiceManual(
@@ -2335,15 +2205,10 @@ export class BookingsService {
     },
     audit?: BookingAuditContext,
   ): Promise<any> {
-    const booking =
-      await this.bookingModel
-        .findById(id)
-        .exec();
+    const booking = await this.bookingModel.findById(id).exec();
 
     if (!booking) {
-      throw new NotFoundException(
-        'Booking not found',
-      );
+      throw new NotFoundException('Booking not found');
     }
 
     if (
@@ -2356,17 +2221,14 @@ export class BookingsService {
       );
     }
 
-    const setOps: Record<string, any> =
-      {};
+    const setOps: Record<string, any> = {};
     const events: BookingChangeEventInput[] = [];
     const actorRole = audit?.actorRole || 'ADMIN';
 
     if (data.serviceTotal !== undefined) {
-      setOps['invoiceData.serviceTotal'] =
-        data.serviceTotal;
+      setOps['invoiceData.serviceTotal'] = data.serviceTotal;
 
-      setOps['invoiceData.manualOverride'] =
-        true;
+      setOps['invoiceData.manualOverride'] = true;
       events.push({
         field: 'invoice.serviceTotal',
         previous: booking.invoiceData?.serviceTotal ?? null,
@@ -2377,16 +2239,16 @@ export class BookingsService {
       });
     }
 
-    if (
-      data.additionalCharges !==
-      undefined
-    ) {
-      setOps[
-        'invoiceData.additionalCharges'
-      ] = data.additionalCharges;
+    if (data.additionalCharges !== undefined) {
+      setOps['invoiceData.additionalCharges'] = data.additionalCharges;
       const previousCharges = booking.invoiceData?.additionalCharges ?? [];
       const chargesKey = (list: any[]) =>
-        JSON.stringify((list || []).map((c) => [String(c?.label ?? ''), Number(c?.amount) || 0]));
+        JSON.stringify(
+          (list || []).map((c) => [
+            String(c?.label ?? ''),
+            Number(c?.amount) || 0,
+          ]),
+        );
       if (chargesKey(previousCharges) !== chargesKey(data.additionalCharges)) {
         events.push({
           field: 'invoice.additionalCharges',
@@ -2449,20 +2311,13 @@ export class BookingsService {
       .exec();
 
     if (!booking) {
-      throw new NotFoundException(
-        'Booking not found',
-      );
+      throw new NotFoundException('Booking not found');
     }
 
     try {
-      await this.registerWarrantiesOnComplete(
-        id,
-      );
+      await this.registerWarrantiesOnComplete(id);
     } catch (err) {
-      console.error(
-        'Warranty registration on finalize failed:',
-        err,
-      );
+      console.error('Warranty registration on finalize failed:', err);
     }
 
     if (booking.technicianId && this.technicianEngine) {
@@ -2504,49 +2359,38 @@ export class BookingsService {
     return detail;
   }
 
-  async unlockSheet(
-    id: string,
-  ): Promise<any> {
-    const booking =
-      await this.bookingModel
-        .findByIdAndUpdate(
-          id,
-          {
-            $unset: {
-              sheetLockedAt: 1,
-              sheetLockedBy: 1,
-            },
+  async unlockSheet(id: string): Promise<any> {
+    const booking = await this.bookingModel
+      .findByIdAndUpdate(
+        id,
+        {
+          $unset: {
+            sheetLockedAt: 1,
+            sheetLockedBy: 1,
           },
-          { returnDocument: 'after' },
-        )
-        .exec();
+        },
+        { returnDocument: 'after' },
+      )
+      .exec();
 
     if (!booking) {
-      throw new NotFoundException(
-        'Booking not found',
-      );
+      throw new NotFoundException('Booking not found');
     }
 
     return this.populateBookingDetail(id);
   }
 
-  async addAdminNote(
-    id: string,
-    note: string,
-  ): Promise<Booking> {
-    const booking =
-      await this.bookingModel
-        .findByIdAndUpdate(
-          id,
-          { $push: { adminNotes: note } },
-          { returnDocument: 'after' },
-        )
-        .exec();
+  async addAdminNote(id: string, note: string): Promise<Booking> {
+    const booking = await this.bookingModel
+      .findByIdAndUpdate(
+        id,
+        { $push: { adminNotes: note } },
+        { returnDocument: 'after' },
+      )
+      .exec();
 
     if (!booking) {
-      throw new NotFoundException(
-        'Booking not found',
-      );
+      throw new NotFoundException('Booking not found');
     }
 
     return booking;
@@ -2566,14 +2410,19 @@ export class BookingsService {
     const current = String(existingNumber || '').trim();
     if (current) return current;
 
-    const counters = (this.bookingModel as any).db.collection('invoicecounters');
+    const counters = (this.bookingModel as any).db.collection(
+      'invoicecounters',
+    );
     const fy = invoiceFyCode(new Date());
     const counter = await counters.findOneAndUpdate(
       { _id: `FX-${fy}` },
       { $inc: { seq: 1 }, $setOnInsert: { fy } },
       { upsert: true, returnDocument: 'after' },
     );
-    const candidate = formatSequentialInvoiceNumber(fy, Number(counter?.seq) || 1);
+    const candidate = formatSequentialInvoiceNumber(
+      fy,
+      Number(counter?.seq) || 1,
+    );
 
     const claimed = await this.bookingModel
       .updateOne(
@@ -2604,15 +2453,10 @@ export class BookingsService {
       returnDetail: true,
     },
   ): Promise<any> {
-    const booking =
-      await this.bookingModel
-        .findById(id)
-        .exec();
+    const booking = await this.bookingModel.findById(id).exec();
 
     if (!booking) {
-      throw new NotFoundException(
-        'Booking not found',
-      );
+      throw new NotFoundException('Booking not found');
     }
 
     const invoiceSnapshot = booking.invoiceData as any;
@@ -2655,33 +2499,27 @@ export class BookingsService {
       serviceDoc?.sacCode ||
       fixxerServiceSac(serviceDoc?.slug || serviceDoc?.name || serviceLabel);
     const serviceRate = Number(
-      serviceSubCategory?.gstRatePercent ?? serviceDoc?.gstRatePercent ?? FIXXER_SERVICE_GST_PERCENT,
+      serviceSubCategory?.gstRatePercent ??
+        serviceDoc?.gstRatePercent ??
+        FIXXER_SERVICE_GST_PERCENT,
     );
 
     if (booking.invoiceData?.manualOverride) {
       serviceTotal = Number(booking.invoiceData.serviceTotal) || 0;
-    } else if (
-      booking.serviceType ===
-      'WARRANTY_CHECK'
-    ) {
+    } else if (booking.serviceType === 'WARRANTY_CHECK') {
       serviceTotal = 0;
     } else {
       serviceTotal = 0;
 
       if (serviceDoc) {
-        serviceLabel =
-          serviceDoc.name ||
-          serviceDoc.title ||
-          serviceLabel;
+        serviceLabel = serviceDoc.name || serviceDoc.title || serviceLabel;
 
         if (serviceSubCategory) {
           // Prefer numeric field; fall back to string parse for legacy data
           serviceTotal =
             serviceSubCategory.priceNumeric != null
               ? serviceSubCategory.priceNumeric / 100
-              : this.parseNumericPrice(
-                  serviceSubCategory.price,
-                );
+              : this.parseNumericPrice(serviceSubCategory.price);
           if (serviceSubCategory.name) {
             serviceLabel = `${serviceDoc.name || serviceLabel} — ${serviceSubCategory.name}`;
           }
@@ -2720,30 +2558,22 @@ export class BookingsService {
 
       for (const usage of visit.partsUsed) {
         if (usage.quantity != null && Number(usage.quantity) <= 0) continue;
-        const quantity =
-          usage.quantity || 1;
+        const quantity = usage.quantity || 1;
 
         let partName = '';
         let cost = 0;
 
         if (usage.warrantyCovered) {
           partName =
-            usage.partName ||
-            usage.sparePartId?.name ||
-            'Warranty replacement';
+            usage.partName || usage.sparePartId?.name || 'Warranty replacement';
 
           cost = 0;
         } else if (usage.isThirdParty) {
-          partName =
-            usage.partName ||
-            'Generic Part';
+          partName = usage.partName || 'Generic Part';
 
           cost = usage.cost || 0;
         } else if (usage.sparePartId) {
-          partName =
-            usage.partName ||
-            usage.sparePartId.name ||
-            'Spare Part';
+          partName = usage.partName || usage.sparePartId.name || 'Spare Part';
 
           cost = await this.visitsService.correctCatalogCost(usage);
         }
@@ -2755,33 +2585,26 @@ export class BookingsService {
           partName,
           quantity,
           cost,
-          isThirdParty:
-            !!usage.isThirdParty,
-          warrantyCovered:
-            !!usage.warrantyCovered,
-          warrantyMonths:
-            Number(usage.warrantyMonths) ||
-            undefined,
-          serialNumber:
-            usage.serialNumber ||
-            undefined,
-          gstRatePercent: usage.gstRatePercent ?? usage.sparePartId?.gstRatePercent,
+          isThirdParty: !!usage.isThirdParty,
+          warrantyCovered: !!usage.warrantyCovered,
+          warrantyMonths: Number(usage.warrantyMonths) || undefined,
+          serialNumber: usage.serialNumber || undefined,
+          gstRatePercent:
+            usage.gstRatePercent ?? usage.sparePartId?.gstRatePercent,
           hsnCode: usage.hsnCode ?? usage.sparePartId?.hsnCode,
         });
       }
     }
 
     // --- Additional Charges ---
-    const additionalCharges =
-      booking.invoiceData
-        ?.additionalCharges || [];
+    const additionalCharges = booking.invoiceData?.additionalCharges || [];
 
-    const additionalTotal =
-      additionalCharges.reduce(
-        (sum: number, c: any) =>
-          sum + Math.round(((Number(c.amount) || 0) + Number.EPSILON) * 100) / 100,
-        0,
-      );
+    const additionalTotal = additionalCharges.reduce(
+      (sum: number, c: any) =>
+        sum +
+        Math.round(((Number(c.amount) || 0) + Number.EPSILON) * 100) / 100,
+      0,
+    );
 
     const placeRecord =
       typeof this.serviceablePincodesService.findActiveByPincode === 'function'
@@ -2811,15 +2634,17 @@ export class BookingsService {
       (booking.invoiceData?.supplyType === 'INTER' ? 'INTER' : 'INTRA');
     const invoiceLines: any[] = [
       ...(serviceTotal > 0
-        ? [{
-            description: serviceLabel,
-            quantity: 1,
-            unitPrice: serviceTotal,
-            taxPercent: serviceRate,
-            classificationCode: sacCode,
-            classificationType: 'SAC' as const,
-            supplyType,
-          }]
+        ? [
+            {
+              description: serviceLabel,
+              quantity: 1,
+              unitPrice: serviceTotal,
+              taxPercent: serviceRate,
+              classificationCode: sacCode,
+              classificationType: 'SAC' as const,
+              supplyType,
+            },
+          ]
         : []),
       ...sparePartsSummary.map((part) => ({
         description: part.partName || 'Spare part',
@@ -2852,7 +2677,10 @@ export class BookingsService {
       requestedDiscount,
       invoiceLines.map((line) => line.quantity * line.unitPrice),
     );
-    const discountAmount = discountShares.reduce((sum, amount) => sum + amount, 0);
+    const discountAmount = discountShares.reduce(
+      (sum, amount) => sum + amount,
+      0,
+    );
     const computedGst = inclusiveInvoiceBreakdown(
       this.gstService,
       invoiceLines.map((line, index) => ({
@@ -2885,21 +2713,17 @@ export class BookingsService {
         };
     const totalAmount = gst.totalAmount;
 
-    const settlement =
-      computeTechnicianSettlement({
-        serviceTotal,
-        serviceTaxPercent: serviceRate,
-        additionalCharges,
-        parts: collectPartsFromVisits(
-          visits as any[],
-        ),
-      });
+    const settlement = computeTechnicianSettlement({
+      serviceTotal,
+      serviceTaxPercent: serviceRate,
+      additionalCharges,
+      parts: collectPartsFromVisits(visits as any[]),
+    });
 
-    const estimatedAmount =
-      resolveFrozenEstimatedAmount(
-        booking.estimatedAmount,
-        serviceTotal,
-      );
+    const estimatedAmount = resolveFrozenEstimatedAmount(
+      booking.estimatedAmount,
+      serviceTotal,
+    );
 
     // Sequential numbering is allocation-once: finalized/historical numbers
     // return early above and are never rewritten here.
@@ -2915,18 +2739,12 @@ export class BookingsService {
           'jobDetails.invoiceNumber': invoiceNumber,
           'invoiceData.invoiceNumber': invoiceNumber,
           'invoiceData.templateVersion': INVOICE_TEMPLATE_VERSION,
-          'invoiceData.generatedAt':
-            new Date(),
-          'invoiceData.partsTotal':
-            partsTotal,
-          'invoiceData.serviceTotal':
-            serviceTotal,
-          'invoiceData.additionalCharges':
-            additionalCharges,
-          'invoiceData.spareParts':
-            sparePartsSummary,
-          'invoiceData.totalAmount':
-            totalAmount,
+          'invoiceData.generatedAt': new Date(),
+          'invoiceData.partsTotal': partsTotal,
+          'invoiceData.serviceTotal': serviceTotal,
+          'invoiceData.additionalCharges': additionalCharges,
+          'invoiceData.spareParts': sparePartsSummary,
+          'invoiceData.totalAmount': totalAmount,
           'invoiceData.lineItems': gst.lineItems.map((line: any) => ({
             ...line,
             grossAmount: line.grossAmount ?? line.amount,
@@ -2948,42 +2766,33 @@ export class BookingsService {
             ...gst.taxConfigurationIssues,
             ...(supplyTypeConfigured
               ? []
-              : ['Place of supply requires verified supplier/customer state configuration']),
+              : [
+                  'Place of supply requires verified supplier/customer state configuration',
+                ]),
           ],
           'invoiceData.classificationIssues': gst.classificationIssues || [],
           'invoiceData.discountAmount': discountAmount,
           'invoiceData.calculationVersion': 2,
-          'invoiceData.technicianNet':
-            settlement.technicianNet,
-          'invoiceData.fixxerNet':
-            settlement.fixxerNet,
+          'invoiceData.technicianNet': settlement.technicianNet,
+          'invoiceData.fixxerNet': settlement.fixxerNet,
           // Client-side invoice printer; keep path stable for ops tooling.
-          'invoiceData.url':
-            `/my-bookings?invoice=${id}`,
+          'invoiceData.url': `/my-bookings?invoice=${id}`,
         },
       })
       .exec();
 
     if (opts.returnDetail === false) {
-      return this.bookingModel
-        .findById(id)
-        .exec() as any;
+      return this.bookingModel.findById(id).exec() as any;
     }
 
     return this.populateBookingDetail(id);
   }
 
-  private isJobFinished(
-    booking: {
-      status?: string;
-      jobClosed?: boolean;
-    },
-  ) {
+  private isJobFinished(booking: { status?: string; jobClosed?: boolean }) {
     return (
       booking.jobClosed === true ||
       booking.status === 'COMPLETED' ||
-      booking.status ===
-        'PAYMENT_COLLECTED'
+      booking.status === 'PAYMENT_COLLECTED'
     );
   }
 
@@ -2996,10 +2805,7 @@ export class BookingsService {
       .updateOne(
         {
           _id: id,
-          $or: [
-            { reviewStatus: { $exists: false } },
-            { reviewStatus: null },
-          ],
+          $or: [{ reviewStatus: { $exists: false } }, { reviewStatus: null }],
         },
         { $set: { reviewStatus: 'PENDING' } },
       )
@@ -3113,25 +2919,15 @@ export class BookingsService {
     return this.populateBookingDetail(saved._id.toString());
   }
 
-  async claimWarranty(
-    id: string,
-    userId: string,
-  ): Promise<any> {
-    const originalBooking =
-      await this.bookingModel
-        .findById(id)
-        .exec();
+  async claimWarranty(id: string, userId: string): Promise<any> {
+    const originalBooking = await this.bookingModel.findById(id).exec();
 
     if (!originalBooking) {
-      throw new NotFoundException(
-        'Booking not found',
-      );
+      throw new NotFoundException('Booking not found');
     }
 
     if (String(originalBooking.userId) !== String(userId)) {
-      throw new NotFoundException(
-        'Booking not found',
-      );
+      throw new NotFoundException('Booking not found');
     }
 
     if (!this.isJobFinished(originalBooking)) {
@@ -3144,16 +2940,9 @@ export class BookingsService {
       await this.lockServiceWarranty(id);
     }
 
-    const refreshed =
-      await this.bookingModel
-        .findById(id)
-        .exec();
+    const refreshed = await this.bookingModel.findById(id).exec();
 
-    if (
-      !refreshed?.warrantyExpiry ||
-      new Date() >
-        refreshed.warrantyExpiry
-    ) {
+    if (!refreshed?.warrantyExpiry || new Date() > refreshed.warrantyExpiry) {
       throw new BadRequestException(
         'Warranty has expired or is not applicable',
       );
@@ -3161,39 +2950,29 @@ export class BookingsService {
 
     if (
       originalBooking.claimBookingIds &&
-      originalBooking.claimBookingIds.length >
-        0
+      originalBooking.claimBookingIds.length > 0
     ) {
       throw new BadRequestException(
         'A warranty claim has already been initiated for this booking.',
       );
     }
 
-    const claimBooking =
-      new this.bookingModel({
-        userId: originalBooking.userId,
-        serviceId:
-          originalBooking.serviceId,
-        subCategoryId:
-          originalBooking.subCategoryId,
-        contactPhone:
-          originalBooking.contactPhone,
-        addressData:
-          originalBooking.addressData,
-        description: `WARRANTY CLAIM for Booking #${id.slice(-6).toUpperCase()}. Original Issue: ${originalBooking.description}`,
-        status: 'PENDING',
-        serviceType: 'WARRANTY_CHECK',
-        paymentStatus:
-          'WARRANTY_SERVICE',
-        parentId:
-          originalBooking._id,
-        productDetails:
-          originalBooking.productDetails,
-        dispatchStatus: 'OPEN',
-      });
+    const claimBooking = new this.bookingModel({
+      userId: originalBooking.userId,
+      serviceId: originalBooking.serviceId,
+      subCategoryId: originalBooking.subCategoryId,
+      contactPhone: originalBooking.contactPhone,
+      addressData: originalBooking.addressData,
+      description: `WARRANTY CLAIM for Booking #${id.slice(-6).toUpperCase()}. Original Issue: ${originalBooking.description}`,
+      status: 'PENDING',
+      serviceType: 'WARRANTY_CHECK',
+      paymentStatus: 'WARRANTY_SERVICE',
+      parentId: originalBooking._id,
+      productDetails: originalBooking.productDetails,
+      dispatchStatus: 'OPEN',
+    });
 
-    const saved =
-      await claimBooking.save();
+    const saved = await claimBooking.save();
 
     await this.bookingModel
       .findByIdAndUpdate(id, {
@@ -3203,114 +2982,72 @@ export class BookingsService {
       })
       .exec();
 
-    void this.jobDispatch.broadcastJob(
-      saved._id.toString(),
-    );
+    void this.jobDispatch.broadcastJob(saved._id.toString());
 
-    return this.populateBookingDetail(
-      saved._id.toString(),
-    );
+    return this.populateBookingDetail(saved._id.toString());
   }
 
   async getFixxerRevenueStats() {
     // Paid tech collections + admin-finalized COMPLETED/billed jobs (invoice may exist while paymentStatus is still UNPAID).
-    const paid =
-      await this.bookingModel
-        .find({
-          $or: [
-            {
-              paymentStatus: {
-                $in: [
-                  'PAID_CASH',
-                  'PAID_ONLINE',
-                ],
-              },
+    const paid = await this.bookingModel
+      .find({
+        $or: [
+          {
+            paymentStatus: {
+              $in: ['PAID_CASH', 'PAID_ONLINE'],
             },
-            {
-              status: {
-                $in: [
-                  'PAYMENT_COLLECTED',
-                  'COMPLETED',
-                ],
-              },
+          },
+          {
+            status: {
+              $in: ['PAYMENT_COLLECTED', 'COMPLETED'],
             },
-            {
-              paidAt: {
-                $exists: true,
-                $ne: null,
-              },
+          },
+          {
+            paidAt: {
+              $exists: true,
+              $ne: null,
             },
-            { isBilled: true },
-          ],
-        })
-        .select(
-          '_id paidAt jobClosedAt updatedAt invoiceData paymentStatus jobPaymentMethod isBilled status',
-        )
-        .lean()
-        .exec();
+          },
+          { isBilled: true },
+        ],
+      })
+      .select(
+        '_id paidAt jobClosedAt updatedAt invoiceData paymentStatus jobPaymentMethod isBilled status',
+      )
+      .lean()
+      .exec();
 
-    const ids = paid.map((b) =>
-      String(b._id),
-    );
+    const ids = paid.map((b) => String(b._id));
 
-    const visits =
-      await this.visitsService.findByBookingIds(
-        ids,
-      );
+    const visits = await this.visitsService.findByBookingIds(ids);
 
-    const visitsByBooking =
-      new Map<string, any[]>();
+    const visitsByBooking = new Map<string, any[]>();
 
     for (const visit of visits as any[]) {
-      const bid = String(
-        visit.bookingId,
-      );
+      const bid = String(visit.bookingId);
 
-      if (
-        !visitsByBooking.has(bid)
-      ) {
-        visitsByBooking.set(
-          bid,
-          [],
-        );
+      if (!visitsByBooking.has(bid)) {
+        visitsByBooking.set(bid, []);
       }
 
-      visitsByBooking
-        .get(bid)!
-        .push(visit);
+      visitsByBooking.get(bid)!.push(visit);
     }
 
     const now = new Date();
 
-    const startOfDay =
-      new Date(now);
+    const startOfDay = new Date(now);
 
-    startOfDay.setHours(
-      0,
-      0,
-      0,
-      0,
-    );
+    startOfDay.setHours(0, 0, 0, 0);
 
-    const startOfWeek =
-      new Date(startOfDay);
+    const startOfWeek = new Date(startOfDay);
 
-    const weekday =
-      startOfWeek.getDay();
+    const weekday = startOfWeek.getDay();
 
     startOfWeek.setDate(
-      startOfWeek.getDate() -
-        (weekday === 0
-          ? 6
-          : weekday - 1),
+      startOfWeek.getDate() - (weekday === 0 ? 6 : weekday - 1),
     );
 
-    const startOfMonth =
-      new Date(
-        now.getFullYear(),
-        now.getMonth(),
-        1,
-      );
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
     // customerTotal is what customers paid (with GST); customerTotalExTax is the
     // same money minus GST on the invoice (GST is owed to the government).
@@ -3349,153 +3086,97 @@ export class BookingsService {
       },
     ) => {
       bucket.collections += 1;
-      bucket.customerTotal +=
-        row.customerTotal;
+      bucket.customerTotal += row.customerTotal;
       bucket.taxAmount += row.taxAmount;
       bucket.customerTotalExTax += row.customerTotalExTax;
-      bucket.fixxerNet +=
-        row.fixxerNet;
-      bucket.technicianNet +=
-        row.technicianNet;
+      bucket.fixxerNet += row.fixxerNet;
+      bucket.technicianNet += row.technicianNet;
     };
 
-    for (
-      const booking of paid as any[]
-    ) {
-      const invoice =
-        booking.invoiceData || {};
+    for (const booking of paid as any[]) {
+      const invoice = booking.invoiceData || {};
 
-      let customerTotal =
-        Number(
-          invoice.totalAmount,
-        ) || 0;
+      let customerTotal = Number(invoice.totalAmount) || 0;
 
-      let fixxerNet =
-        invoice.fixxerNet;
+      let fixxerNet = invoice.fixxerNet;
 
-      let technicianNet =
-        invoice.technicianNet;
+      let technicianNet = invoice.technicianNet;
 
-      if (
-        fixxerNet == null ||
-        technicianNet == null
-      ) {
-        const settlement =
-          computeTechnicianSettlement(
-            {
-              serviceTotal:
-                invoice.serviceTotal ||
-                0,
-              additionalCharges:
-                invoice.additionalCharges ||
-                [],
-              parts:
-                collectPartsFromVisits(
-                  visitsByBooking.get(
-                    String(
-                      booking._id,
-                    ),
-                  ) || [],
-                ),
-            },
-          );
+      if (fixxerNet == null || technicianNet == null) {
+        const settlement = computeTechnicianSettlement({
+          serviceTotal: invoice.serviceTotal || 0,
+          additionalCharges: invoice.additionalCharges || [],
+          parts: collectPartsFromVisits(
+            visitsByBooking.get(String(booking._id)) || [],
+          ),
+        });
 
         // The invoice total is what was billed; the split is only a fallback.
-        customerTotal =
-          customerTotal ||
-          settlement.customerTotal;
+        customerTotal = customerTotal || settlement.customerTotal;
 
-        fixxerNet =
-          settlement.fixxerNet;
+        fixxerNet = settlement.fixxerNet;
 
-        technicianNet =
-          settlement.technicianNet;
+        technicianNet = settlement.technicianNet;
       }
 
       fixxerNet = Number(fixxerNet) || 0;
       technicianNet = Number(technicianNet) || 0;
       customerTotal = Number(customerTotal) || 0;
-      const taxAmount = Math.min(customerTotal, Math.max(0, Number(invoice.taxAmount) || 0));
-      const customerTotalExTax = Math.round((customerTotal - taxAmount) * 100) / 100;
+      const taxAmount = Math.min(
+        customerTotal,
+        Math.max(0, Number(invoice.taxAmount) || 0),
+      );
+      const customerTotalExTax =
+        Math.round((customerTotal - taxAmount) * 100) / 100;
 
       // Skip empty shells (COMPLETED with no invoice yet).
-      if (
-        customerTotal <= 0 &&
-        fixxerNet <= 0 &&
-        technicianNet <= 0
-      ) {
+      if (customerTotal <= 0 && fixxerNet <= 0 && technicianNet <= 0) {
         continue;
       }
 
-      const collectedAt =
-        new Date(
-          booking.paidAt ||
-            booking.jobClosedAt ||
-            invoice.generatedAt ||
-            booking.updatedAt ||
-            now,
-        );
+      const collectedAt = new Date(
+        booking.paidAt ||
+          booking.jobClosedAt ||
+          invoice.generatedAt ||
+          booking.updatedAt ||
+          now,
+      );
 
       const row = {
-        bookingId: String(
-          booking._id,
-        ),
+        bookingId: String(booking._id),
         collectedAt,
         customerTotal,
         taxAmount,
         customerTotalExTax,
         fixxerNet,
         technicianNet,
-        paymentMethod:
-          booking.jobPaymentMethod ||
-          booking.paymentStatus,
+        paymentMethod: booking.jobPaymentMethod || booking.paymentStatus,
       };
 
       recent.push(row);
 
-      if (
-        collectedAt >= startOfDay
-      ) {
+      if (collectedAt >= startOfDay) {
         add(daily, row);
       }
 
-      if (
-        collectedAt >= startOfWeek
-      ) {
+      if (collectedAt >= startOfWeek) {
         add(weekly, row);
       }
 
-      if (
-        collectedAt >= startOfMonth
-      ) {
+      if (collectedAt >= startOfMonth) {
         add(monthly, row);
       }
     }
 
-    recent.sort(
-      (a, b) =>
-        b.collectedAt.getTime() -
-        a.collectedAt.getTime(),
-    );
+    recent.sort((a, b) => b.collectedAt.getTime() - a.collectedAt.getTime());
 
-    const roundBucket = (
-      b: typeof empty,
-    ) => ({
+    const roundBucket = (b: typeof empty) => ({
       collections: b.collections,
-      customerTotal:
-        Math.round(
-          b.customerTotal * 100,
-        ) / 100,
+      customerTotal: Math.round(b.customerTotal * 100) / 100,
       taxAmount: Math.round(b.taxAmount * 100) / 100,
       customerTotalExTax: Math.round(b.customerTotalExTax * 100) / 100,
-      fixxerNet:
-        Math.round(
-          b.fixxerNet * 100,
-        ) / 100,
-      technicianNet:
-        Math.round(
-          b.technicianNet * 100,
-        ) / 100,
+      fixxerNet: Math.round(b.fixxerNet * 100) / 100,
+      technicianNet: Math.round(b.technicianNet * 100) / 100,
     });
 
     return {
@@ -3506,40 +3187,30 @@ export class BookingsService {
     };
   }
 
-  async countByStatus(): Promise<
-    Record<string, number>
-  > {
-    const results =
-      await this.bookingModel
-        .aggregate([
-          {
-            $group: {
-              _id: '$status',
-              count: {
-                $sum: 1,
-              },
+  async countByStatus(): Promise<Record<string, number>> {
+    const results = await this.bookingModel
+      .aggregate([
+        {
+          $group: {
+            _id: '$status',
+            count: {
+              $sum: 1,
             },
           },
-        ])
-        .exec();
+        },
+      ])
+      .exec();
 
-    const counts: Record<
-      string,
-      number
-    > = {};
+    const counts: Record<string, number> = {};
 
-    results.forEach(
-      (r: any) => {
-        counts[r._id] = r.count;
-      },
-    );
+    results.forEach((r: any) => {
+      counts[r._id] = r.count;
+    });
 
     return counts;
   }
 
   async countAll(): Promise<number> {
-    return this.bookingModel
-      .countDocuments()
-      .exec();
+    return this.bookingModel.countDocuments().exec();
   }
 }

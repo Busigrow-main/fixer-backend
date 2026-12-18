@@ -10,10 +10,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { randomUUID } from 'crypto';
 import { Model, Types } from 'mongoose';
 
-import {
-  Earning,
-  EarningDocument,
-} from '../schemas/earning.schema';
+import { Earning, EarningDocument } from '../schemas/earning.schema';
 import {
   Settlement,
   SettlementDocument,
@@ -48,8 +45,12 @@ const TERMINAL_SETTLEMENT_STATUSES = [
 type AuthenticatedAdmin = { userId: string };
 
 function isDuplicateKeyError(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'code' in error &&
-    (error as { code?: number }).code === 11000;
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: number }).code === 11000
+  );
 }
 
 function businessDate(at: Date): string {
@@ -59,14 +60,19 @@ function businessDate(at: Date): string {
     month: '2-digit',
     day: '2-digit',
   }).formatToParts(at);
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  const values = Object.fromEntries(
+    parts.map((part) => [part.type, part.value]),
+  );
   return `${values.year}-${values.month}-${values.day}`;
 }
 
 function parseBusinessDate(value: string): Date {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) throw new BadRequestException('settlementDate must use YYYY-MM-DD');
-  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  if (!match)
+    throw new BadRequestException('settlementDate must use YYYY-MM-DD');
+  const date = new Date(
+    Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])),
+  );
   if (date.toISOString().slice(0, 10) !== value) {
     throw new BadRequestException('settlementDate is invalid');
   }
@@ -82,7 +88,10 @@ function previousBusinessDate(at: Date): string {
 function windowForBusinessDate(settlementDate: string) {
   const utcDate = parseBusinessDate(settlementDate);
   const startAt = new Date(utcDate.getTime() - (5 * 60 + 30) * 60 * 1000);
-  return { startAt, cutoffAt: new Date(startAt.getTime() + 24 * 60 * 60 * 1000) };
+  return {
+    startAt,
+    cutoffAt: new Date(startAt.getTime() + 24 * 60 * 60 * 1000),
+  };
 }
 
 @Injectable()
@@ -107,25 +116,32 @@ export class SettlementsService {
       throw new BadRequestException('cutoffAt is invalid');
     }
     if (requestedSettlementDate && anchorAt) {
-      throw new BadRequestException('Provide settlementDate or cutoffAt, not both');
+      throw new BadRequestException(
+        'Provide settlementDate or cutoffAt, not both',
+      );
     }
-    const settlementDate = requestedSettlementDate || previousBusinessDate(anchorAt || new Date());
+    const settlementDate =
+      requestedSettlementDate || previousBusinessDate(anchorAt || new Date());
     parseBusinessDate(settlementDate);
     const window = windowForBusinessDate(settlementDate);
-    const technicianIds = await this.earningModel.distinct('technicianId', {
-      earnedAt: { $gte: window.startAt, $lt: window.cutoffAt },
-    }).exec();
+    const technicianIds = await this.earningModel
+      .distinct('technicianId', {
+        earnedAt: { $gte: window.startAt, $lt: window.cutoffAt },
+      })
+      .exec();
     const prepared = [];
     const errors: Array<{ technicianId: string; reason: string }> = [];
 
     for (const technicianId of technicianIds) {
       try {
-        prepared.push(await this.prepareTechnician(
-          String(technicianId),
-          settlementDate,
-          window.cutoffAt,
-          preparedBy,
-        ));
+        prepared.push(
+          await this.prepareTechnician(
+            String(technicianId),
+            settlementDate,
+            window.cutoffAt,
+            preparedBy,
+          ),
+        );
       } catch (error) {
         this.logger.error(
           `Settlement preparation failed for technician ${String(technicianId)}`,
@@ -133,7 +149,8 @@ export class SettlementsService {
         );
         errors.push({
           technicianId: String(technicianId),
-          reason: 'Preparation failed; inspect the settlement audit trail for details.',
+          reason:
+            'Preparation failed; inspect the settlement audit trail for details.',
         });
       }
     }
@@ -162,39 +179,45 @@ export class SettlementsService {
     const leaseUntil = new Date(Date.now() + PREPARATION_LEASE_MS);
     let settlement: SettlementDocument | null;
     try {
-      settlement = await this.settlementModel.findOneAndUpdate(
-        { technicianId: technicianObjectId, settlementDate },
-        {
-          $setOnInsert: {
-            technicianId: technicianObjectId,
-            settlementDate,
-            cutoffAt,
-            totalEarnings: 0,
-            adjustments: 0,
-            netPayable: 0,
-            currency: 'INR',
-            status: SettlementStatus.PREPARING,
-            paymentStatus: SettlementPaymentStatus.NOT_INITIATED,
-            reconciliationStatus: SettlementReconciliationStatus.PENDING,
-            ...(preparedById ? { preparedBy: preparedById } : {}),
-            auditTrail: [{
-              action: 'PREPARATION_STARTED',
-              ...(preparedById ? { performedBy: preparedById } : {}),
-              performedAt: new Date(),
-              metadata: { cutoffAt },
-            }],
-            preparationToken: token,
-            preparationLeaseUntil: leaseUntil,
+      settlement = await this.settlementModel
+        .findOneAndUpdate(
+          { technicianId: technicianObjectId, settlementDate },
+          {
+            $setOnInsert: {
+              technicianId: technicianObjectId,
+              settlementDate,
+              cutoffAt,
+              totalEarnings: 0,
+              adjustments: 0,
+              netPayable: 0,
+              currency: 'INR',
+              status: SettlementStatus.PREPARING,
+              paymentStatus: SettlementPaymentStatus.NOT_INITIATED,
+              reconciliationStatus: SettlementReconciliationStatus.PENDING,
+              ...(preparedById ? { preparedBy: preparedById } : {}),
+              auditTrail: [
+                {
+                  action: 'PREPARATION_STARTED',
+                  ...(preparedById ? { performedBy: preparedById } : {}),
+                  performedAt: new Date(),
+                  metadata: { cutoffAt },
+                },
+              ],
+              preparationToken: token,
+              preparationLeaseUntil: leaseUntil,
+            },
           },
-        },
-        { upsert: true, new: true },
-      ).exec();
+          { upsert: true, new: true },
+        )
+        .exec();
     } catch (error) {
       if (!isDuplicateKeyError(error)) throw error;
-      settlement = await this.settlementModel.findOne({
-        technicianId: technicianObjectId,
-        settlementDate,
-      }).exec();
+      settlement = await this.settlementModel
+        .findOne({
+          technicianId: technicianObjectId,
+          settlementDate,
+        })
+        .exec();
     }
 
     if (!settlement) {
@@ -214,37 +237,42 @@ export class SettlementsService {
       return settlement;
     }
 
-    const acquired = await this.settlementModel.findOneAndUpdate(
-      {
-        _id: settlement._id,
-        status: {
-          $in: [SettlementStatus.PREPARING, SettlementStatus.PREPARATION_FAILED],
+    const acquired = await this.settlementModel
+      .findOneAndUpdate(
+        {
+          _id: settlement._id,
+          status: {
+            $in: [
+              SettlementStatus.PREPARING,
+              SettlementStatus.PREPARATION_FAILED,
+            ],
+          },
+          $or: [
+            { preparationLeaseUntil: { $exists: false } },
+            { preparationLeaseUntil: { $lte: new Date() } },
+            { preparationToken: token },
+          ],
         },
-        $or: [
-          { preparationLeaseUntil: { $exists: false } },
-          { preparationLeaseUntil: { $lte: new Date() } },
-          { preparationToken: token },
-        ],
-      },
-      {
-        $set: {
-          status: SettlementStatus.PREPARING,
-          cutoffAt,
-          ...(preparedById ? { preparedBy: preparedById } : {}),
-          preparationToken: token,
-          preparationLeaseUntil: leaseUntil,
-        },
-        $push: {
-          auditTrail: {
-            action: 'PREPARATION_STARTED',
-            ...(preparedById ? { performedBy: preparedById } : {}),
-            performedAt: new Date(),
-            metadata: { cutoffAt, recovery: true },
+        {
+          $set: {
+            status: SettlementStatus.PREPARING,
+            cutoffAt,
+            ...(preparedById ? { preparedBy: preparedById } : {}),
+            preparationToken: token,
+            preparationLeaseUntil: leaseUntil,
+          },
+          $push: {
+            auditTrail: {
+              action: 'PREPARATION_STARTED',
+              ...(preparedById ? { performedBy: preparedById } : {}),
+              performedAt: new Date(),
+              metadata: { cutoffAt, recovery: true },
+            },
           },
         },
-      },
-      { new: true },
-    ).exec();
+        { new: true },
+      )
+      .exec();
 
     if (!acquired) {
       return settlement;
@@ -252,10 +280,12 @@ export class SettlementsService {
     settlement = acquired;
 
     try {
-      const existingFinalized = await this.settlementItemModel.countDocuments({
-        settlementId: settlement._id,
-        claimStatus: SettlementItemClaimStatus.FINALIZED,
-      }).exec();
+      const existingFinalized = await this.settlementItemModel
+        .countDocuments({
+          settlementId: settlement._id,
+          claimStatus: SettlementItemClaimStatus.FINALIZED,
+        })
+        .exec();
 
       if (existingFinalized === 0) {
         await this.claimEligibleEarnings(
@@ -266,66 +296,87 @@ export class SettlementsService {
         );
       }
 
-      const items = await this.settlementItemModel.find({
-        settlementId: settlement._id,
-        claimStatus: {
-          $in: [
-            SettlementItemClaimStatus.CLAIMED,
-            SettlementItemClaimStatus.FINALIZED,
-          ],
-        },
-      }).lean().exec();
-      const totalEarnings = items.reduce((total, item) => total + item.amount, 0);
-
-      await this.settlementItemModel.updateMany(
-        {
+      const items = await this.settlementItemModel
+        .find({
           settlementId: settlement._id,
-          claimStatus: SettlementItemClaimStatus.CLAIMED,
-        },
-        { $set: { claimStatus: SettlementItemClaimStatus.FINALIZED } },
-      ).exec();
+          claimStatus: {
+            $in: [
+              SettlementItemClaimStatus.CLAIMED,
+              SettlementItemClaimStatus.FINALIZED,
+            ],
+          },
+        })
+        .lean()
+        .exec();
+      const totalEarnings = items.reduce(
+        (total, item) => total + item.amount,
+        0,
+      );
 
-      return await this.settlementModel.findOneAndUpdate(
-        { _id: settlement._id, preparationToken: token },
-        {
-          $set: {
-            status: SettlementStatus.PREPARED,
-            totalEarnings,
-            netPayable: totalEarnings + settlement.adjustments,
+      await this.settlementItemModel
+        .updateMany(
+          {
+            settlementId: settlement._id,
+            claimStatus: SettlementItemClaimStatus.CLAIMED,
           },
-          $unset: {
-            preparationToken: 1,
-            preparationLeaseUntil: 1,
-          },
-          $push: {
-            auditTrail: {
-              action: 'PREPARED',
-              performedAt: new Date(),
-              metadata: { itemCount: items.length, totalEarnings },
+          { $set: { claimStatus: SettlementItemClaimStatus.FINALIZED } },
+        )
+        .exec();
+
+      return await this.settlementModel
+        .findOneAndUpdate(
+          { _id: settlement._id, preparationToken: token },
+          {
+            $set: {
+              status: SettlementStatus.PREPARED,
+              totalEarnings,
+              netPayable: totalEarnings + settlement.adjustments,
+            },
+            $unset: {
+              preparationToken: 1,
+              preparationLeaseUntil: 1,
+            },
+            $push: {
+              auditTrail: {
+                action: 'PREPARED',
+                performedAt: new Date(),
+                metadata: { itemCount: items.length, totalEarnings },
+              },
             },
           },
-        },
-        { new: true },
-      ).exec();
+          { new: true },
+        )
+        .exec();
     } catch (error) {
-      await this.settlementModel.updateOne(
-        { _id: settlement._id, preparationToken: token },
-        {
-          $set: {
-            status: SettlementStatus.PREPARATION_FAILED,
-            preparationFailureReason: error instanceof Error ? error.message : 'Unknown preparation error',
-          },
-          $unset: { preparationToken: 1, preparationLeaseUntil: 1 },
-          $push: {
-            auditTrail: {
-              action: 'PREPARATION_FAILED',
-              performedAt: new Date(),
-              reason: error instanceof Error ? error.message : 'Unknown preparation error',
+      await this.settlementModel
+        .updateOne(
+          { _id: settlement._id, preparationToken: token },
+          {
+            $set: {
+              status: SettlementStatus.PREPARATION_FAILED,
+              preparationFailureReason:
+                error instanceof Error
+                  ? error.message
+                  : 'Unknown preparation error',
+            },
+            $unset: { preparationToken: 1, preparationLeaseUntil: 1 },
+            $push: {
+              auditTrail: {
+                action: 'PREPARATION_FAILED',
+                performedAt: new Date(),
+                reason:
+                  error instanceof Error
+                    ? error.message
+                    : 'Unknown preparation error',
+              },
             },
           },
-        },
-      ).exec();
-      this.logger.error(`Settlement preparation failed for ${technicianId}`, error);
+        )
+        .exec();
+      this.logger.error(
+        `Settlement preparation failed for ${technicianId}`,
+        error,
+      );
       throw error;
     }
   }
@@ -336,28 +387,40 @@ export class SettlementsService {
     startAt: Date,
     cutoffAt: Date,
   ) {
-    const existingClaims = await this.settlementItemModel.find({
-      technicianId,
-      claimStatus: {
-        $in: [
-          SettlementItemClaimStatus.CLAIMED,
-          SettlementItemClaimStatus.FINALIZED,
-        ],
-      },
-    }).select({ earningId: 1 }).lean().exec();
-    const claimedIds = new Set(existingClaims.map((item) => String(item.earningId)));
+    const existingClaims = await this.settlementItemModel
+      .find({
+        technicianId,
+        claimStatus: {
+          $in: [
+            SettlementItemClaimStatus.CLAIMED,
+            SettlementItemClaimStatus.FINALIZED,
+          ],
+        },
+      })
+      .select({ earningId: 1 })
+      .lean()
+      .exec();
+    const claimedIds = new Set(
+      existingClaims.map((item) => String(item.earningId)),
+    );
     // Earnings released by a rejected/cancelled batch carry forward to the next batch.
-    const releasedIds = await this.settlementItemModel.distinct('earningId', {
-      technicianId,
-      claimStatus: SettlementItemClaimStatus.RELEASED,
-    }).exec();
-    const earnings = await this.earningModel.find({
-      technicianId,
-      $or: [
-        { earnedAt: { $gte: startAt, $lt: cutoffAt } },
-        { _id: { $in: releasedIds }, earnedAt: { $lt: cutoffAt } },
-      ],
-    }).sort({ earnedAt: 1, _id: 1 }).lean().exec();
+    const releasedIds = await this.settlementItemModel
+      .distinct('earningId', {
+        technicianId,
+        claimStatus: SettlementItemClaimStatus.RELEASED,
+      })
+      .exec();
+    const earnings = await this.earningModel
+      .find({
+        technicianId,
+        $or: [
+          { earnedAt: { $gte: startAt, $lt: cutoffAt } },
+          { _id: { $in: releasedIds }, earnedAt: { $lt: cutoffAt } },
+        ],
+      })
+      .sort({ earnedAt: 1, _id: 1 })
+      .lean()
+      .exec();
 
     for (const earning of earnings) {
       if (claimedIds.has(String(earning._id))) continue;
@@ -381,14 +444,25 @@ export class SettlementsService {
   }
 
   async list() {
-    return this.settlementModel.find().sort({ settlementDate: -1, createdAt: -1 }).lean().exec();
+    return this.settlementModel
+      .find()
+      .sort({ settlementDate: -1, createdAt: -1 })
+      .lean()
+      .exec();
   }
 
   async getById(id: string) {
     const settlementId = this.toObjectId(id, 'settlement ID');
-    const settlement = await this.settlementModel.findById(settlementId).lean().exec();
+    const settlement = await this.settlementModel
+      .findById(settlementId)
+      .lean()
+      .exec();
     if (!settlement) throw new NotFoundException('Settlement not found');
-    const items = await this.settlementItemModel.find({ settlementId }).sort({ earnedAt: 1 }).lean().exec();
+    const items = await this.settlementItemModel
+      .find({ settlementId })
+      .sort({ earnedAt: 1 })
+      .lean()
+      .exec();
     return { ...settlement, items };
   }
 
@@ -396,24 +470,38 @@ export class SettlementsService {
     const adminId = this.toObjectId(admin.userId, 'admin ID');
     const settlementId = this.toObjectId(id, 'settlement ID');
     const now = new Date();
-    const result = await this.settlementModel.findOneAndUpdate(
-      {
-        _id: settlementId,
-        status: SettlementStatus.PREPARED,
-        preparedBy: { $ne: adminId },
-        'adjustmentEntries.performedBy': { $ne: adminId },
-      },
-      {
-        $set: { status: SettlementStatus.APPROVED, approvedBy: adminId, approvedAt: now },
-        $push: { auditTrail: { action: 'APPROVED', performedBy: adminId, performedAt: now } },
-      },
-      { new: true },
-    ).exec();
+    const result = await this.settlementModel
+      .findOneAndUpdate(
+        {
+          _id: settlementId,
+          status: SettlementStatus.PREPARED,
+          preparedBy: { $ne: adminId },
+          'adjustmentEntries.performedBy': { $ne: adminId },
+        },
+        {
+          $set: {
+            status: SettlementStatus.APPROVED,
+            approvedBy: adminId,
+            approvedAt: now,
+          },
+          $push: {
+            auditTrail: {
+              action: 'APPROVED',
+              performedBy: adminId,
+              performedAt: now,
+            },
+          },
+        },
+        { new: true },
+      )
+      .exec();
     if (result) return result;
 
-    const existing = await this.settlementModel.findById(settlementId)
+    const existing = await this.settlementModel
+      .findById(settlementId)
       .select({ status: 1, preparedBy: 1, adjustmentEntries: 1 })
-      .lean().exec();
+      .lean()
+      .exec();
     if (!existing) throw new NotFoundException('Settlement not found');
     if (existing.status === SettlementStatus.PREPARED) {
       const isPreparer = String(existing.preparedBy || '') === String(adminId);
@@ -421,7 +509,9 @@ export class SettlementsService {
         (entry) => String(entry.performedBy) === String(adminId),
       );
       if (isPreparer || authoredAdjustment) {
-        throw new ForbiddenException('Settlement maker cannot approve their own settlement');
+        throw new ForbiddenException(
+          'Settlement maker cannot approve their own settlement',
+        );
       }
     }
     throw new ConflictException(
@@ -429,7 +519,11 @@ export class SettlementsService {
     );
   }
 
-  async markPayable(id: string, dto: MarkSettlementPayableDto, admin: AuthenticatedAdmin) {
+  async markPayable(
+    id: string,
+    dto: MarkSettlementPayableDto,
+    admin: AuthenticatedAdmin,
+  ) {
     const adminId = this.toObjectId(admin.userId, 'admin ID');
     return this.transition(id, SettlementStatus.APPROVED, {
       $set: { status: SettlementStatus.PAYABLE },
@@ -451,44 +545,54 @@ export class SettlementsService {
   ) {
     const adminId = this.toObjectId(admin.userId, 'admin ID');
     if (!Number.isFinite(dto.amount) || dto.amount === 0) {
-      throw new BadRequestException('Adjustment amount must be a non-zero number');
+      throw new BadRequestException(
+        'Adjustment amount must be a non-zero number',
+      );
     }
     const reason = dto.reason.trim();
     if (!reason) throw new BadRequestException('Adjustment reason is required');
     const idempotencyKey = dto.idempotencyKey?.trim();
-    if (!idempotencyKey) throw new BadRequestException('Adjustment idempotency key is required');
+    if (!idempotencyKey)
+      throw new BadRequestException('Adjustment idempotency key is required');
     const settlementId = this.toObjectId(id, 'settlement ID');
-    const result = await this.settlementModel.findOneAndUpdate(
-      {
-        _id: settlementId,
-        status: { $in: [SettlementStatus.APPROVED, SettlementStatus.PAYABLE] },
-        netPayable: { $gte: Math.max(0, -dto.amount) },
-        'adjustmentEntries.idempotencyKey': { $ne: idempotencyKey },
-      },
-      {
-        $inc: { adjustments: dto.amount, netPayable: dto.amount },
-        $set: { status: SettlementStatus.PREPARED },
-        $push: {
-          adjustmentEntries: {
-            idempotencyKey,
-            amount: dto.amount,
-            reason,
-            performedBy: adminId,
-            performedAt: new Date(),
+    const result = await this.settlementModel
+      .findOneAndUpdate(
+        {
+          _id: settlementId,
+          status: {
+            $in: [SettlementStatus.APPROVED, SettlementStatus.PAYABLE],
           },
-          auditTrail: {
-            action: 'ADJUSTMENT_ADDED',
-            performedBy: adminId,
-            performedAt: new Date(),
-            reason,
-            metadata: { amount: dto.amount },
+          netPayable: { $gte: Math.max(0, -dto.amount) },
+          'adjustmentEntries.idempotencyKey': { $ne: idempotencyKey },
+        },
+        {
+          $inc: { adjustments: dto.amount, netPayable: dto.amount },
+          $set: { status: SettlementStatus.PREPARED },
+          $push: {
+            adjustmentEntries: {
+              idempotencyKey,
+              amount: dto.amount,
+              reason,
+              performedBy: adminId,
+              performedAt: new Date(),
+            },
+            auditTrail: {
+              action: 'ADJUSTMENT_ADDED',
+              performedBy: adminId,
+              performedAt: new Date(),
+              reason,
+              metadata: { amount: dto.amount },
+            },
           },
         },
-      },
-      { new: true },
-    ).exec();
+        { new: true },
+      )
+      .exec();
     if (result) return result;
-    const existing = await this.settlementModel.findById(settlementId).lean().exec();
+    const existing = await this.settlementModel
+      .findById(settlementId)
+      .lean()
+      .exec();
     if (!existing) throw new NotFoundException('Settlement not found');
     const priorAdjustment = (existing.adjustmentEntries || []).find(
       (entry) => entry.idempotencyKey === idempotencyKey,
@@ -498,49 +602,95 @@ export class SettlementsService {
         Number(priorAdjustment.amount) === dto.amount &&
         priorAdjustment.reason === reason &&
         String(priorAdjustment.performedBy) === String(adminId)
-      ) return existing;
-      throw new ConflictException('Adjustment idempotency key was already used for a different adjustment');
+      )
+        return existing;
+      throw new ConflictException(
+        'Adjustment idempotency key was already used for a different adjustment',
+      );
     }
-    if (![SettlementStatus.APPROVED, SettlementStatus.PAYABLE].includes(existing.status)) {
-      throw new ConflictException('Adjustments are only allowed after approval and before payment');
+    if (
+      ![SettlementStatus.APPROVED, SettlementStatus.PAYABLE].includes(
+        existing.status,
+      )
+    ) {
+      throw new ConflictException(
+        'Adjustments are only allowed after approval and before payment',
+      );
     }
-    throw new ConflictException('Adjustment cannot reduce the payable amount below zero');
+    throw new ConflictException(
+      'Adjustment cannot reduce the payable amount below zero',
+    );
   }
 
   async reject(id: string, reason: string, admin: AuthenticatedAdmin) {
     const adminId = this.toObjectId(admin.userId, 'admin ID');
     const settlementId = this.toObjectId(id, 'settlement ID');
-    const result = await this.settlementModel.findOneAndUpdate(
-      { _id: settlementId, status: SettlementStatus.PREPARED },
-      {
-        $set: { status: SettlementStatus.REJECTED, rejectedBy: adminId, rejectedAt: new Date(), rejectionReason: reason },
-        $push: { auditTrail: { action: 'REJECTED', performedBy: adminId, performedAt: new Date(), reason } },
-      },
-      { new: true },
-    ).exec();
+    const result = await this.settlementModel
+      .findOneAndUpdate(
+        { _id: settlementId, status: SettlementStatus.PREPARED },
+        {
+          $set: {
+            status: SettlementStatus.REJECTED,
+            rejectedBy: adminId,
+            rejectedAt: new Date(),
+            rejectionReason: reason,
+          },
+          $push: {
+            auditTrail: {
+              action: 'REJECTED',
+              performedBy: adminId,
+              performedAt: new Date(),
+              reason,
+            },
+          },
+        },
+        { new: true },
+      )
+      .exec();
     if (!result) {
-      const existing = await this.settlementModel.findById(settlementId).select({ status: 1 }).lean().exec();
+      const existing = await this.settlementModel
+        .findById(settlementId)
+        .select({ status: 1 })
+        .lean()
+        .exec();
       if (!existing) throw new NotFoundException('Settlement not found');
-      throw new ConflictException(`Settlement must be PREPARED, but is ${existing.status}`);
+      throw new ConflictException(
+        `Settlement must be PREPARED, but is ${existing.status}`,
+      );
     }
-    await this.settlementItemModel.updateMany(
-      {
-        settlementId,
-        claimStatus: { $in: [SettlementItemClaimStatus.CLAIMED, SettlementItemClaimStatus.FINALIZED] },
-      },
-      { $set: { claimStatus: SettlementItemClaimStatus.RELEASED } },
-    ).exec();
+    await this.settlementItemModel
+      .updateMany(
+        {
+          settlementId,
+          claimStatus: {
+            $in: [
+              SettlementItemClaimStatus.CLAIMED,
+              SettlementItemClaimStatus.FINALIZED,
+            ],
+          },
+        },
+        { $set: { claimStatus: SettlementItemClaimStatus.RELEASED } },
+      )
+      .exec();
     return result;
   }
 
-  async recordPayment(id: string, dto: RecordSettlementPaymentDto, admin: AuthenticatedAdmin) {
+  async recordPayment(
+    id: string,
+    dto: RecordSettlementPaymentDto,
+    admin: AuthenticatedAdmin,
+  ) {
     const adminId = this.toObjectId(admin.userId, 'admin ID');
     const successful = dto.successful === true;
     if (successful && !dto.paymentReference?.trim()) {
-      throw new BadRequestException('Payment reference is required for successful confirmation');
+      throw new BadRequestException(
+        'Payment reference is required for successful confirmation',
+      );
     }
     if (!successful && !dto.failureReason?.trim()) {
-      throw new BadRequestException('Failure reason is required when payment fails');
+      throw new BadRequestException(
+        'Failure reason is required when payment fails',
+      );
     }
     const settlementId = this.toObjectId(id, 'settlement ID');
     const now = new Date();
@@ -584,103 +734,154 @@ export class SettlementsService {
           },
         };
     try {
-      const result = await this.settlementModel.findOneAndUpdate(
-        {
-          _id: settlementId,
-          status: SettlementStatus.PAYABLE,
-          paymentStatus: { $in: [SettlementPaymentStatus.NOT_INITIATED, SettlementPaymentStatus.FAILED] },
-        },
-        update,
-        { new: true },
-      ).exec();
+      const result = await this.settlementModel
+        .findOneAndUpdate(
+          {
+            _id: settlementId,
+            status: SettlementStatus.PAYABLE,
+            paymentStatus: {
+              $in: [
+                SettlementPaymentStatus.NOT_INITIATED,
+                SettlementPaymentStatus.FAILED,
+              ],
+            },
+          },
+          update,
+          { new: true },
+        )
+        .exec();
       if (result) return result;
     } catch (error) {
       if (isDuplicateKeyError(error)) {
-        throw new ConflictException('Payment reference is already recorded on another settlement');
+        throw new ConflictException(
+          'Payment reference is already recorded on another settlement',
+        );
       }
       throw error;
     }
-    const existing = await this.settlementModel.findById(settlementId).lean().exec();
+    const existing = await this.settlementModel
+      .findById(settlementId)
+      .lean()
+      .exec();
     if (!existing) throw new NotFoundException('Settlement not found');
     if (
-      successful && [SettlementStatus.PAID, SettlementStatus.RECONCILED].includes(existing.status) &&
+      successful &&
+      [SettlementStatus.PAID, SettlementStatus.RECONCILED].includes(
+        existing.status,
+      ) &&
       existing.paymentReference === dto.paymentReference?.trim() &&
-      (!dto.paymentMethod?.trim() || existing.paymentMethod === dto.paymentMethod.trim())
-    ) return existing;
-    throw new ConflictException(`Settlement must be PAYABLE before recording payment; current status is ${existing.status}`);
+      (!dto.paymentMethod?.trim() ||
+        existing.paymentMethod === dto.paymentMethod.trim())
+    )
+      return existing;
+    throw new ConflictException(
+      `Settlement must be PAYABLE before recording payment; current status is ${existing.status}`,
+    );
   }
 
-  async reconcile(id: string, dto: ReconcileSettlementDto, admin: AuthenticatedAdmin) {
+  async reconcile(
+    id: string,
+    dto: ReconcileSettlementDto,
+    admin: AuthenticatedAdmin,
+  ) {
     const adminId = this.toObjectId(admin.userId, 'admin ID');
     const settlementId = this.toObjectId(id, 'settlement ID');
-    const result = await this.settlementModel.findOneAndUpdate(
-      {
-        _id: settlementId,
-        status: { $in: [SettlementStatus.PAID, SettlementStatus.RECONCILED] },
-        paymentReference: { $exists: true, $ne: '' },
-      },
-      {
-        $set: {
-          reconciliationStatus: dto.status,
-          reconciledAt: new Date(),
-          reconciledBy: adminId,
-          reconciliationNotes: dto.notes,
-          status: dto.status === SettlementReconciliationStatus.MATCHED
-            ? SettlementStatus.RECONCILED
-            : SettlementStatus.PAID,
+    const result = await this.settlementModel
+      .findOneAndUpdate(
+        {
+          _id: settlementId,
+          status: { $in: [SettlementStatus.PAID, SettlementStatus.RECONCILED] },
+          paymentReference: { $exists: true, $ne: '' },
         },
-        $push: {
-          auditTrail: {
-            action: dto.status === SettlementReconciliationStatus.MATCHED
-              ? 'RECONCILED'
-              : 'RECONCILIATION_DISPUTED',
-            performedBy: adminId,
-            performedAt: new Date(),
-            reason: dto.notes,
-            metadata: { status: dto.status },
+        {
+          $set: {
+            reconciliationStatus: dto.status,
+            reconciledAt: new Date(),
+            reconciledBy: adminId,
+            reconciliationNotes: dto.notes,
+            status:
+              dto.status === SettlementReconciliationStatus.MATCHED
+                ? SettlementStatus.RECONCILED
+                : SettlementStatus.PAID,
+          },
+          $push: {
+            auditTrail: {
+              action:
+                dto.status === SettlementReconciliationStatus.MATCHED
+                  ? 'RECONCILED'
+                  : 'RECONCILIATION_DISPUTED',
+              performedBy: adminId,
+              performedAt: new Date(),
+              reason: dto.notes,
+              metadata: { status: dto.status },
+            },
           },
         },
-      },
-      { new: true },
-    ).exec();
-    if (!result) throw new ConflictException('Only a paid settlement with a payment reference can be reconciled');
+        { new: true },
+      )
+      .exec();
+    if (!result)
+      throw new ConflictException(
+        'Only a paid settlement with a payment reference can be reconciled',
+      );
     return result;
   }
 
   async cancel(id: string, reason: string, admin: AuthenticatedAdmin) {
     const adminId = this.toObjectId(admin.userId, 'admin ID');
     const settlementId = this.toObjectId(id, 'settlement ID');
-    const result = await this.settlementModel.findOneAndUpdate(
-      {
-        _id: settlementId,
-        status: { $in: [SettlementStatus.PREPARED, SettlementStatus.APPROVED, SettlementStatus.PAYABLE] },
-      },
-      {
-        $set: { status: SettlementStatus.CANCELLED },
-        $push: {
-          auditTrail: {
-            action: 'CANCELLED',
-            performedBy: adminId,
-            performedAt: new Date(),
-            reason,
+    const result = await this.settlementModel
+      .findOneAndUpdate(
+        {
+          _id: settlementId,
+          status: {
+            $in: [
+              SettlementStatus.PREPARED,
+              SettlementStatus.APPROVED,
+              SettlementStatus.PAYABLE,
+            ],
           },
         },
-      },
-      { new: true },
-    ).exec();
-    if (result) {
-      await this.settlementItemModel.updateMany(
         {
-          settlementId,
-          claimStatus: { $in: [SettlementItemClaimStatus.CLAIMED, SettlementItemClaimStatus.FINALIZED] },
+          $set: { status: SettlementStatus.CANCELLED },
+          $push: {
+            auditTrail: {
+              action: 'CANCELLED',
+              performedBy: adminId,
+              performedAt: new Date(),
+              reason,
+            },
+          },
         },
-        { $set: { claimStatus: SettlementItemClaimStatus.RELEASED } },
-      ).exec();
+        { new: true },
+      )
+      .exec();
+    if (result) {
+      await this.settlementItemModel
+        .updateMany(
+          {
+            settlementId,
+            claimStatus: {
+              $in: [
+                SettlementItemClaimStatus.CLAIMED,
+                SettlementItemClaimStatus.FINALIZED,
+              ],
+            },
+          },
+          { $set: { claimStatus: SettlementItemClaimStatus.RELEASED } },
+        )
+        .exec();
       return result;
     }
-    const existing = await this.settlementModel.findById(settlementId).select({ status: 1 }).lean().exec();
+    const existing = await this.settlementModel
+      .findById(settlementId)
+      .select({ status: 1 })
+      .lean()
+      .exec();
     if (!existing) throw new NotFoundException('Settlement not found');
-    throw new ConflictException(`Settlement cannot be cancelled from ${existing.status}`);
+    throw new ConflictException(
+      `Settlement cannot be cancelled from ${existing.status}`,
+    );
   }
 
   private async transition(
@@ -689,15 +890,21 @@ export class SettlementsService {
     update: Record<string, unknown>,
   ) {
     const settlementId = this.toObjectId(id, 'settlement ID');
-    const result = await this.settlementModel.findOneAndUpdate(
-      { _id: settlementId, status: expectedStatus },
-      update,
-      { new: true },
-    ).exec();
+    const result = await this.settlementModel
+      .findOneAndUpdate({ _id: settlementId, status: expectedStatus }, update, {
+        new: true,
+      })
+      .exec();
     if (result) return result;
-    const existing = await this.settlementModel.findById(settlementId).select({ status: 1 }).lean().exec();
+    const existing = await this.settlementModel
+      .findById(settlementId)
+      .select({ status: 1 })
+      .lean()
+      .exec();
     if (!existing) throw new NotFoundException('Settlement not found');
-    throw new ConflictException(`Settlement must be ${expectedStatus}, but is ${existing.status}`);
+    throw new ConflictException(
+      `Settlement must be ${expectedStatus}, but is ${existing.status}`,
+    );
   }
 
   private toObjectId(value: string, label: string): Types.ObjectId {

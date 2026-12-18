@@ -1,9 +1,18 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { Booking, BookingDocument } from '../../bookings/schemas/booking.schema';
-import { Service, ServiceDocument } from '../../services/schemas/service.schema';
-import { Technician, TechnicianDocument } from '../../technicians/schemas/technician.schema';
+import {
+  Booking,
+  BookingDocument,
+} from '../../bookings/schemas/booking.schema';
+import {
+  Service,
+  ServiceDocument,
+} from '../../services/schemas/service.schema';
+import {
+  Technician,
+  TechnicianDocument,
+} from '../../technicians/schemas/technician.schema';
 import { NotificationDispatchService } from '../common/notification-dispatch.service';
 import { categoriesForServiceSlug } from './service-category.util';
 
@@ -16,13 +25,20 @@ export class JobDispatchService {
 
   constructor(
     @InjectModel(Booking.name) private bookingModel: Model<BookingDocument>,
-    @InjectModel(Technician.name) private technicianModel: Model<TechnicianDocument>,
+    @InjectModel(Technician.name)
+    private technicianModel: Model<TechnicianDocument>,
     @InjectModel(Service.name) private serviceModel: Model<ServiceDocument>,
     private notificationDispatch: NotificationDispatchService,
   ) {}
 
-  async resolveCategorySlugs(serviceId: string | Types.ObjectId): Promise<string[]> {
-    const service = await this.serviceModel.findById(serviceId).select('slug').lean().exec();
+  async resolveCategorySlugs(
+    serviceId: string | Types.ObjectId,
+  ): Promise<string[]> {
+    const service = await this.serviceModel
+      .findById(serviceId)
+      .select('slug')
+      .lean()
+      .exec();
     return categoriesForServiceSlug(service?.slug);
   }
 
@@ -148,7 +164,8 @@ export class JobDispatchService {
   async escalateIfNeeded(bookingId: string): Promise<boolean> {
     const booking = await this.bookingModel.findById(bookingId).exec();
     if (!booking || booking.dispatchStatus !== 'OPEN') return false;
-    if (!booking.dispatchExpiresAt || booking.dispatchExpiresAt > new Date()) return false;
+    if (!booking.dispatchExpiresAt || booking.dispatchExpiresAt > new Date())
+      return false;
     if (booking.technicianId) return false;
 
     return this.markNeedsAdmin(booking);
@@ -172,7 +189,9 @@ export class JobDispatchService {
       if (ok) count += 1;
     }
     if (count > 0) {
-      this.logger.warn(`[ADMIN ESCALATION] ${count} unclaimed job(s) need manual assignment`);
+      this.logger.warn(
+        `[ADMIN ESCALATION] ${count} unclaimed job(s) need manual assignment`,
+      );
     }
     return count;
   }
@@ -182,8 +201,14 @@ export class JobDispatchService {
     return this.escalateIfNeeded(bookingId);
   }
 
-  async notifyJobTaken(bookingId: string, winnerTechnicianId: string, notifiedIds: Types.ObjectId[]) {
-    const others = notifiedIds.filter((id) => id.toString() !== winnerTechnicianId);
+  async notifyJobTaken(
+    bookingId: string,
+    winnerTechnicianId: string,
+    notifiedIds: Types.ObjectId[],
+  ) {
+    const others = notifiedIds.filter(
+      (id) => id.toString() !== winnerTechnicianId,
+    );
     await Promise.all(
       others.map((id) =>
         this.notificationDispatch.notify(

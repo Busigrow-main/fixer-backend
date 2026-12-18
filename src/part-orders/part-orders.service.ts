@@ -1,11 +1,21 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { PartOrder, PartOrderDocument } from './schemas/part-order.schema';
 import { CreatePartOrderDto } from './dtos/create-part-order.dto';
 import { UpdateOrderBillDto } from './dtos/update-order-bill.dto';
-import { SparePart, SparePartDocument } from '../spare-parts/schemas/spare-part.schema';
-import { Appliance, ApplianceDocument } from '../appliances/schemas/appliance.schema';
+import {
+  SparePart,
+  SparePartDocument,
+} from '../spare-parts/schemas/spare-part.schema';
+import {
+  Appliance,
+  ApplianceDocument,
+} from '../appliances/schemas/appliance.schema';
 import { USER_PUBLIC_POPULATE } from '../users/user-populate';
 import { sanitizeContact } from '../common/sanitize';
 import {
@@ -201,7 +211,9 @@ export class PartOrdersService {
     };
   }
 
-  async findBySourceHelpRequestId(sourceHelpRequestId: string): Promise<PartOrder | null> {
+  async findBySourceHelpRequestId(
+    sourceHelpRequestId: string,
+  ): Promise<PartOrder | null> {
     if (!Types.ObjectId.isValid(sourceHelpRequestId)) return null;
     return this.partOrderModel
       .findOne({ sourceHelpRequestId: new Types.ObjectId(sourceHelpRequestId) })
@@ -215,14 +227,22 @@ export class PartOrdersService {
     options: CreatePartOrderOptions = {},
   ): Promise<PartOrder> {
     if (options.sourceHelpRequestId) {
-      const existing = await this.findBySourceHelpRequestId(options.sourceHelpRequestId);
+      const existing = await this.findBySourceHelpRequestId(
+        options.sourceHelpRequestId,
+      );
       if (existing) return existing;
     }
 
     const orderType = createOrderDto.orderType ?? 'part';
     const contactData = sanitizeContact(createOrderDto.contactData || {});
-    if (!contactData.name || contactData.phone.length !== 10 || !contactData.address) {
-      throw new BadRequestException('Enter a valid name, 10-digit phone, and address');
+    if (
+      !contactData.name ||
+      contactData.phone.length !== 10 ||
+      !contactData.address
+    ) {
+      throw new BadRequestException(
+        'Enter a valid name, 10-digit phone, and address',
+      );
     }
 
     if (orderType === 'appliance') {
@@ -233,9 +253,16 @@ export class PartOrdersService {
       }
 
       const submitted = createOrderDto.applianceItem;
-      const appliance = submitted.applianceId && Types.ObjectId.isValid(submitted.applianceId)
-        ? await this.applianceModel.findById(submitted.applianceId).lean().exec()
-        : await this.applianceModel.findOne({ slug: submitted.slug, isActive: true }).lean().exec();
+      const appliance =
+        submitted.applianceId && Types.ObjectId.isValid(submitted.applianceId)
+          ? await this.applianceModel
+              .findById(submitted.applianceId)
+              .lean()
+              .exec()
+          : await this.applianceModel
+              .findOne({ slug: submitted.slug, isActive: true })
+              .lean()
+              .exec();
       if (!appliance || appliance.isActive === false) {
         throw new NotFoundException('Appliance not found');
       }
@@ -254,7 +281,8 @@ export class PartOrdersService {
         gstRatePercentAtPurchase: appliance.gstRatePercent,
         hsnCodeAtPurchase: appliance.hsnCode,
         productWarrantyYearsAtPurchase: appliance.productWarrantyYears ?? 0,
-        compressorWarrantyYearsAtPurchase: appliance.compressorWarrantyYears ?? 0,
+        compressorWarrantyYearsAtPurchase:
+          appliance.compressorWarrantyYears ?? 0,
       };
 
       const createdOrder = new this.partOrderModel({
@@ -265,7 +293,8 @@ export class PartOrdersService {
         userId: Types.ObjectId.isValid(userId)
           ? new Types.ObjectId(userId)
           : userId,
-        paymentMethod: options.paymentMethod === 'ONLINE' ? 'COD' : options.paymentMethod,
+        paymentMethod:
+          options.paymentMethod === 'ONLINE' ? 'COD' : options.paymentMethod,
         invoiceData: this.invoiceFromOptions(options, [
           {
             description: applianceItem.name,
@@ -284,9 +313,7 @@ export class PartOrdersService {
     const items = createOrderDto.items ?? [];
 
     if (items.length === 0) {
-      throw new BadRequestException(
-        'At least one spare part is required',
-      );
+      throw new BadRequestException('At least one spare part is required');
     }
 
     const partIds = items.map((item) => item.partId);
@@ -327,14 +354,18 @@ export class PartOrdersService {
           }
           reserved.push({ id: String(part._id), quantity: item.quantity });
         }
-        const unitPrice = Math.round((Number(part.price) || 0) / 100 * 100) / 100;
+        const unitPrice =
+          Math.round(((Number(part.price) || 0) / 100) * 100) / 100;
         orderItems.push({
           partId: part._id,
           quantity: item.quantity,
           priceAtPurchase: String(unitPrice),
           gstRatePercentAtPurchase: part.gstRatePercent,
           hsnCodeAtPurchase: part.hsnCode,
-          warrantyMonthsAtPurchase: Math.max(0, Number(part.warrantyMonths) || 0),
+          warrantyMonthsAtPurchase: Math.max(
+            0,
+            Number(part.warrantyMonths) || 0,
+          ),
         });
       }
     } catch (err) {
@@ -342,7 +373,10 @@ export class PartOrdersService {
         await this.sparePartModel
           .updateOne(
             { _id: row.id },
-            { $inc: { stock: row.quantity, soldCount: -row.quantity }, $set: { isInStock: true } },
+            {
+              $inc: { stock: row.quantity, soldCount: -row.quantity },
+              $set: { isInStock: true },
+            },
           )
           .exec();
       }
@@ -350,7 +384,8 @@ export class PartOrdersService {
     }
 
     const catalogLines = orderItems.map((item, index) => ({
-      description: partsById.get(String(items[index].partId))?.name || 'Spare part',
+      description:
+        partsById.get(String(items[index].partId))?.name || 'Spare part',
       quantity: item.quantity,
       unitPrice: Number(item.priceAtPurchase),
       taxPercent: item.gstRatePercentAtPurchase,
@@ -369,22 +404,28 @@ export class PartOrdersService {
       sourceHelpRequestId: options.sourceHelpRequestId
         ? new Types.ObjectId(options.sourceHelpRequestId)
         : undefined,
-        paymentMethod: options.paymentMethod === 'ONLINE' ? 'COD' : options.paymentMethod,
-        invoiceData,
+      paymentMethod:
+        options.paymentMethod === 'ONLINE' ? 'COD' : options.paymentMethod,
+      invoiceData,
     });
 
     try {
       return await createdOrder.save();
     } catch (error: any) {
       if (options.sourceHelpRequestId && error?.code === 11000) {
-        const existing = await this.findBySourceHelpRequestId(options.sourceHelpRequestId);
+        const existing = await this.findBySourceHelpRequestId(
+          options.sourceHelpRequestId,
+        );
         if (existing) return existing;
       }
       for (const row of reserved) {
         await this.sparePartModel
           .updateOne(
             { _id: row.id },
-            { $inc: { stock: row.quantity, soldCount: -row.quantity }, $set: { isInStock: true } },
+            {
+              $inc: { stock: row.quantity, soldCount: -row.quantity },
+              $set: { isInStock: true },
+            },
           )
           .exec();
       }
@@ -406,11 +447,7 @@ export class PartOrdersService {
       .exec();
   }
 
-  async cancelOrder(
-    id: string,
-    userId: string,
-    reason: string,
-  ): Promise<any> {
+  async cancelOrder(id: string, userId: string, reason: string): Promise<any> {
     const ownerId = Types.ObjectId.isValid(userId)
       ? new Types.ObjectId(userId)
       : userId;
@@ -438,9 +475,7 @@ export class PartOrdersService {
     const trimmedReason = String(reason || '').trim();
 
     if (!trimmedReason) {
-      throw new BadRequestException(
-        'Cancellation reason is required',
-      );
+      throw new BadRequestException('Cancellation reason is required');
     }
 
     if (trimmedReason.length > 500) {
@@ -486,12 +521,18 @@ export class PartOrdersService {
         : fallbackLines;
     if (!lines.length) return undefined;
     const requestedDiscount = Math.max(0, Number(options.discount) || 0);
-    const explicitDiscounts = lines.some((line: any) => line.discountAmount != null);
+    const explicitDiscounts = lines.some(
+      (line: any) => line.discountAmount != null,
+    );
     const discountShares = explicitDiscounts
       ? lines.map((line: any) => Math.max(0, Number(line.discountAmount) || 0))
       : allocateGrossDiscount(
           requestedDiscount,
-          lines.map((line: any) => line.discountEligible === false ? 0 : Number(line.quantity) * Number(line.unitPrice)),
+          lines.map((line: any) =>
+            line.discountEligible === false
+              ? 0
+              : Number(line.quantity) * Number(line.unitPrice),
+          ),
         );
     const lineInputs = lines.map((line: any, index: number) => ({
       description: line.description,
@@ -505,10 +546,18 @@ export class PartOrdersService {
       taxConfigRequired: Number(line.quantity) * Number(line.unitPrice) > 0,
     }));
     const supplyType = options.supplyType;
-    const totals = inclusiveInvoiceBreakdown(this.gstService, lineInputs, supplyType);
-    const discount = Math.round(
-      totals.lineItems.reduce((sum: number, line: any) => sum + Number(line.discountAmount || 0), 0) * 100,
-    ) / 100;
+    const totals = inclusiveInvoiceBreakdown(
+      this.gstService,
+      lineInputs,
+      supplyType,
+    );
+    const discount =
+      Math.round(
+        totals.lineItems.reduce(
+          (sum: number, line: any) => sum + Number(line.discountAmount || 0),
+          0,
+        ) * 100,
+      ) / 100;
     return {
       lineItems: totals.lineItems,
       subtotal: totals.subtotal,
@@ -529,9 +578,7 @@ export class PartOrdersService {
     };
   }
 
-  buildDefaultBillLines(
-    order: PartOrder,
-  ): {
+  buildDefaultBillLines(order: PartOrder): {
     description: string;
     quantity: number;
     unitPrice: number;
@@ -566,9 +613,10 @@ export class PartOrdersService {
       return {
         description: part?.name || 'Spare Part',
         quantity: row.quantity ?? 1,
-        unitPrice: Number.isFinite(snapshotPrice) && snapshotPrice >= 0
-          ? snapshotPrice
-          : Math.round((pricePaise / 100) * 100) / 100,
+        unitPrice:
+          Number.isFinite(snapshotPrice) && snapshotPrice >= 0
+            ? snapshotPrice
+            : Math.round((pricePaise / 100) * 100) / 100,
         taxPercent: row.gstRatePercentAtPurchase ?? part?.gstRatePercent,
         hsn: row.hsnCodeAtPurchase ?? part?.hsnCode,
         classificationType: 'HSN' as const,
@@ -577,10 +625,7 @@ export class PartOrdersService {
     });
   }
 
-  async upsertBill(
-    id: string,
-    dto: UpdateOrderBillDto,
-  ): Promise<PartOrder> {
+  async upsertBill(id: string, dto: UpdateOrderBillDto): Promise<PartOrder> {
     const order = await this.partOrderModel
       .findById(id)
       .populate('items.partId')
@@ -601,13 +646,12 @@ export class PartOrdersService {
     }
 
     if (!dto.lineItems?.length) {
-      throw new BadRequestException(
-        'At least one line item is required',
-      );
+      throw new BadRequestException('At least one line item is required');
     }
 
     const existingInvoice =
-      order.invoiceData && typeof (order.invoiceData as any).toObject === 'function'
+      order.invoiceData &&
+      typeof (order.invoiceData as any).toObject === 'function'
         ? (order.invoiceData as any).toObject()
         : { ...(order.invoiceData || {}) };
 
@@ -615,9 +659,9 @@ export class PartOrdersService {
     const legacyInvoiceRateIsConfigured =
       existingInvoice.taxConfigurationComplete === true ||
       Number(existingInvoice.taxAmount) > 0;
-    const invoiceRate = dto.taxPercent ?? (
-      legacyInvoiceRateIsConfigured ? existingInvoice.taxPercent : undefined
-    );
+    const invoiceRate =
+      dto.taxPercent ??
+      (legacyInvoiceRateIsConfigured ? existingInvoice.taxPercent : undefined);
     const placeOfSupply =
       dto.placeOfSupply !== undefined
         ? String(dto.placeOfSupply).trim()
@@ -625,7 +669,8 @@ export class PartOrdersService {
     const supplyType: GstSupplyType | undefined =
       dto.supplyType === 'INTER' || dto.supplyType === 'INTRA'
         ? dto.supplyType
-        : existingInvoice.supplyType === 'INTER' || existingInvoice.supplyType === 'INTRA'
+        : existingInvoice.supplyType === 'INTER' ||
+            existingInvoice.supplyType === 'INTRA'
           ? existingInvoice.supplyType
           : undefined;
     if (!placeOfSupply || !supplyType) {
@@ -639,14 +684,22 @@ export class PartOrdersService {
         'Supply type does not match the configured place of supply',
       );
     }
-    const requestedDiscount = Math.max(0, Number(existingInvoice.discount) || 0);
-    const hasLineDiscount = dto.lineItems.some((line: any) => line.discountAmount != null);
+    const requestedDiscount = Math.max(
+      0,
+      Number(existingInvoice.discount) || 0,
+    );
+    const hasLineDiscount = dto.lineItems.some(
+      (line: any) => line.discountAmount != null,
+    );
     const discountShares = hasLineDiscount
-      ? dto.lineItems.map((line: any) => Math.max(0, Number(line.discountAmount) || 0))
+      ? dto.lineItems.map((line: any) =>
+          Math.max(0, Number(line.discountAmount) || 0),
+        )
       : allocateGrossDiscount(
           requestedDiscount,
           dto.lineItems.map((line: any, index: number) =>
-            line.discountEligible === false || oldLines[index]?.discountEligible === false
+            line.discountEligible === false ||
+            oldLines[index]?.discountEligible === false
               ? 0
               : Number(line.quantity) * Number(line.unitPrice),
           ),
@@ -657,17 +710,26 @@ export class PartOrdersService {
         description: line.description,
         quantity: line.quantity,
         unitPrice: line.unitPrice,
-        taxPercent: line.taxPercent ?? oldLines[index]?.taxPercent ?? invoiceRate,
+        taxPercent:
+          line.taxPercent ?? oldLines[index]?.taxPercent ?? invoiceRate,
         classificationCode: line.hsn ?? oldLines[index]?.hsn,
-        classificationType: line.classificationType ?? oldLines[index]?.classificationType ?? 'HSN',
+        classificationType:
+          line.classificationType ??
+          oldLines[index]?.classificationType ??
+          'HSN',
         discountAmount: discountShares[index],
-        discountEligible: line.discountEligible ?? oldLines[index]?.discountEligible ?? true,
+        discountEligible:
+          line.discountEligible ?? oldLines[index]?.discountEligible ?? true,
       })),
       supplyType,
     );
-    const discount = Math.round(
-      gst.lineItems.reduce((sum: number, line: any) => sum + Number(line.discountAmount || 0), 0) * 100,
-    ) / 100;
+    const discount =
+      Math.round(
+        gst.lineItems.reduce(
+          (sum: number, line: any) => sum + Number(line.discountAmount || 0),
+          0,
+        ) * 100,
+      ) / 100;
 
     const updated = await this.partOrderModel
       .findByIdAndUpdate(
@@ -684,15 +746,14 @@ export class PartOrdersService {
             igstAmount: gst.igstAmount,
             totalAmount: gst.totalAmount,
             priceMode: gst.priceMode,
-            notes:
-              dto.notes ??
-              existingInvoice.notes,
+            notes: dto.notes ?? existingInvoice.notes,
             placeOfSupply,
             supplyType: gst.supplyType,
             soldBy:
               dto.soldBy !== undefined
                 ? {
-                    name: dto.soldBy.name?.trim() || existingInvoice.soldBy?.name,
+                    name:
+                      dto.soldBy.name?.trim() || existingInvoice.soldBy?.name,
                     address:
                       dto.soldBy.address?.trim() ||
                       existingInvoice.soldBy?.address,
@@ -708,11 +769,8 @@ export class PartOrdersService {
                       existingInvoice.soldBy?.website,
                   }
                 : existingInvoice.soldBy,
-            generatedAt:
-              existingInvoice.generatedAt ??
-              new Date(),
-            finalizedAt:
-              existingInvoice.finalizedAt,
+            generatedAt: existingInvoice.generatedAt ?? new Date(),
+            finalizedAt: existingInvoice.finalizedAt,
             discount,
             taxConfigurationComplete: gst.taxConfigurationComplete,
             taxConfigurationIssues: gst.taxConfigurationIssues,
@@ -731,9 +789,7 @@ export class PartOrdersService {
     return updated;
   }
 
-  async markPaymentComplete(
-    id: string,
-  ): Promise<PartOrder> {
+  async markPaymentComplete(id: string): Promise<PartOrder> {
     const order = await this.partOrderModel
       .findById(id)
       .populate('items.partId')
@@ -743,7 +799,11 @@ export class PartOrdersService {
       throw new NotFoundException('Order not found');
     }
 
-    if (order.paymentStatus === 'PAID' || order.invoiceData?.finalizedAt || order.isBilled) {
+    if (
+      order.paymentStatus === 'PAID' ||
+      order.invoiceData?.finalizedAt ||
+      order.isBilled
+    ) {
       return order;
     }
 
@@ -759,12 +819,15 @@ export class PartOrdersService {
       }
 
       const supplyType: GstSupplyType | undefined =
-        order.invoiceData?.supplyType === 'INTER' || order.invoiceData?.supplyType === 'INTRA'
+        order.invoiceData?.supplyType === 'INTER' ||
+        order.invoiceData?.supplyType === 'INTRA'
           ? order.invoiceData.supplyType
           : undefined;
       const discountShares = allocateGrossDiscount(
         Number((order.invoiceData as any)?.discount) || 0,
-        defaults.map((line) => line.discountEligible === false ? 0 : line.quantity * line.unitPrice),
+        defaults.map((line) =>
+          line.discountEligible === false ? 0 : line.quantity * line.unitPrice,
+        ),
       );
       const computed = inclusiveInvoiceBreakdown(
         this.gstService,
@@ -806,10 +869,7 @@ export class PartOrdersService {
         {
           paymentStatus: 'PAID',
           isBilled: true,
-          status:
-            order.status === 'PENDING'
-              ? 'PROCESSING'
-              : order.status,
+          status: order.status === 'PENDING' ? 'PROCESSING' : order.status,
           invoiceData: {
             ...invoiceData,
             finalizedAt: new Date(),
@@ -837,18 +897,14 @@ export class PartOrdersService {
      * cancellation metadata is always recorded correctly.
      */
     if (status === 'CANCELLED') {
-      const order = await this.partOrderModel
-        .findById(id)
-        .exec();
+      const order = await this.partOrderModel.findById(id).exec();
 
       if (!order) {
         throw new NotFoundException('Order not found');
       }
 
       if (order.status === 'CANCELLED') {
-        throw new BadRequestException(
-          'Order is already cancelled',
-        );
+        throw new BadRequestException('Order is already cancelled');
       }
 
       if (!isShopOrderCancellable(order.status)) {
@@ -860,9 +916,7 @@ export class PartOrdersService {
       const trimmedReason = String(reason || '').trim();
 
       if (!trimmedReason) {
-        throw new BadRequestException(
-          'Cancellation reason is required',
-        );
+        throw new BadRequestException('Cancellation reason is required');
       }
 
       if (trimmedReason.length > 500) {
@@ -891,11 +945,7 @@ export class PartOrdersService {
      * non-cancellation status update.
      */
     const updatedOrder = await this.partOrderModel
-      .findByIdAndUpdate(
-        id,
-        { status },
-        { returnDocument: 'after' },
-      )
+      .findByIdAndUpdate(id, { status }, { returnDocument: 'after' })
       .exec();
 
     if (!updatedOrder) {
@@ -944,30 +994,19 @@ export class PartOrdersService {
 
     const counts: Record<string, number> = {};
 
-    results.forEach(
-      (r: {
-        _id: string;
-        count: number;
-      }) => {
-        counts[r._id] = r.count;
-      },
-    );
+    results.forEach((r: { _id: string; count: number }) => {
+      counts[r._id] = r.count;
+    });
 
     return counts;
   }
 
   async countAll(): Promise<number> {
-    return this.partOrderModel
-      .countDocuments()
-      .exec();
+    return this.partOrderModel.countDocuments().exec();
   }
 
-  async countByOrderType(
-    orderType: 'part' | 'appliance',
-  ): Promise<number> {
-    return this.partOrderModel
-      .countDocuments({ orderType })
-      .exec();
+  async countByOrderType(orderType: 'part' | 'appliance'): Promise<number> {
+    return this.partOrderModel.countDocuments({ orderType }).exec();
   }
 
   private toCustomerOrder(order: PartOrderDocument | PartOrder) {
@@ -992,7 +1031,10 @@ export class PartOrdersService {
       await this.sparePartModel
         .updateOne(
           { _id: partId },
-          { $inc: { stock: quantity, soldCount: -quantity }, $set: { isInStock: true } },
+          {
+            $inc: { stock: quantity, soldCount: -quantity },
+            $set: { isInStock: true },
+          },
         )
         .exec();
     }
@@ -1004,7 +1046,9 @@ export class PartOrdersService {
       throw new NotFoundException('Order not found');
     }
     if (order.status === 'CANCELLED') {
-      throw new BadRequestException('A cancelled order cannot be marked delivered');
+      throw new BadRequestException(
+        'A cancelled order cannot be marked delivered',
+      );
     }
 
     const isFinalized = !!(
@@ -1014,22 +1058,28 @@ export class PartOrdersService {
     );
 
     const current =
-      order.invoiceData && typeof (order.invoiceData as any).toObject === 'function'
+      order.invoiceData &&
+      typeof (order.invoiceData as any).toObject === 'function'
         ? (order.invoiceData as any).toObject()
         : { ...(order.invoiceData || {}) };
     let invoiceData = current;
     if (!invoiceData?.lineItems?.length && !isFinalized) {
       const defaults = this.buildDefaultBillLines(order);
       if (!defaults.length) {
-        throw new BadRequestException('Cannot post invoice: no line items on this order');
+        throw new BadRequestException(
+          'Cannot post invoice: no line items on this order',
+        );
       }
       const supplyType: GstSupplyType | undefined =
-        invoiceData?.supplyType === 'INTER' || invoiceData?.supplyType === 'INTRA'
+        invoiceData?.supplyType === 'INTER' ||
+        invoiceData?.supplyType === 'INTRA'
           ? invoiceData.supplyType
           : undefined;
       const discountShares = allocateGrossDiscount(
         Number(invoiceData?.discount) || 0,
-        defaults.map((line) => line.discountEligible === false ? 0 : line.quantity * line.unitPrice),
+        defaults.map((line) =>
+          line.discountEligible === false ? 0 : line.quantity * line.unitPrice,
+        ),
       );
       const computed = inclusiveInvoiceBreakdown(
         this.gstService,

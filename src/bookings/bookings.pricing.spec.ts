@@ -3,10 +3,21 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import { MongooseModule, getModelToken } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { BookingsService } from './bookings.service';
-import { Booking, BookingSchema, BookingDocument } from './schemas/booking.schema';
-import { Service, ServiceSchema, ServiceDocument } from '../services/schemas/service.schema';
+import {
+  Booking,
+  BookingSchema,
+  BookingDocument,
+} from './schemas/booking.schema';
+import {
+  Service,
+  ServiceSchema,
+  ServiceDocument,
+} from '../services/schemas/service.schema';
 import { User, UserSchema } from '../users/schemas/user.schema';
-import { Technician, TechnicianSchema } from '../technicians/schemas/technician.schema';
+import {
+  Technician,
+  TechnicianSchema,
+} from '../technicians/schemas/technician.schema';
 import { WarrantiesService } from '../warranties/warranties.service';
 import { JobDispatchService } from '../technician-platform/dispatch/job-dispatch.service';
 import { NotificationDispatchService } from '../technician-platform/common/notification-dispatch.service';
@@ -23,7 +34,12 @@ describe('BookingsService – Pricing', () => {
   let mongod: MongoMemoryServer;
   let module: TestingModule;
 
-  const mockWarranties = { findByBooking: jest.fn().mockResolvedValue([]), registerPartsForBooking: jest.fn(), listInstalledParts: jest.fn().mockResolvedValue([]), listOriginalPartsForClaim: jest.fn().mockResolvedValue([]) };
+  const mockWarranties = {
+    findByBooking: jest.fn().mockResolvedValue([]),
+    registerPartsForBooking: jest.fn(),
+    listInstalledParts: jest.fn().mockResolvedValue([]),
+    listOriginalPartsForClaim: jest.fn().mockResolvedValue([]),
+  };
   const mockDispatch = { broadcastJob: jest.fn() };
   const mockNotification = { notify: jest.fn() };
   const mockVisits = {
@@ -52,8 +68,17 @@ describe('BookingsService – Pricing', () => {
         { provide: JobDispatchService, useValue: mockDispatch },
         { provide: NotificationDispatchService, useValue: mockNotification },
         { provide: VisitsService, useValue: mockVisits },
-        { provide: CustomerAppliancesService, useValue: { syncFromBooking: jest.fn(), linkBookingByPhone: jest.fn().mockResolvedValue([]) } },
-        { provide: ServiceablePincodesService, useValue: { isServiceable: jest.fn().mockResolvedValue(true) } },
+        {
+          provide: CustomerAppliancesService,
+          useValue: {
+            syncFromBooking: jest.fn(),
+            linkBookingByPhone: jest.fn().mockResolvedValue([]),
+          },
+        },
+        {
+          provide: ServiceablePincodesService,
+          useValue: { isServiceable: jest.fn().mockResolvedValue(true) },
+        },
       ],
     }).compile();
 
@@ -84,10 +109,30 @@ describe('BookingsService – Pricing', () => {
       description: 'AC repair service',
       features: [],
       subCategories: [
-        { _id: new Types.ObjectId(), name: 'Split AC Gas Refill', price: '₹1,199', priceNumeric: 119900 },
-        { _id: new Types.ObjectId(), name: 'Window AC Repair', price: '₹249', priceNumeric: null },
-        { _id: new Types.ObjectId(), name: 'Window AC', price: '₹249', priceNumeric: 24900 },
-        { _id: new Types.ObjectId(), name: 'Split AC', price: '₹449', priceNumeric: 44900 },
+        {
+          _id: new Types.ObjectId(),
+          name: 'Split AC Gas Refill',
+          price: '₹1,199',
+          priceNumeric: 119900,
+        },
+        {
+          _id: new Types.ObjectId(),
+          name: 'Window AC Repair',
+          price: '₹249',
+          priceNumeric: null,
+        },
+        {
+          _id: new Types.ObjectId(),
+          name: 'Window AC',
+          price: '₹249',
+          priceNumeric: 24900,
+        },
+        {
+          _id: new Types.ObjectId(),
+          name: 'Split AC',
+          price: '₹449',
+          priceNumeric: 44900,
+        },
       ],
     });
   });
@@ -97,8 +142,12 @@ describe('BookingsService – Pricing', () => {
       name: string;
       _id: Types.ObjectId;
     }>;
-    const windowAc = subCategories.find((subCategory) => subCategory.name === 'Window AC');
-    const splitAc = subCategories.find((subCategory) => subCategory.name === 'Split AC');
+    const windowAc = subCategories.find(
+      (subCategory) => subCategory.name === 'Window AC',
+    );
+    const splitAc = subCategories.find(
+      (subCategory) => subCategory.name === 'Split AC',
+    );
 
     expect(windowAc).toBeDefined();
     expect(splitAc).toBeDefined();
@@ -113,7 +162,9 @@ describe('BookingsService – Pricing', () => {
         status: 'PENDING',
       });
 
-      const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
+      const result = await service.generateInvoiceData(booking._id.toString(), {
+        returnDetail: false,
+      });
       return result.invoiceData.serviceTotal;
     };
 
@@ -132,19 +183,20 @@ describe('BookingsService – Pricing', () => {
       status: 'PENDING',
     });
 
-    const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
+    const result = await service.generateInvoiceData(booking._id.toString(), {
+      returnDetail: false,
+    });
     expect(result.invoiceData.serviceTotal).toBe(1199); // 119900 paise = ₹1199
     // Catalog service prices are the final gross amount paid by the customer.
     expect(result.invoiceData.priceMode).toBe('INCLUSIVE');
     expect(result.invoiceData.taxPercent).toBe(18);
     expect(result.invoiceData.sacCode).toBe('998713'); // existing AC repair SAC mapping
-    expect(result.invoiceData.taxableValue).toBeCloseTo(1016.10, 2);
-    expect(result.invoiceData.taxAmount).toBeCloseTo(182.90, 2);
+    expect(result.invoiceData.taxableValue).toBeCloseTo(1016.1, 2);
+    expect(result.invoiceData.taxAmount).toBeCloseTo(182.9, 2);
     expect(result.invoiceData.totalAmount).toBe(1199);
-    expect(result.invoiceData.cgstAmount + result.invoiceData.sgstAmount).toBeCloseTo(
-      result.invoiceData.taxAmount,
-      2,
-    );
+    expect(
+      result.invoiceData.cgstAmount + result.invoiceData.sgstAmount,
+    ).toBeCloseTo(result.invoiceData.taxAmount, 2);
   });
 
   it('should fall back to parseNumericPrice when priceNumeric is null', async () => {
@@ -158,7 +210,9 @@ describe('BookingsService – Pricing', () => {
       status: 'PENDING',
     });
 
-    const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
+    const result = await service.generateInvoiceData(booking._id.toString(), {
+      returnDetail: false,
+    });
     expect(result.invoiceData.serviceTotal).toBe(249);
   });
 
@@ -172,7 +226,9 @@ describe('BookingsService – Pricing', () => {
       status: 'PENDING',
     });
 
-    const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
+    const result = await service.generateInvoiceData(booking._id.toString(), {
+      returnDetail: false,
+    });
     expect(result.invoiceData.serviceTotal).toBe(499); // 49900 paise = ₹499
   });
 
@@ -188,7 +244,9 @@ describe('BookingsService – Pricing', () => {
       invoiceData: { serviceTotal: 500, manualOverride: true },
     });
 
-    const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
+    const result = await service.generateInvoiceData(booking._id.toString(), {
+      returnDetail: false,
+    });
     expect(result.invoiceData.serviceTotal).toBe(500);
   });
 
@@ -240,7 +298,9 @@ describe('BookingsService – Pricing', () => {
       serviceType: 'WARRANTY_CHECK',
     });
 
-    const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
+    const result = await service.generateInvoiceData(booking._id.toString(), {
+      returnDetail: false,
+    });
     expect(result.invoiceData.serviceTotal).toBe(0);
   });
 
@@ -341,19 +401,23 @@ describe('BookingsService – Pricing', () => {
       estimatedAmount: 499,
       adminNotes: ['Internal admin note'],
       reviewRemarks: 'Internal quality review',
-      reviewHistory: [{
-        status: 'APPROVED',
-        by: new Types.ObjectId(),
-        at: new Date(),
-      }],
-      changeHistory: [{
-        at: new Date(),
-        actorRole: 'ADMIN',
-        field: 'invoice.serviceTotal',
-        previous: 499,
-        next: 700,
-        reason: 'Internal adjustment reason',
-      }],
+      reviewHistory: [
+        {
+          status: 'APPROVED',
+          by: new Types.ObjectId(),
+          at: new Date(),
+        },
+      ],
+      changeHistory: [
+        {
+          at: new Date(),
+          actorRole: 'ADMIN',
+          field: 'invoice.serviceTotal',
+          previous: 499,
+          next: 700,
+          reason: 'Internal adjustment reason',
+        },
+      ],
       invoiceData: {
         serviceTotal: 700,
         manualOverride: true,
@@ -479,9 +543,9 @@ describe('BookingsService – Pricing', () => {
       cost: 499,
     });
     expect(row.invoiceData.lineItems).toHaveLength(2);
-    expect(row.invoiceData.lineItems.map((line: any) => line.grossAmount)).toEqual([
-      249, 1497,
-    ]);
+    expect(
+      row.invoiceData.lineItems.map((line: any) => line.grossAmount),
+    ).toEqual([249, 1497]);
 
     const serialized = JSON.parse(JSON.stringify(row.invoiceData));
     expect(serialized).toMatchObject({
@@ -505,10 +569,14 @@ describe('BookingsService – Pricing', () => {
     expect(JSON.stringify(row.invoiceData)).not.toContain('_doc');
 
     const adminRow = await service.findOne(booking._id.toString());
-    expect(row.invoiceData.serviceTotal).toBe(adminRow.invoiceData.serviceTotal);
+    expect(row.invoiceData.serviceTotal).toBe(
+      adminRow.invoiceData.serviceTotal,
+    );
     expect(row.invoiceData.partsTotal).toBe(adminRow.invoiceData.partsTotal);
     expect(row.invoiceData.totalAmount).toBe(adminRow.invoiceData.totalAmount);
-    expect(row.invoiceData.taxableValue).toBe(adminRow.invoiceData.taxableValue);
+    expect(row.invoiceData.taxableValue).toBe(
+      adminRow.invoiceData.taxableValue,
+    );
     expect(row.invoiceData.taxAmount).toBe(adminRow.invoiceData.taxAmount);
     expect(row.invoiceData.cgstAmount).toBe(adminRow.invoiceData.cgstAmount);
     expect(row.invoiceData.sgstAmount).toBe(adminRow.invoiceData.sgstAmount);
@@ -542,15 +610,22 @@ describe('BookingsService – Pricing', () => {
       supplyType: 'INTRA',
       sacCode: '998713',
       taxConfigurationComplete: true,
-      spareParts: [{ partName: 'PCB', quantity: 3, cost: 499, isThirdParty: false }],
-      lineItems: [{ description: 'PCB', quantity: 3, unitPrice: 499, grossAmount: 1497 }],
+      spareParts: [
+        { partName: 'PCB', quantity: 3, cost: 499, isThirdParty: false },
+      ],
+      lineItems: [
+        { description: 'PCB', quantity: 3, unitPrice: 499, grossAmount: 1497 },
+      ],
       manualOverride: true,
       technicianNet: 100,
       fixxerNet: 149,
     };
     const syncSpy = jest
       .spyOn(service as any, 'syncInvoicePartsFromVisits')
-      .mockResolvedValue({ invoiceData: plainInvoiceData, estimatedAmount: 249 });
+      .mockResolvedValue({
+        invoiceData: plainInvoiceData,
+        estimatedAmount: 249,
+      });
 
     try {
       mockVisits.findByBooking.mockResolvedValueOnce([]);
@@ -558,7 +633,10 @@ describe('BookingsService – Pricing', () => {
 
       expect(row.invoiceData.serviceTotal).toBe(249);
       expect(row.invoiceData.totalAmount).toBe(1746);
-      expect(row.invoiceData.spareParts[0]).toMatchObject({ partName: 'PCB', quantity: 3 });
+      expect(row.invoiceData.spareParts[0]).toMatchObject({
+        partName: 'PCB',
+        quantity: 3,
+      });
       expect(row.invoiceData.lineItems[0].grossAmount).toBe(1497);
       expect(row.invoiceData.manualOverride).toBeUndefined();
       expect(row.invoiceData.technicianNet).toBeUndefined();
@@ -680,7 +758,10 @@ describe('BookingsService – Pricing', () => {
     ]);
 
     const [row] = await service.findAllByUser(userId.toString());
-    expect(row.statusView).toMatchObject({ label: 'Cancelled', tone: 'danger' });
+    expect(row.statusView).toMatchObject({
+      label: 'Cancelled',
+      tone: 'danger',
+    });
     expect(row.pricing).toMatchObject({
       displayLabel: 'Current total',
       hasExtras: true,

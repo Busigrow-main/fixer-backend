@@ -41,9 +41,10 @@ export function roundMoney(amount?: number | null): number {
 }
 
 export function partLineAmount(usage: SettlementPart): number {
-  const qty = usage.quantity != null && Number.isFinite(Number(usage.quantity))
-    ? Number(usage.quantity)
-    : 1;
+  const qty =
+    usage.quantity != null && Number.isFinite(Number(usage.quantity))
+      ? Number(usage.quantity)
+      : 1;
   return (Number(usage.cost) || 0) * qty;
 }
 
@@ -68,9 +69,11 @@ export function computeTechnicianSettlement(opts: {
   /** GST rate inside the service price; defaults to the Fixxer service rate. */
   serviceTaxPercent?: number | null;
 }): TechnicianSettlement {
-  const serviceRate = Number.isFinite(Number(opts.serviceTaxPercent)) && opts.serviceTaxPercent != null
-    ? Number(opts.serviceTaxPercent)
-    : FIXXER_SERVICE_GST_PERCENT;
+  const serviceRate =
+    Number.isFinite(Number(opts.serviceTaxPercent)) &&
+    opts.serviceTaxPercent != null
+      ? Number(opts.serviceTaxPercent)
+      : FIXXER_SERVICE_GST_PERCENT;
   const labour = roundMoney(opts.serviceTotal);
   const additionalTotal = roundMoney(
     (opts.additionalCharges || []).reduce(
@@ -81,9 +84,10 @@ export function computeTechnicianSettlement(opts: {
   // Service and additional prices include GST; the technician is paid the taxable value.
   let labourGst = extractInclusiveTax(labour, serviceRate).taxAmount;
   for (const c of opts.additionalCharges || []) {
-    const rate = c.taxPercent != null && Number.isFinite(Number(c.taxPercent))
-      ? Number(c.taxPercent)
-      : serviceRate;
+    const rate =
+      c.taxPercent != null && Number.isFinite(Number(c.taxPercent))
+        ? Number(c.taxPercent)
+        : serviceRate;
     labourGst += extractInclusiveTax(Number(c.amount) || 0, rate).taxAmount;
   }
   labourGst = roundMoney(labourGst);
@@ -112,7 +116,9 @@ export function computeTechnicianSettlement(opts: {
   const inventoryCommission = roundMoney(
     inventoryPartsTotal * INVENTORY_PART_COMMISSION_RATE,
   );
-  const inventoryToFixxer = roundMoney(inventoryPartsTotal - inventoryCommission);
+  const inventoryToFixxer = roundMoney(
+    inventoryPartsTotal - inventoryCommission,
+  );
   const technicianLabour = roundMoney(labour + additionalTotal - labourGst);
   const technicianNet = roundMoney(
     technicianLabour + inventoryCommission + selfPartsTotal - selfPartFee,

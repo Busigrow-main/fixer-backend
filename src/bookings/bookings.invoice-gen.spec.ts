@@ -3,10 +3,21 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import { MongooseModule, getModelToken } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { BookingsService } from './bookings.service';
-import { Booking, BookingSchema, BookingDocument } from './schemas/booking.schema';
-import { Service, ServiceSchema, ServiceDocument } from '../services/schemas/service.schema';
+import {
+  Booking,
+  BookingSchema,
+  BookingDocument,
+} from './schemas/booking.schema';
+import {
+  Service,
+  ServiceSchema,
+  ServiceDocument,
+} from '../services/schemas/service.schema';
 import { User, UserSchema } from '../users/schemas/user.schema';
-import { Technician, TechnicianSchema } from '../technicians/schemas/technician.schema';
+import {
+  Technician,
+  TechnicianSchema,
+} from '../technicians/schemas/technician.schema';
 import { WarrantiesService } from '../warranties/warranties.service';
 import { JobDispatchService } from '../technician-platform/dispatch/job-dispatch.service';
 import { NotificationDispatchService } from '../technician-platform/common/notification-dispatch.service';
@@ -23,7 +34,12 @@ describe('BookingsService – Invoice Generation', () => {
   let mongod: MongoMemoryServer;
   let module: TestingModule;
 
-  const mockWarranties = { findByBooking: jest.fn().mockResolvedValue([]), registerPartsForBooking: jest.fn(), listInstalledParts: jest.fn().mockResolvedValue([]), listOriginalPartsForClaim: jest.fn().mockResolvedValue([]) };
+  const mockWarranties = {
+    findByBooking: jest.fn().mockResolvedValue([]),
+    registerPartsForBooking: jest.fn(),
+    listInstalledParts: jest.fn().mockResolvedValue([]),
+    listOriginalPartsForClaim: jest.fn().mockResolvedValue([]),
+  };
   const mockDispatch = { broadcastJob: jest.fn() };
   const mockNotification = { notify: jest.fn() };
   const mockServiceablePincodes = {
@@ -42,7 +58,9 @@ describe('BookingsService – Invoice Generation', () => {
     mockVisits = {
       findByBooking: jest.fn().mockResolvedValue([]),
       findByBookingIds: jest.fn().mockResolvedValue([]),
-      correctCatalogCost: jest.fn(async (usage: any) => Number(usage?.cost) || 0),
+      correctCatalogCost: jest.fn(
+        async (usage: any) => Number(usage?.cost) || 0,
+      ),
     };
 
     module = await Test.createTestingModule({
@@ -62,7 +80,13 @@ describe('BookingsService – Invoice Generation', () => {
         { provide: JobDispatchService, useValue: mockDispatch },
         { provide: NotificationDispatchService, useValue: mockNotification },
         { provide: VisitsService, useValue: mockVisits },
-        { provide: CustomerAppliancesService, useValue: { syncFromBooking: jest.fn(), linkBookingByPhone: jest.fn().mockResolvedValue([]) } },
+        {
+          provide: CustomerAppliancesService,
+          useValue: {
+            syncFromBooking: jest.fn(),
+            linkBookingByPhone: jest.fn().mockResolvedValue([]),
+          },
+        },
         {
           provide: ServiceablePincodesService,
           useValue: mockServiceablePincodes,
@@ -82,7 +106,9 @@ describe('BookingsService – Invoice Generation', () => {
   let serviceDoc: any;
   beforeEach(async () => {
     await bookingModel.deleteMany({});
-    const serviceModel = module.get<Model<ServiceDocument>>(getModelToken(Service.name));
+    const serviceModel = module.get<Model<ServiceDocument>>(
+      getModelToken(Service.name),
+    );
     await serviceModel.deleteMany({});
     serviceDoc = await serviceModel.create({
       slug: 'ac-repair',
@@ -93,10 +119,19 @@ describe('BookingsService – Invoice Generation', () => {
       icon: 'i',
       image: 'i',
       description: 'd',
-      subCategories: [{ _id: new Types.ObjectId(), name: 'Gas Refill', price: '₹1199', priceNumeric: 119900 }],
+      subCategories: [
+        {
+          _id: new Types.ObjectId(),
+          name: 'Gas Refill',
+          price: '₹1199',
+          priceNumeric: 119900,
+        },
+      ],
     });
     mockVisits.findByBooking.mockResolvedValue([]);
-    mockServiceablePincodes.findActiveByPincode.mockResolvedValue({ state: 'Bihar' });
+    mockServiceablePincodes.findActiveByPincode.mockResolvedValue({
+      state: 'Bihar',
+    });
   });
 
   it('computes correct totals with parts from visits', async () => {
@@ -112,13 +147,29 @@ describe('BookingsService – Invoice Generation', () => {
     mockVisits.findByBooking.mockResolvedValue([
       {
         partsUsed: [
-          { isThirdParty: true, partName: 'Capacitor', cost: 150, quantity: 2, gstRatePercent: 18, hsnCode: '8532' },
-          { isThirdParty: false, sparePartId: { name: 'Filter' }, cost: 200, quantity: 1, gstRatePercent: 18, hsnCode: '8421' },
+          {
+            isThirdParty: true,
+            partName: 'Capacitor',
+            cost: 150,
+            quantity: 2,
+            gstRatePercent: 18,
+            hsnCode: '8532',
+          },
+          {
+            isThirdParty: false,
+            sparePartId: { name: 'Filter' },
+            cost: 200,
+            quantity: 1,
+            gstRatePercent: 18,
+            hsnCode: '8421',
+          },
         ],
       },
     ]);
 
-    const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
+    const result = await service.generateInvoiceData(booking._id.toString(), {
+      returnDetail: false,
+    });
     expect(result.invoiceData.serviceTotal).toBe(1199);
     expect(result.invoiceData.partsTotal).toBe(500); // 150*2 + 200*1
     // Service ₹1199 includes GST; parts ₹300 + ₹200 get 18% GST on top.
@@ -126,7 +177,9 @@ describe('BookingsService – Invoice Generation', () => {
     expect(result.invoiceData.taxAmount).toBe(272.9);
     expect(result.invoiceData.totalAmount).toBe(1789);
     expect(result.invoiceData.spareParts).toHaveLength(2);
-    expect(result.invoiceData.lineItems.map((line: any) => line.grossAmount)).toEqual([1199, 354, 236]);
+    expect(
+      result.invoiceData.lineItems.map((line: any) => line.grossAmount),
+    ).toEqual([1199, 354, 236]);
     expect(result.invoiceData.lineItems[0].classificationCode).toBe('998713');
   });
 
@@ -143,12 +196,21 @@ describe('BookingsService – Invoice Generation', () => {
     mockVisits.findByBooking.mockResolvedValue([
       {
         partsUsed: [
-          { isThirdParty: true, partName: 'Spare part 845', cost: 845, quantity: 1, gstRatePercent: 18, hsnCode: '8415' },
+          {
+            isThirdParty: true,
+            partName: 'Spare part 845',
+            cost: 845,
+            quantity: 1,
+            gstRatePercent: 18,
+            hsnCode: '8415',
+          },
         ],
       },
     ]);
 
-    const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
+    const result = await service.generateInvoiceData(booking._id.toString(), {
+      returnDetail: false,
+    });
 
     expect(result.invoiceData.serviceTotal).toBe(249);
     expect(result.invoiceData.partsTotal).toBe(845);
@@ -158,8 +220,12 @@ describe('BookingsService – Invoice Generation', () => {
     expect(result.invoiceData.cgstAmount).toBe(95.04);
     expect(result.invoiceData.sgstAmount).toBe(95.04);
     expect(result.invoiceData.priceMode).toBeUndefined(); // mixed bill
-    expect(result.invoiceData.lineItems.map((line: any) => line.priceMode)).toEqual(['INCLUSIVE', 'EXCLUSIVE']);
-    expect(result.invoiceData.lineItems.map((line: any) => line.grossAmount)).toEqual([249, 997.1]);
+    expect(
+      result.invoiceData.lineItems.map((line: any) => line.priceMode),
+    ).toEqual(['INCLUSIVE', 'EXCLUSIVE']);
+    expect(
+      result.invoiceData.lineItems.map((line: any) => line.grossAmount),
+    ).toEqual([249, 997.1]);
   });
 
   it('repair bill example: ₹249 service (GST inside) + ₹100 part (GST on top) = ₹367', async () => {
@@ -168,19 +234,47 @@ describe('BookingsService – Invoice Generation', () => {
       serviceId: serviceDoc._id,
       subCategoryId: serviceDoc.subCategories[0]._id,
       contactPhone: '9999999999',
-      addressData: { zip: '800014', text: 'MLA Colony, Raja Bazar, Patna, Bihar 800014' },
+      addressData: {
+        zip: '800014',
+        text: 'MLA Colony, Raja Bazar, Patna, Bihar 800014',
+      },
       status: 'IN_PROGRESS',
       invoiceData: { serviceTotal: 249, manualOverride: true },
     });
     mockVisits.findByBooking.mockResolvedValue([
-      { partsUsed: [{ isThirdParty: true, partName: 'Capacitor', cost: 100, quantity: 1, gstRatePercent: 18, hsnCode: '8532' }] },
+      {
+        partsUsed: [
+          {
+            isThirdParty: true,
+            partName: 'Capacitor',
+            cost: 100,
+            quantity: 1,
+            gstRatePercent: 18,
+            hsnCode: '8532',
+          },
+        ],
+      },
     ]);
 
-    const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
+    const result = await service.generateInvoiceData(booking._id.toString(), {
+      returnDetail: false,
+    });
     const [serviceLine, partLine] = result.invoiceData.lineItems;
 
-    expect(serviceLine).toMatchObject({ grossAmount: 249, taxableAmount: 211.02, cgstAmount: 18.99, sgstAmount: 18.99, priceMode: 'INCLUSIVE' });
-    expect(partLine).toMatchObject({ grossAmount: 118, taxableAmount: 100, cgstAmount: 9, sgstAmount: 9, priceMode: 'EXCLUSIVE' });
+    expect(serviceLine).toMatchObject({
+      grossAmount: 249,
+      taxableAmount: 211.02,
+      cgstAmount: 18.99,
+      sgstAmount: 18.99,
+      priceMode: 'INCLUSIVE',
+    });
+    expect(partLine).toMatchObject({
+      grossAmount: 118,
+      taxableAmount: 100,
+      cgstAmount: 9,
+      sgstAmount: 9,
+      priceMode: 'EXCLUSIVE',
+    });
     expect(result.invoiceData.taxableValue).toBe(311.02);
     expect(result.invoiceData.cgstAmount).toBe(27.99);
     expect(result.invoiceData.sgstAmount).toBe(27.99);
@@ -196,15 +290,34 @@ describe('BookingsService – Invoice Generation', () => {
       serviceId: serviceDoc._id,
       subCategoryId: serviceDoc.subCategories[0]._id,
       contactPhone: '9999999999',
-      addressData: { zip: '800014', text: 'MLA Colony, Raja Bazar, Patna, Bihar 800014' },
+      addressData: {
+        zip: '800014',
+        text: 'MLA Colony, Raja Bazar, Patna, Bihar 800014',
+      },
       status: 'IN_PROGRESS',
       invoiceData: { serviceTotal: 249, manualOverride: true },
     });
     mockVisits.findByBooking.mockResolvedValue([
-      { partsUsed: [{ isThirdParty: true, partName: 'Capacitor', cost: 100, quantity: 1, gstRatePercent: 18, hsnCode: '8532' }] },
+      {
+        partsUsed: [
+          {
+            isThirdParty: true,
+            partName: 'Capacitor',
+            cost: 100,
+            quantity: 1,
+            gstRatePercent: 18,
+            hsnCode: '8532',
+          },
+        ],
+      },
     ]);
-    await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
-    await bookingModel.updateOne({ _id: booking._id }, { status: 'PAYMENT_COLLECTED', isBilled: true, paidAt: new Date() });
+    await service.generateInvoiceData(booking._id.toString(), {
+      returnDetail: false,
+    });
+    await bookingModel.updateOne(
+      { _id: booking._id },
+      { status: 'PAYMENT_COLLECTED', isBilled: true, paidAt: new Date() },
+    );
     // Anti case: an old paid booking with no GST snapshot counts the same with and without GST.
     await bookingModel.create({
       userId: new Types.ObjectId(),
@@ -227,9 +340,19 @@ describe('BookingsService – Invoice Generation', () => {
       customerTotalExTax: 811.02,
     });
     const row = stats.recent.find((r) => r.bookingId === String(booking._id))!;
-    expect(row).toMatchObject({ customerTotal: 367, taxAmount: 55.98, customerTotalExTax: 311.02 });
-    const legacy = stats.recent.find((r) => r.bookingId !== String(booking._id))!;
-    expect(legacy).toMatchObject({ customerTotal: 500, taxAmount: 0, customerTotalExTax: 500 });
+    expect(row).toMatchObject({
+      customerTotal: 367,
+      taxAmount: 55.98,
+      customerTotalExTax: 311.02,
+    });
+    const legacy = stats.recent.find(
+      (r) => r.bookingId !== String(booking._id),
+    )!;
+    expect(legacy).toMatchObject({
+      customerTotal: 500,
+      taxAmount: 0,
+      customerTotalExTax: 500,
+    });
   });
 
   it('service-only repair bill keeps the landing price: ₹249 total', async () => {
@@ -238,13 +361,18 @@ describe('BookingsService – Invoice Generation', () => {
       serviceId: serviceDoc._id,
       subCategoryId: serviceDoc.subCategories[0]._id,
       contactPhone: '9999999999',
-      addressData: { zip: '800014', text: 'MLA Colony, Raja Bazar, Patna, Bihar 800014' },
+      addressData: {
+        zip: '800014',
+        text: 'MLA Colony, Raja Bazar, Patna, Bihar 800014',
+      },
       status: 'IN_PROGRESS',
       invoiceData: { serviceTotal: 249, manualOverride: true },
     });
     mockVisits.findByBooking.mockResolvedValue([]);
 
-    const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
+    const result = await service.generateInvoiceData(booking._id.toString(), {
+      returnDetail: false,
+    });
     expect(result.invoiceData.taxableValue).toBe(211.02);
     expect(result.invoiceData.cgstAmount).toBe(18.99);
     expect(result.invoiceData.sgstAmount).toBe(18.99);
@@ -259,7 +387,10 @@ describe('BookingsService – Invoice Generation', () => {
       serviceId: serviceDoc._id,
       subCategoryId: serviceDoc.subCategories[0]._id,
       contactPhone: '9999999999',
-      addressData: { zip: '800014', text: 'MLA Colony, Raja Bazar, Patna, Bihar 800014' },
+      addressData: {
+        zip: '800014',
+        text: 'MLA Colony, Raja Bazar, Patna, Bihar 800014',
+      },
       status: 'COMPLETED',
       invoiceData: { serviceTotal: 249, manualOverride: true },
     });
@@ -270,7 +401,11 @@ describe('BookingsService – Invoice Generation', () => {
         partsUsed: [
           {
             isThirdParty: false,
-            sparePartId: { name: 'LG Drain Drain Pump - Series 333', gstRatePercent: 18, hsnCode: '8517' },
+            sparePartId: {
+              name: 'LG Drain Drain Pump - Series 333',
+              gstRatePercent: 18,
+              hsnCode: '8517',
+            },
             cost: 748.5,
             quantity: 2,
           },
@@ -278,7 +413,9 @@ describe('BookingsService – Invoice Generation', () => {
       },
     ]);
 
-    const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
+    const result = await service.generateInvoiceData(booking._id.toString(), {
+      returnDetail: false,
+    });
 
     expect(result.invoiceData.priceMode).toBeUndefined();
     expect(result.invoiceData.totalAmount).toBe(2015.46);
@@ -287,7 +424,9 @@ describe('BookingsService – Invoice Generation', () => {
     expect(result.invoiceData.cgstAmount).toBe(153.72);
     expect(result.invoiceData.sgstAmount).toBe(153.72);
     expect(result.invoiceData.taxConfigurationComplete).not.toBe(false);
-    const pumpLine = result.invoiceData.lineItems.find((l: any) => String(l.description).includes('Drain Pump'));
+    const pumpLine = result.invoiceData.lineItems.find((l: any) =>
+      String(l.description).includes('Drain Pump'),
+    );
     expect(pumpLine).toMatchObject({
       classificationCode: '8517',
       taxPercent: 18,
@@ -298,10 +437,18 @@ describe('BookingsService – Invoice Generation', () => {
 
     const adminRow: any = await service.findOne(booking._id.toString());
     const [customerRow] = await service.findAllByUser(userId.toString());
-    expect(customerRow.invoiceData.totalAmount).toBe(adminRow.invoiceData.totalAmount);
-    expect(customerRow.invoiceData.taxableValue).toBe(adminRow.invoiceData.taxableValue);
-    expect(customerRow.invoiceData.taxAmount).toBe(adminRow.invoiceData.taxAmount);
-    const customerPump = customerRow.invoiceData.lineItems.find((l: any) => String(l.description).includes('Drain Pump'));
+    expect(customerRow.invoiceData.totalAmount).toBe(
+      adminRow.invoiceData.totalAmount,
+    );
+    expect(customerRow.invoiceData.taxableValue).toBe(
+      adminRow.invoiceData.taxableValue,
+    );
+    expect(customerRow.invoiceData.taxAmount).toBe(
+      adminRow.invoiceData.taxAmount,
+    );
+    const customerPump = customerRow.invoiceData.lineItems.find((l: any) =>
+      String(l.description).includes('Drain Pump'),
+    );
     expect(customerPump.taxableAmount).toBe(1497);
     expect(customerPump.taxAmount).toBe(269.46);
     expect(customerRow.invoiceData.spareParts[0].gstRatePercent).toBe(18);
@@ -314,7 +461,10 @@ describe('BookingsService – Invoice Generation', () => {
       serviceId: serviceDoc._id,
       subCategoryId: serviceDoc.subCategories[0]._id,
       contactPhone: '9999999999',
-      addressData: { zip: '800014', text: 'MLA Colony, Raja Bazar, Patna, Bihar 800014' },
+      addressData: {
+        zip: '800014',
+        text: 'MLA Colony, Raja Bazar, Patna, Bihar 800014',
+      },
       status: 'COMPLETED',
       invoiceData: { serviceTotal: 549, manualOverride: true },
     });
@@ -323,7 +473,11 @@ describe('BookingsService – Invoice Generation', () => {
         partsUsed: [
           {
             isThirdParty: false,
-            sparePartId: { name: 'Voltas Remote Controllers - Series 342', gstRatePercent: 18, hsnCode: '8526' },
+            sparePartId: {
+              name: 'Voltas Remote Controllers - Series 342',
+              gstRatePercent: 18,
+              hsnCode: '8526',
+            },
             cost: 789,
             quantity: 3,
           },
@@ -331,7 +485,9 @@ describe('BookingsService – Invoice Generation', () => {
       },
     ]);
 
-    const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
+    const result = await service.generateInvoiceData(booking._id.toString(), {
+      returnDetail: false,
+    });
 
     expect(result.invoiceData.priceMode).toBeUndefined();
     expect(result.invoiceData.serviceTotal).toBe(549);
@@ -339,16 +495,22 @@ describe('BookingsService – Invoice Generation', () => {
     expect(result.invoiceData.totalAmount).toBe(3342.06);
     expect(result.invoiceData.taxableValue).toBe(2832.25);
     expect(result.invoiceData.taxAmount).toBe(509.81);
-    expect(result.invoiceData.cgstAmount + result.invoiceData.sgstAmount).toBe(509.81);
+    expect(result.invoiceData.cgstAmount + result.invoiceData.sgstAmount).toBe(
+      509.81,
+    );
     expect(result.invoiceData.igstAmount).toBe(0);
     expect(result.invoiceData.placeOfSupply).toBe('Bihar');
     expect(result.invoiceData.supplyType).toBe('INTRA');
     expect(result.invoiceData.taxConfigurationComplete).not.toBe(false);
-    expect(result.invoiceData.invoiceNumber).toMatch(/^FX\/\d{2}-\d{2}\/\d{6}$/);
+    expect(result.invoiceData.invoiceNumber).toMatch(
+      /^FX\/\d{2}-\d{2}\/\d{6}$/,
+    );
     expect(result.invoiceData.templateVersion).toBe('fixxer-tax-invoice-v2');
     const allocatedNumber = result.invoiceData.invoiceNumber;
 
-    const remoteLine = result.invoiceData.lineItems.find((l: any) => String(l.description).includes('Voltas Remote'));
+    const remoteLine = result.invoiceData.lineItems.find((l: any) =>
+      String(l.description).includes('Voltas Remote'),
+    );
     expect(remoteLine).toMatchObject({
       classificationCode: '8526',
       taxPercent: 18,
@@ -359,15 +521,22 @@ describe('BookingsService – Invoice Generation', () => {
 
     const adminRow: any = await service.findOne(booking._id.toString());
     const [customerRow] = await service.findAllByUser(userId.toString());
-    expect(customerRow.invoiceData.totalAmount).toBe(adminRow.invoiceData.totalAmount);
+    expect(customerRow.invoiceData.totalAmount).toBe(
+      adminRow.invoiceData.totalAmount,
+    );
     expect(customerRow.invoiceData.taxableValue).toBe(2832.25);
     expect(customerRow.invoiceData.taxAmount).toBe(509.81);
-    const customerRemote = customerRow.invoiceData.lineItems.find((l: any) => String(l.description).includes('Voltas Remote'));
+    const customerRemote = customerRow.invoiceData.lineItems.find((l: any) =>
+      String(l.description).includes('Voltas Remote'),
+    );
     expect(customerRemote.taxableAmount).toBe(2367);
     expect(customerRemote.taxAmount).toBe(426.06);
     expect(customerRow.invoiceData.invoiceNumber).toBe(allocatedNumber);
 
-    const regenerated = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
+    const regenerated = await service.generateInvoiceData(
+      booking._id.toString(),
+      { returnDetail: false },
+    );
     expect(regenerated.invoiceData.invoiceNumber).toBe(allocatedNumber);
   });
 
@@ -378,12 +547,22 @@ describe('BookingsService – Invoice Generation', () => {
       serviceId: serviceDoc._id,
       subCategoryId: serviceDoc.subCategories[0]._id,
       contactPhone: '9999999999',
-      addressData: { zip: '560001', text: 'Flat 4, MG Road, Bengaluru, Karnataka 560001' },
+      addressData: {
+        zip: '560001',
+        text: 'Flat 4, MG Road, Bengaluru, Karnataka 560001',
+      },
       status: 'IN_PROGRESS',
-      invoiceData: { serviceTotal: 249, manualOverride: true, placeOfSupply: 'Bihar', supplyType: 'INTRA' },
+      invoiceData: {
+        serviceTotal: 249,
+        manualOverride: true,
+        placeOfSupply: 'Bihar',
+        supplyType: 'INTRA',
+      },
     });
 
-    const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
+    const result = await service.generateInvoiceData(booking._id.toString(), {
+      returnDetail: false,
+    });
 
     expect(result.invoiceData.placeOfSupply).toBe('Karnataka');
     expect(result.invoiceData.supplyType).toBe('INTER');
@@ -393,7 +572,9 @@ describe('BookingsService – Invoice Generation', () => {
   });
 
   it('verified pincode record wins over address text and stale stored place of supply', async () => {
-    mockServiceablePincodes.findActiveByPincode.mockResolvedValue({ state: 'Karnataka' });
+    mockServiceablePincodes.findActiveByPincode.mockResolvedValue({
+      state: 'Karnataka',
+    });
     const booking = await bookingModel.create({
       userId: new Types.ObjectId(),
       serviceId: serviceDoc._id,
@@ -401,10 +582,17 @@ describe('BookingsService – Invoice Generation', () => {
       contactPhone: '9999999999',
       addressData: { zip: '560001', text: 'Raja Bazar, Patna, Bihar 800014' },
       status: 'IN_PROGRESS',
-      invoiceData: { serviceTotal: 249, manualOverride: true, placeOfSupply: 'Jharkhand', supplyType: 'INTRA' },
+      invoiceData: {
+        serviceTotal: 249,
+        manualOverride: true,
+        placeOfSupply: 'Jharkhand',
+        supplyType: 'INTRA',
+      },
     });
 
-    const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
+    const result = await service.generateInvoiceData(booking._id.toString(), {
+      returnDetail: false,
+    });
 
     expect(result.invoiceData.placeOfSupply).toBe('Karnataka');
     expect(result.invoiceData.supplyType).toBe('INTER');
@@ -414,7 +602,9 @@ describe('BookingsService – Invoice Generation', () => {
   });
 
   it('uses the frozen estimate when catalog pricing is unavailable', async () => {
-    const serviceModel = module.get<Model<ServiceDocument>>(getModelToken(Service.name));
+    const serviceModel = module.get<Model<ServiceDocument>>(
+      getModelToken(Service.name),
+    );
     const subCategoryId = new Types.ObjectId();
     const unpricedService = await serviceModel.create({
       slug: 'unpriced-repair',
@@ -425,7 +615,11 @@ describe('BookingsService – Invoice Generation', () => {
       image: 'i',
       description: 'd',
       subCategories: [
-        { _id: subCategoryId, name: 'Repair visit', price: 'Contact for price' },
+        {
+          _id: subCategoryId,
+          name: 'Repair visit',
+          price: 'Contact for price',
+        },
       ],
     });
     const booking = await bookingModel.create({
@@ -438,7 +632,9 @@ describe('BookingsService – Invoice Generation', () => {
       estimatedAmount: 899,
     });
 
-    const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
+    const result = await service.generateInvoiceData(booking._id.toString(), {
+      returnDetail: false,
+    });
 
     expect(result.invoiceData.serviceTotal).toBe(899);
     expect(result.invoiceData.totalAmount).toBe(899);
@@ -469,7 +665,9 @@ describe('BookingsService – Invoice Generation', () => {
       },
     ]);
 
-    const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
+    const result = await service.generateInvoiceData(booking._id.toString(), {
+      returnDetail: false,
+    });
 
     expect(result.invoiceData.partsTotal).toBe(150);
     expect(result.invoiceData.lineItems[1].quantity).toBe(1.5);
@@ -490,13 +688,31 @@ describe('BookingsService – Invoice Generation', () => {
     mockVisits.findByBooking.mockResolvedValue([
       {
         partsUsed: [
-          { isThirdParty: false, sourcedBy: 'INVENTORY', sparePartId: { name: 'Motor' }, cost: 200, quantity: 3, gstRatePercent: 18, hsnCode: '8501' },
-          { isThirdParty: false, sourcedBy: 'INVENTORY', sparePartId: { name: 'Fully returned relay' }, cost: 80, quantity: 0, gstRatePercent: 18, hsnCode: '8536' },
+          {
+            isThirdParty: false,
+            sourcedBy: 'INVENTORY',
+            sparePartId: { name: 'Motor' },
+            cost: 200,
+            quantity: 3,
+            gstRatePercent: 18,
+            hsnCode: '8501',
+          },
+          {
+            isThirdParty: false,
+            sourcedBy: 'INVENTORY',
+            sparePartId: { name: 'Fully returned relay' },
+            cost: 80,
+            quantity: 0,
+            gstRatePercent: 18,
+            hsnCode: '8536',
+          },
         ],
       },
     ]);
 
-    const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
+    const result = await service.generateInvoiceData(booking._id.toString(), {
+      returnDetail: false,
+    });
     expect(result.invoiceData.partsTotal).toBe(600);
     expect(result.invoiceData.spareParts).toHaveLength(1);
     expect(result.invoiceData.spareParts[0].quantity).toBe(3);
@@ -514,7 +730,9 @@ describe('BookingsService – Invoice Generation', () => {
       invoiceData: { serviceTotal: 750, manualOverride: true },
     });
 
-    const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
+    const result = await service.generateInvoiceData(booking._id.toString(), {
+      returnDetail: false,
+    });
     expect(result.invoiceData.serviceTotal).toBe(750);
   });
 
@@ -526,10 +744,16 @@ describe('BookingsService – Invoice Generation', () => {
       contactPhone: '9999999999',
       addressData: { zip: '110001', text: 'Test' },
       status: 'IN_PROGRESS',
-      invoiceData: { additionalCharges: [{ label: 'Travel', amount: 100, taxPercent: 18, sacCode: '998715' }] },
+      invoiceData: {
+        additionalCharges: [
+          { label: 'Travel', amount: 100, taxPercent: 18, sacCode: '998715' },
+        ],
+      },
     });
 
-    const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
+    const result = await service.generateInvoiceData(booking._id.toString(), {
+      returnDetail: false,
+    });
     expect(result.invoiceData.serviceTotal).toBe(1199);
     expect(result.invoiceData.taxableValue).toBe(1100.85);
     expect(result.invoiceData.taxAmount).toBe(198.15);
@@ -547,28 +771,46 @@ describe('BookingsService – Invoice Generation', () => {
       invoiceData: {
         serviceTotal: 249,
         manualOverride: true,
-        additionalCharges: [{ label: 'Travel', amount: 100, taxPercent: 18, sacCode: '998715' }],
+        additionalCharges: [
+          { label: 'Travel', amount: 100, taxPercent: 18, sacCode: '998715' },
+        ],
       },
     });
     mockVisits.findByBooking.mockResolvedValue([
       {
         partsUsed: [
-          { isThirdParty: true, partName: 'Capacitor', cost: 100, quantity: 1, gstRatePercent: 18, hsnCode: '8532' },
+          {
+            isThirdParty: true,
+            partName: 'Capacitor',
+            cost: 100,
+            quantity: 1,
+            gstRatePercent: 18,
+            hsnCode: '8532',
+          },
         ],
       },
     ]);
 
-    const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
+    const result = await service.generateInvoiceData(booking._id.toString(), {
+      returnDetail: false,
+    });
 
     expect(result.invoiceData.totalAmount).toBe(467);
     expect(result.invoiceData.taxableValue).toBe(395.77);
     expect(result.invoiceData.cgstAmount).toBe(35.62);
     expect(result.invoiceData.sgstAmount).toBe(35.61);
-    expect(result.invoiceData.lineItems.reduce((sum: number, line: any) => sum + line.grossAmount, 0)).toBe(467);
+    expect(
+      result.invoiceData.lineItems.reduce(
+        (sum: number, line: any) => sum + line.grossAmount,
+        0,
+      ),
+    ).toBe(467);
   });
 
   it('uses IGST for an inter-state repair invoice', async () => {
-    mockServiceablePincodes.findActiveByPincode.mockResolvedValue({ state: 'Maharashtra' });
+    mockServiceablePincodes.findActiveByPincode.mockResolvedValue({
+      state: 'Maharashtra',
+    });
     const booking = await bookingModel.create({
       userId: new Types.ObjectId(),
       serviceId: serviceDoc._id,
@@ -579,7 +821,9 @@ describe('BookingsService – Invoice Generation', () => {
       invoiceData: { serviceTotal: 249, manualOverride: true },
     });
 
-    const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
+    const result = await service.generateInvoiceData(booking._id.toString(), {
+      returnDetail: false,
+    });
 
     expect(result.invoiceData.totalAmount).toBe(249);
     expect(result.invoiceData.supplyType).toBe('INTER');
@@ -599,10 +843,22 @@ describe('BookingsService – Invoice Generation', () => {
       status: 'IN_PROGRESS',
     });
     mockVisits.findByBooking.mockResolvedValue([
-      { partsUsed: [{ isThirdParty: false, partName: 'Covered motor', cost: 200, quantity: 1, warrantyCovered: true }] },
+      {
+        partsUsed: [
+          {
+            isThirdParty: false,
+            partName: 'Covered motor',
+            cost: 200,
+            quantity: 1,
+            warrantyCovered: true,
+          },
+        ],
+      },
     ]);
 
-    const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
+    const result = await service.generateInvoiceData(booking._id.toString(), {
+      returnDetail: false,
+    });
 
     expect(result.invoiceData.partsTotal).toBe(0);
     expect(result.invoiceData.totalAmount).toBe(1199);
@@ -629,12 +885,22 @@ describe('BookingsService – Invoice Generation', () => {
         totalAmount: 349,
         finalizedAt,
         calculationVersion: 2,
-        lineItems: [{ description: 'Saved service', quantity: 1, unitPrice: 249, amount: 249, grossAmount: 249 }],
+        lineItems: [
+          {
+            description: 'Saved service',
+            quantity: 1,
+            unitPrice: 249,
+            amount: 249,
+            grossAmount: 249,
+          },
+        ],
       },
     });
     mockVisits.findByBooking.mockClear();
 
-    const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
+    const result = await service.generateInvoiceData(booking._id.toString(), {
+      returnDetail: false,
+    });
 
     expect(mockVisits.findByBooking).not.toHaveBeenCalled();
     expect(result.invoiceData.totalAmount).toBe(349);
@@ -653,7 +919,9 @@ describe('BookingsService – Invoice Generation', () => {
       invoiceData: { serviceTotal: 0, manualOverride: true },
     });
 
-    const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
+    const result = await service.generateInvoiceData(booking._id.toString(), {
+      returnDetail: false,
+    });
     expect(result.invoiceData.serviceTotal).toBe(0);
     expect(result.invoiceData.totalAmount).toBe(0);
   });
@@ -669,7 +937,9 @@ describe('BookingsService – Invoice Generation', () => {
       invoiceData: { serviceTotal: 249 }, // wrong legacy value, no manualOverride
     });
 
-    const result = await service.generateInvoiceData(booking._id.toString(), { returnDetail: false });
+    const result = await service.generateInvoiceData(booking._id.toString(), {
+      returnDetail: false,
+    });
     // Should recompute from catalog since manualOverride is not set
     expect(result.invoiceData.serviceTotal).toBe(1199);
   });

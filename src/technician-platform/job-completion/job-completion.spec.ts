@@ -270,7 +270,12 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
     const paidBooking = await bookingModel.findById(booking._id).lean().exec();
     expect(paidBooking?.invoiceData?.totalAmount).toBe(700);
     expect(paidBooking?.invoiceData?.priceMode).toBeUndefined(); // service GST inside, parts GST on top
-    expect(paidBooking?.invoiceData?.lineItems?.reduce((sum, line) => sum + (line.grossAmount || 0), 0)).toBe(700);
+    expect(
+      paidBooking?.invoiceData?.lineItems?.reduce(
+        (sum, line) => sum + (line.grossAmount || 0),
+        0,
+      ),
+    ).toBe(700);
     expect(paidBooking?.invoiceData?.taxConfigurationComplete).toBe(false);
     expect(paidBooking?.paymentStatus).toBe('PAID_CASH');
 

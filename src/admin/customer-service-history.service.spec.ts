@@ -456,7 +456,9 @@ describe('CustomerServiceHistoryService', () => {
       (e: any) => e.type === 'invoice',
     );
     expect(invoiceEvents).toHaveLength(1);
-    expect(new Date(invoiceEvents[0].timestamp).toISOString()).toBe(new Date('2026-01-05T11:00:00Z').toISOString());
+    expect(new Date(invoiceEvents[0].timestamp).toISOString()).toBe(
+      new Date('2026-01-05T11:00:00Z').toISOString(),
+    );
     expect(invoiceEvents[0].data.invoiceNumber).toBeNull();
     expect(invoiceEvents[0].data.totalAmount).toBe(7000);
     expect(invoiceEvents[0].data.technicianNet).toBe(3000);
@@ -515,7 +517,9 @@ describe('CustomerServiceHistoryService', () => {
     expect(followUpEvents).toHaveLength(1);
     expect(followUpEvents[0].data.status).toBe('OPEN');
     expect(followUpEvents[0].data.ownerId).toBeDefined();
-    expect(new Date(followUpEvents[0].data.dueDate).toISOString()).toBe(new Date('2026-01-10T00:00:00Z').toISOString());
+    expect(new Date(followUpEvents[0].data.dueDate).toISOString()).toBe(
+      new Date('2026-01-10T00:00:00Z').toISOString(),
+    );
   });
 
   it('unified timeline is sorted newest first', async () => {
@@ -697,7 +701,8 @@ describe('CustomerServiceHistoryService', () => {
     });
 
     const completionEvents = result.unifiedTimeline.filter(
-      (e: any) => e.type === 'job_completion' && e.bookingId === String(olderBooking._id),
+      (e: any) =>
+        e.type === 'job_completion' && e.bookingId === String(olderBooking._id),
     );
     expect(completionEvents).toHaveLength(1);
     expect(completionEvents[0].data).toMatchObject({
@@ -709,7 +714,8 @@ describe('CustomerServiceHistoryService', () => {
     });
 
     const visitEvents = result.unifiedTimeline.filter(
-      (e: any) => e.type === 'visit' && e.bookingId === String(olderBooking._id),
+      (e: any) =>
+        e.type === 'visit' && e.bookingId === String(olderBooking._id),
     );
     expect(visitEvents).toHaveLength(1);
     expect(visitEvents[0].data).toMatchObject({
@@ -719,7 +725,9 @@ describe('CustomerServiceHistoryService', () => {
     });
 
     const partEvents = result.unifiedTimeline.filter(
-      (e: any) => e.type === 'part_transaction' && e.bookingId === String(olderBooking._id),
+      (e: any) =>
+        e.type === 'part_transaction' &&
+        e.bookingId === String(olderBooking._id),
     );
     expect(partEvents).toHaveLength(1);
     expect(partEvents[0].data).toMatchObject({
@@ -730,7 +738,8 @@ describe('CustomerServiceHistoryService', () => {
     });
 
     const invoiceEvents = result.unifiedTimeline.filter(
-      (e: any) => e.type === 'invoice' && e.bookingId === String(olderBooking._id),
+      (e: any) =>
+        e.type === 'invoice' && e.bookingId === String(olderBooking._id),
     );
     expect(invoiceEvents).toHaveLength(1);
     expect(invoiceEvents[0].data).toMatchObject({
@@ -740,15 +749,25 @@ describe('CustomerServiceHistoryService', () => {
       fixxerNet: 3000,
     });
 
-    expect(
-      result.appliances.map((a: any) => a.serialNumber),
-    ).toContain('OFFPAGE-1');
+    expect(result.appliances.map((a: any) => a.serialNumber)).toContain(
+      'OFFPAGE-1',
+    );
   });
 
   it('anti case: never shows another customer’s bookings in the timeline', async () => {
     const [mine, other] = await models.user.create([
-      { fullName: 'Mine', phone: '9000000071', role: 'CUSTOMER', passwordHash: 'x' },
-      { fullName: 'Other', phone: '9000000072', role: 'CUSTOMER', passwordHash: 'x' },
+      {
+        fullName: 'Mine',
+        phone: '9000000071',
+        role: 'CUSTOMER',
+        passwordHash: 'x',
+      },
+      {
+        fullName: 'Other',
+        phone: '9000000072',
+        role: 'CUSTOMER',
+        passwordHash: 'x',
+      },
     ]);
     const serviceDoc = await models.service.create({
       slug: 'repair-privacy',
@@ -776,7 +795,11 @@ describe('CustomerServiceHistoryService', () => {
       contactPhone: other.phone,
     });
 
-    const result = await service.getCustomerServiceHistory(String(mine._id), 1, 1);
+    const result = await service.getCustomerServiceHistory(
+      String(mine._id),
+      1,
+      1,
+    );
     const ids = [
       ...result.bookings.map((b: any) => String(b._id)),
       ...result.unifiedTimeline.map((e: any) => e.bookingId),

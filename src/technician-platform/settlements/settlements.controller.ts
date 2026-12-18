@@ -30,7 +30,13 @@ import { SettlementsService } from './settlements.service';
 @Controller('v1/admin/settlements')
 @UseGuards(AuthGuard('jwt'), RolesGuard)
 @Roles('ADMIN')
-@UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
+@UsePipes(
+  new ValidationPipe({
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    transform: true,
+  }),
+)
 export class SettlementsController {
   constructor(private readonly settlementsService: SettlementsService) {}
 
@@ -57,7 +63,10 @@ export class SettlementsController {
   }
 
   @Post(':id/approve')
-  approve(@Param('id') id: string, @Request() request: { user: { userId: string } }) {
+  approve(
+    @Param('id') id: string,
+    @Request() request: { user: { userId: string } },
+  ) {
     return this.settlementsService.approve(id, request.user);
   }
 

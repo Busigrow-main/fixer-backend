@@ -431,16 +431,16 @@ describe('SettlementsService', () => {
       earnedAt: new Date('2026-11-10T10:00:00.000Z'),
     });
 
-    const prepared = (await service.prepareAll(
-      undefined,
-      '2026-11-10',
-      { userId: makerId },
-    )).settlements[0];
+    const prepared = (
+      await service.prepareAll(undefined, '2026-11-10', { userId: makerId })
+    ).settlements[0];
 
     await expect(
       service.approve(prepared!._id.toString(), { userId: makerId }),
     ).rejects.toMatchObject({ status: 403 });
-    await expect(settlementModel.findById(prepared!._id).lean()).resolves.toMatchObject({
+    await expect(
+      settlementModel.findById(prepared!._id).lean(),
+    ).resolves.toMatchObject({
       status: SettlementStatus.PREPARED,
       preparedBy: new Types.ObjectId(makerId),
     });
@@ -458,18 +458,20 @@ describe('SettlementsService', () => {
       earnedAt: new Date('2026-11-10T10:00:00.000Z'),
     });
 
-    const prepared = (await service.prepareAll(
-      undefined,
-      '2026-11-10',
-      { userId: makerId },
-    )).settlements[0];
+    const prepared = (
+      await service.prepareAll(undefined, '2026-11-10', { userId: makerId })
+    ).settlements[0];
     const approvals = await Promise.allSettled([
       service.approve(prepared!._id.toString(), { userId: checkerId }),
       service.approve(prepared!._id.toString(), { userId: checkerId }),
     ]);
 
-    expect(approvals.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
-    await expect(settlementModel.findById(prepared!._id).lean()).resolves.toMatchObject({
+    expect(
+      approvals.filter((result) => result.status === 'fulfilled'),
+    ).toHaveLength(1);
+    await expect(
+      settlementModel.findById(prepared!._id).lean(),
+    ).resolves.toMatchObject({
       status: SettlementStatus.APPROVED,
       approvedBy: new Types.ObjectId(checkerId),
       preparedBy: new Types.ObjectId(makerId),
@@ -588,7 +590,9 @@ describe('SettlementsService', () => {
         '2026-11-10',
         new Date('2026-11-10T18:30:00.000Z'),
       );
-      await service.reject(first!._id.toString(), 'Wrong amount', { userId: adminId });
+      await service.reject(first!._id.toString(), 'Wrong amount', {
+        userId: adminId,
+      });
 
       const next = await service.prepareTechnician(
         technicianId.toString(),
@@ -605,7 +609,10 @@ describe('SettlementsService', () => {
       const active = await settlementItemModel.countDocuments({
         earningId: earning._id,
         claimStatus: {
-          $in: [SettlementItemClaimStatus.CLAIMED, SettlementItemClaimStatus.FINALIZED],
+          $in: [
+            SettlementItemClaimStatus.CLAIMED,
+            SettlementItemClaimStatus.FINALIZED,
+          ],
         },
       });
       expect(active).toBe(1);
@@ -620,16 +627,24 @@ describe('SettlementsService', () => {
         '2026-11-10',
         new Date('2026-11-10T18:30:00.000Z'),
       );
-      await service.reject(prepared!._id.toString(), 'Wrong', { userId: adminId });
+      await service.reject(prepared!._id.toString(), 'Wrong', {
+        userId: adminId,
+      });
 
       await expect(
         service.addAdjustment(
           prepared!._id.toString(),
-          { idempotencyKey: 'adj-on-rejected', amount: 10, reason: 'Late bonus' },
+          {
+            idempotencyKey: 'adj-on-rejected',
+            amount: 10,
+            reason: 'Late bonus',
+          },
           { userId: adminId },
         ),
       ).rejects.toThrow();
-      await expect(settlementModel.findById(prepared!._id).lean()).resolves.toMatchObject({
+      await expect(
+        settlementModel.findById(prepared!._id).lean(),
+      ).resolves.toMatchObject({
         status: SettlementStatus.REJECTED,
         adjustments: 0,
       });
@@ -640,19 +655,28 @@ describe('SettlementsService', () => {
       const makerId = new Types.ObjectId().toString();
       const checkerId = new Types.ObjectId().toString();
       await earn(technicianId, 300, '2026-11-10');
-      const prepared = (await service.prepareAll(undefined, '2026-11-10', { userId: makerId }))
-        .settlements[0];
+      const prepared = (
+        await service.prepareAll(undefined, '2026-11-10', { userId: makerId })
+      ).settlements[0];
       const id = prepared!._id.toString();
       await service.approve(id, { userId: checkerId });
       await service.markPayable(id, {}, { userId: checkerId });
       await service.recordPayment(
         id,
-        { paymentReference: 'UTR-9', paymentMethod: 'BANK_TRANSFER', successful: true },
+        {
+          paymentReference: 'UTR-9',
+          paymentMethod: 'BANK_TRANSFER',
+          successful: true,
+        },
         { userId: checkerId },
       );
 
-      await expect(service.cancel(id, 'Oops', { userId: checkerId })).rejects.toThrow();
-      await expect(service.reject(id, 'Oops', { userId: checkerId })).rejects.toThrow();
+      await expect(
+        service.cancel(id, 'Oops', { userId: checkerId }),
+      ).rejects.toThrow();
+      await expect(
+        service.reject(id, 'Oops', { userId: checkerId }),
+      ).rejects.toThrow();
       expect(
         await settlementItemModel.countDocuments({
           settlementId: prepared!._id,

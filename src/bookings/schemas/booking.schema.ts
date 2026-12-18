@@ -4,13 +4,13 @@ import { Document, Types } from 'mongoose';
 
 @Schema({ _id: false })
 export class ProductDetails {
-  @Prop({ default: "" })
+  @Prop({ default: '' })
   brand: string;
 
-  @Prop({ default: "" })
+  @Prop({ default: '' })
   modelNumber: string;
 
-  @Prop({ default: "" })
+  @Prop({ default: '' })
   serialNumber: string;
 }
 
@@ -19,66 +19,70 @@ export const ProductDetailsSchema =
 
 @Schema({ _id: false })
 export class JobDetails {
-  @Prop({ default: "" })
+  @Prop({ default: '' })
   diagnosis: string;
 
-  @Prop({ default: "" })
+  @Prop({ default: '' })
   workDone: string;
 
-  @Prop({ default: "" })
+  @Prop({ default: '' })
   recommendations: string;
 
-  @Prop({ default: "60 Days" })
+  @Prop({ default: '60 Days' })
   warrantyPeriod: string;
 
   // New Job Sheet Fields
-  @Prop({ default: "" })
+  @Prop({ default: '' })
   asset: string;
 
-  @Prop({ default: "" })
+  @Prop({ default: '' })
   warrantyCode: string;
 
-  @Prop({ default: "" })
+  @Prop({ default: '' })
   warrantyDesc: string;
 
-  @Prop({ default: "" })
+  @Prop({ default: '' })
   assetSaleDate: string;
 
-  @Prop({ default: "" })
+  @Prop({ default: '' })
   assetExpiryDate: string;
 
-  @Prop({ default: "" })
+  @Prop({ default: '' })
   contractCode: string;
 
-  @Prop({ default: "" })
+  @Prop({ default: '' })
   contractDesc: string;
 
-  @Prop({ default: "" })
+  @Prop({ default: '' })
   contractStartDate: string;
 
-  @Prop({ default: "" })
+  @Prop({ default: '' })
   contractExpiryDate: string;
 
-  @Prop({ default: "" })
+  @Prop({ default: '' })
   visitCategory: string;
 
-  @Prop({ default: "" })
+  @Prop({ default: '' })
   invoiceNumber: string;
 }
 
-export const JobDetailsSchema =
-  SchemaFactory.createForClass(JobDetails);
+export const JobDetailsSchema = SchemaFactory.createForClass(JobDetails);
 
 @Schema({ _id: false })
 export class PartsWaitEvent {
-  @Prop({ type: String, enum: ['WAIT_STARTED', 'PARTS_AVAILABLE'], required: true })
+  @Prop({
+    type: String,
+    enum: ['WAIT_STARTED', 'PARTS_AVAILABLE'],
+    required: true,
+  })
   event: 'WAIT_STARTED' | 'PARTS_AVAILABLE';
 
   @Prop({ required: true })
   at: Date;
 }
 
-export const PartsWaitEventSchema = SchemaFactory.createForClass(PartsWaitEvent);
+export const PartsWaitEventSchema =
+  SchemaFactory.createForClass(PartsWaitEvent);
 
 @Schema({ _id: false })
 export class AdditionalCharge {
@@ -287,8 +291,7 @@ export class InvoiceData {
   fixxerNet: number;
 }
 
-export const InvoiceDataSchema =
-  SchemaFactory.createForClass(InvoiceData);
+export const InvoiceDataSchema = SchemaFactory.createForClass(InvoiceData);
 
 @Schema({ _id: false })
 export class GpsLocation {
@@ -302,8 +305,7 @@ export class GpsLocation {
   capturedAt: Date;
 }
 
-export const GpsLocationSchema =
-  SchemaFactory.createForClass(GpsLocation);
+export const GpsLocationSchema = SchemaFactory.createForClass(GpsLocation);
 
 @Schema({ _id: false })
 export class JobCompletionData {
@@ -332,8 +334,7 @@ export class AddressData {
   text: string;
 }
 
-export const AddressDataSchema =
-  SchemaFactory.createForClass(AddressData);
+export const AddressDataSchema = SchemaFactory.createForClass(AddressData);
 
 export const QUALITY_REVIEW_STATUSES = [
   'PENDING',
@@ -384,8 +385,9 @@ export class BookingChangeHistoryEntry {
   reason?: string;
 }
 
-export const BookingChangeHistoryEntrySchema =
-  SchemaFactory.createForClass(BookingChangeHistoryEntry);
+export const BookingChangeHistoryEntrySchema = SchemaFactory.createForClass(
+  BookingChangeHistoryEntry,
+);
 
 @Schema({ _id: false })
 export class QualityReviewHistoryEntry {
@@ -406,8 +408,9 @@ export class QualityReviewHistoryEntry {
   remarks?: string;
 }
 
-export const QualityReviewHistoryEntrySchema =
-  SchemaFactory.createForClass(QualityReviewHistoryEntry);
+export const QualityReviewHistoryEntrySchema = SchemaFactory.createForClass(
+  QualityReviewHistoryEntry,
+);
 
 export type BookingDocument = Booking & Document;
 
@@ -529,24 +532,14 @@ export class Booking {
 
   @Prop({
     type: String,
-    enum: [
-      'REPAIR',
-      'INSTALLATION',
-      'MAINTENANCE',
-      'WARRANTY_CHECK',
-    ],
+    enum: ['REPAIR', 'INSTALLATION', 'MAINTENANCE', 'WARRANTY_CHECK'],
     default: 'REPAIR',
   })
   serviceType: string;
 
   @Prop({
     type: String,
-    enum: [
-      'UNPAID',
-      'PAID_CASH',
-      'PAID_ONLINE',
-      'WARRANTY_SERVICE',
-    ],
+    enum: ['UNPAID', 'PAID_CASH', 'PAID_ONLINE', 'WARRANTY_SERVICE'],
     default: 'UNPAID',
   })
   paymentStatus: string;
@@ -683,13 +676,7 @@ export class Booking {
   /** Marketplace dispatch: OPEN until a tech claims, expires to NEEDS_ADMIN after 10m. */
   @Prop({
     type: String,
-    enum: [
-      'OPEN',
-      'CLAIMED',
-      'EXPIRED',
-      'NEEDS_ADMIN',
-      'ADMIN_ASSIGNED',
-    ],
+    enum: ['OPEN', 'CLAIMED', 'EXPIRED', 'NEEDS_ADMIN', 'ADMIN_ASSIGNED'],
     default: 'OPEN',
     index: true,
   })
@@ -763,8 +750,7 @@ export class Booking {
   opsAlertSentAt?: Date;
 }
 
-export const BookingSchema =
-  SchemaFactory.createForClass(Booking);
+export const BookingSchema = SchemaFactory.createForClass(Booking);
 
 BookingSchema.index({ technicianId: 1, scheduledStart: 1 });
 

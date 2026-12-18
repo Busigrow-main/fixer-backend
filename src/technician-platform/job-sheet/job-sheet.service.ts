@@ -8,10 +8,16 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { BookingsService } from '../../bookings/bookings.service';
-import { Booking, BookingDocument } from '../../bookings/schemas/booking.schema';
+import {
+  Booking,
+  BookingDocument,
+} from '../../bookings/schemas/booking.schema';
 import { VisitsService } from '../../visits/visits.service';
 import { SparePartsService } from '../../spare-parts/spare-parts.service';
-import { SparePart, SparePartDocument } from '../../spare-parts/schemas/spare-part.schema';
+import {
+  SparePart,
+  SparePartDocument,
+} from '../../spare-parts/schemas/spare-part.schema';
 import {
   SparePartUsage,
   SparePartUsageDocument,
@@ -49,7 +55,8 @@ export type JobSheetSaveBody = {
 export class JobSheetService {
   constructor(
     @InjectModel(Booking.name) private bookingModel: Model<BookingDocument>,
-    @InjectModel(SparePart.name) private sparePartModel: Model<SparePartDocument>,
+    @InjectModel(SparePart.name)
+    private sparePartModel: Model<SparePartDocument>,
     @InjectModel(SparePartUsage.name)
     private sparePartUsageModel: Model<SparePartUsageDocument>,
     private bookingsService: BookingsService,
@@ -72,7 +79,11 @@ export class JobSheetService {
     return await this.toSheetDto(booking as any, visits);
   }
 
-  async saveJobSheet(jobId: string, technicianId: string, body: JobSheetSaveBody) {
+  async saveJobSheet(
+    jobId: string,
+    technicianId: string,
+    body: JobSheetSaveBody,
+  ) {
     const booking = await this.getEditableBooking(jobId, technicianId);
 
     if (
@@ -133,7 +144,11 @@ export class JobSheetService {
     const labour =
       body.invoice?.serviceTotal !== undefined
         ? Number(body.invoice.serviceTotal) || 0
-        : Number(booking.invoiceData?.serviceTotal || prevCompletion.labourCharge || 0);
+        : Number(
+            booking.invoiceData?.serviceTotal ||
+              prevCompletion.labourCharge ||
+              0,
+          );
 
     const remarks =
       body.remarks !== undefined
@@ -141,9 +156,7 @@ export class JobSheetService {
         : String(jobDetails.diagnosis || prevCompletion.remarks || '');
 
     const images =
-      body.images !== undefined
-        ? body.images
-        : prevCompletion.images || [];
+      body.images !== undefined ? body.images : prevCompletion.images || [];
 
     const setPayload: Record<string, unknown> = {
       'productDetails.brand': productDetails.brand,
@@ -165,13 +178,18 @@ export class JobSheetService {
       setPayload['invoiceData.manualOverride'] = true;
     }
     if (body.invoice?.additionalCharges !== undefined) {
-      setPayload['invoiceData.additionalCharges'] = body.invoice.additionalCharges;
+      setPayload['invoiceData.additionalCharges'] =
+        body.invoice.additionalCharges;
     }
 
-    await this.bookingModel.findByIdAndUpdate(jobId, { $set: setPayload }).exec();
+    await this.bookingModel
+      .findByIdAndUpdate(jobId, { $set: setPayload })
+      .exec();
 
     // returnDetail:false — avoid populateBookingDetail/reconcile side-effects on status
-    await this.bookingsService.generateInvoiceData(jobId, { returnDetail: false });
+    await this.bookingsService.generateInvoiceData(jobId, {
+      returnDetail: false,
+    });
 
     if (productDetails.serialNumber) {
       const refreshed = await this.bookingModel.findById(jobId).lean().exec();
@@ -189,7 +207,11 @@ export class JobSheetService {
   /** Convert Mongoose subdocuments / lean docs to plain JSON-safe objects. */
   private plainSubdoc(value: unknown): Record<string, any> {
     if (!value) return {};
-    if (typeof value === 'object' && value !== null && typeof (value as any).toObject === 'function') {
+    if (
+      typeof value === 'object' &&
+      value !== null &&
+      typeof (value as any).toObject === 'function'
+    ) {
       return (value as any).toObject();
     }
     try {
@@ -206,7 +228,9 @@ export class JobSheetService {
       throw new ForbiddenException('You do not have access to this job');
     }
     if (booking.assignmentStatus !== 'ACCEPTED') {
-      throw new ForbiddenException('Job must be accepted before editing the sheet');
+      throw new ForbiddenException(
+        'Job must be accepted before editing the sheet',
+      );
     }
     return booking;
   }
@@ -226,7 +250,10 @@ export class JobSheetService {
 
     const scheduledDate =
       body.scheduledDate || new Date().toISOString().slice(0, 10);
-    assertValidCalendarDate(String(scheduledDate).slice(0, 10), 'scheduledDate');
+    assertValidCalendarDate(
+      String(scheduledDate).slice(0, 10),
+      'scheduledDate',
+    );
     const timeIn = this.parseVisitTime(body.timeIn, scheduledDate);
     const timeOut = this.parseVisitTime(body.timeOut, scheduledDate);
 
@@ -242,7 +269,10 @@ export class JobSheetService {
       if (body.timeIn !== undefined) patch.timeIn = timeIn;
       if (body.timeOut !== undefined) patch.timeOut = timeOut;
 
-      const updated = await this.visitsService.updateStatus(body.visitId, patch);
+      const updated = await this.visitsService.updateStatus(
+        body.visitId,
+        patch,
+      );
       await this.bumpSheetRevision(jobId);
       return updated;
     }
@@ -281,10 +311,9 @@ export class JobSheetService {
       if (hours > 23 || minutes > 59) {
         throw new BadRequestException(`Invalid time "${raw}"`);
       }
-      const day = (scheduledDate || new Date().toISOString().slice(0, 10)).slice(
-        0,
-        10,
-      );
+      const day = (
+        scheduledDate || new Date().toISOString().slice(0, 10)
+      ).slice(0, 10);
       const iso = `${day}T${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:00`;
       const d = new Date(iso);
       if (Number.isNaN(d.getTime())) {
@@ -334,8 +363,13 @@ export class JobSheetService {
         throw new BadRequestException('quantity must be a positive integer');
       }
       quantity = rawQty;
-      if (!partData.sparePartId || !Types.ObjectId.isValid(partData.sparePartId)) {
-        throw new BadRequestException('sparePartId must be a valid inventory part id');
+      if (
+        !partData.sparePartId ||
+        !Types.ObjectId.isValid(partData.sparePartId)
+      ) {
+        throw new BadRequestException(
+          'sparePartId must be a valid inventory part id',
+        );
       }
       // Existing clients may omit a key for compatibility, but such a request
       // cannot be retried idempotently. Callers must reuse a stable key when
@@ -343,14 +377,16 @@ export class JobSheetService {
       inventoryIdempotencyKey =
         partData.idempotencyKey?.trim() || new Types.ObjectId().toString();
 
-      const existingIssue = await this.visitsService.findExistingInventoryIssue({
-        bookingId: jobId,
-        technicianId,
-        visitId,
-        sparePartId: partData.sparePartId,
-        quantity,
-        idempotencyKey: inventoryIdempotencyKey,
-      });
+      const existingIssue = await this.visitsService.findExistingInventoryIssue(
+        {
+          bookingId: jobId,
+          technicianId,
+          visitId,
+          sparePartId: partData.sparePartId,
+          quantity,
+          idempotencyKey: inventoryIdempotencyKey,
+        },
+      );
       if (existingIssue) return existingIssue;
     } else {
       quantity = 0;
@@ -374,9 +410,13 @@ export class JobSheetService {
 
     if (!partData.isThirdParty) {
       if (!partData.sparePartId) {
-        throw new BadRequestException('sparePartId is required for inventory parts');
+        throw new BadRequestException(
+          'sparePartId is required for inventory parts',
+        );
       }
-      const spare = await this.sparePartModel.findById(partData.sparePartId).exec();
+      const spare = await this.sparePartModel
+        .findById(partData.sparePartId)
+        .exec();
       if (!spare || !spare.isActive) {
         throw new NotFoundException('Spare part not found in inventory');
       }
@@ -392,13 +432,16 @@ export class JobSheetService {
 
       // Catalog price is stored in paise — invoice/cost always in INR rupees
       const pricePaise =
-        typeof spare.price === 'number' ? spare.price : Number(spare.price) || 0;
+        typeof spare.price === 'number'
+          ? spare.price
+          : Number(spare.price) || 0;
       const unitPriceRupees = Math.round((pricePaise / 100) * 100) / 100;
 
-      const warrantyMonths = this.warrantiesService.resolveInventoryWarrantyMonths(
-        spare.warrantyMonths,
-        partData.warrantyMonths,
-      );
+      const warrantyMonths =
+        this.warrantiesService.resolveInventoryWarrantyMonths(
+          spare.warrantyMonths,
+          partData.warrantyMonths,
+        );
 
       let serialNumber: string | undefined;
       if (warrantyMonths > 0) {
@@ -445,7 +488,9 @@ export class JobSheetService {
     }
 
     if (!partData.partName?.trim()) {
-      throw new BadRequestException('partName is required for self-sourced parts');
+      throw new BadRequestException(
+        'partName is required for self-sourced parts',
+      );
     }
     if (
       !partData.replacedUsageId &&
@@ -461,7 +506,9 @@ export class JobSheetService {
         : undefined;
 
     if (selfMonths && selfMonths > 12) {
-      throw new BadRequestException('Spare-part warranty cannot exceed 12 months');
+      throw new BadRequestException(
+        'Spare-part warranty cannot exceed 12 months',
+      );
     }
 
     if (selfSerial && !selfMonths) {
@@ -477,7 +524,8 @@ export class JobSheetService {
 
     let serialNumber: string | undefined;
     if (selfSerial) {
-      serialNumber = await this.warrantiesService.assertSerialAvailable(selfSerial);
+      serialNumber =
+        await this.warrantiesService.assertSerialAvailable(selfSerial);
     }
 
     const usage = await this.visitsService.addSparePartToVisit(
@@ -520,10 +568,14 @@ export class JobSheetService {
     const usage = await this.sparePartUsageModel.findById(usageId).exec();
     if (!usage) throw new NotFoundException('Part usage not found');
     if (usage.sourcedBy === 'INVENTORY' && usage.stockDeducted) {
-      throw new BadRequestException('Inventory-issued parts must be returned through the return endpoint');
+      throw new BadRequestException(
+        'Inventory-issued parts must be returned through the return endpoint',
+      );
     }
     if (usage.platformFeeApplied) {
-      throw new BadRequestException('Cannot remove part after platform fee was applied');
+      throw new BadRequestException(
+        'Cannot remove part after platform fee was applied',
+      );
     }
 
     await this.visitsService.removeSparePartFromVisit(visitId, usageId, {
@@ -612,7 +664,8 @@ export class JobSheetService {
       for (const usage of visit.partsUsed || []) {
         if (usage.isThirdParty || usage.sourcedBy === 'SELF') continue;
         const catalog = usage.sparePartId;
-        if (!catalog || typeof catalog !== 'object' || catalog.price == null) continue;
+        if (!catalog || typeof catalog !== 'object' || catalog.price == null)
+          continue;
         const pricePaise = Number(catalog.price) || 0;
         const rupees = Math.round((pricePaise / 100) * 100) / 100;
         const stored = Number(usage.cost);
@@ -646,7 +699,8 @@ export class JobSheetService {
       ),
     );
     const parentId = booking.parentId ? String(booking.parentId) : null;
-    const originalParts = await this.warrantiesService.listOriginalPartsForClaim(parentId);
+    const originalParts =
+      await this.warrantiesService.listOriginalPartsForClaim(parentId);
     const isWarrantyClaim =
       booking.serviceType === 'WARRANTY_CHECK' || !!parentId;
     return {
@@ -696,10 +750,16 @@ export class JobSheetService {
       throw new ForbiddenException('You do not have access to this job');
     }
     if (booking.assignmentStatus !== 'ACCEPTED') {
-      throw new ForbiddenException('Job must be accepted before editing the sheet');
+      throw new ForbiddenException(
+        'Job must be accepted before editing the sheet',
+      );
     }
     if (opts.requireEditable !== false) {
-      if (booking.isBilled || booking.jobClosed || (booking as any).sheetLockedAt) {
+      if (
+        booking.isBilled ||
+        booking.jobClosed ||
+        (booking as any).sheetLockedAt
+      ) {
         throw new ForbiddenException('Job sheet is locked');
       }
       if (!JOB_SHEET_EDITABLE_STATUSES.includes(booking.status as any)) {

@@ -212,7 +212,10 @@ export function buildBillEmail(input: BookingMailInput) {
     `Repair ${input.repairCode}`,
     '',
     'Final breakdown',
-    ...input.lines.map((line) => `${line.label}${line.detail ? ` (${line.detail})` : ''}: ${formatInr(line.amount)}`),
+    ...input.lines.map(
+      (line) =>
+        `${line.label}${line.detail ? ` (${line.detail})` : ''}: ${formatInr(line.amount)}`,
+    ),
     `${input.totalLabel}: ${formatInr(input.total)}`,
     'Customer prices include GST. The total shown is the final amount payable.',
     ...(input.gstSummary?.length ? ['GST breakdown', ...input.gstSummary] : []),
@@ -235,7 +238,9 @@ export function buildBillEmail(input: BookingMailInput) {
       <div style="height:1px;background:#E8E8EA;margin:8px 0 18px;"></div>
       <div style="font-family:Arial,Helvetica,sans-serif;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:#C8102E;">Final breakdown</div>
       ${renderLedger(input.lines, input.totalLabel, input.total, {
-        gstNote: input.gstNote || 'Price inclusive of GST. The displayed total is the final amount payable.',
+        gstNote:
+          input.gstNote ||
+          'Price inclusive of GST. The displayed total is the final amount payable.',
       })}
       ${input.gstSummary?.length ? `<div style="margin-top:12px;padding:12px 14px;background:#F7F7F8;border-radius:12px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.6;color:#64646B;">${input.gstSummary.map((line) => `<div>${escapeHtml(line)}</div>`).join('')}</div>` : ''}
       <p style="margin:22px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.6;color:#64646B;">
@@ -261,8 +266,17 @@ export function buildBillEmail(input: BookingMailInput) {
 
 export function buildEmailPreviewPage(): string {
   const sampleLines: EmailLine[] = [
-    { label: 'Microwave repair visit', detail: 'Base service charge', amount: 400 },
-    { label: 'Godrej turntable motor', detail: 'Qty 2 · ₹757.50 each · serial E2E-BILL-335 · 12-month part warranty', amount: 1515 },
+    {
+      label: 'Microwave repair visit',
+      detail: 'Base service charge',
+      amount: 400,
+    },
+    {
+      label: 'Godrej turntable motor',
+      detail:
+        'Qty 2 · ₹757.50 each · serial E2E-BILL-335 · 12-month part warranty',
+      amount: 1515,
+    },
     { label: 'Call-out', detail: 'Other charge', amount: 50 },
   ];
   const shared = {

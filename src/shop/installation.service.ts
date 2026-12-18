@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Types } from 'mongoose';
 import { AppliancesService } from '../appliances/appliances.service';
 import { SparePartsService } from '../spare-parts/spare-parts.service';
@@ -27,7 +31,11 @@ export class InstallationService {
     private readonly serviceablePincodesService: ServiceablePincodesService,
   ) {}
 
-  async getOptions(productId: string, pincode: string, productType?: ShopProductType) {
+  async getOptions(
+    productId: string,
+    pincode: string,
+    productType?: ShopProductType,
+  ) {
     const pin = String(pincode || '').trim();
     if (!/^\d{6}$/.test(pin)) {
       throw new BadRequestException('Enter a valid 6-digit pincode');
@@ -37,7 +45,8 @@ export class InstallationService {
     }
 
     const product = await this.loadProduct(productId, productType);
-    const serviceable = await this.serviceablePincodesService.isServiceable(pin);
+    const serviceable =
+      await this.serviceablePincodesService.isServiceable(pin);
     const options = this.optionsFor(product);
 
     return {
@@ -51,7 +60,10 @@ export class InstallationService {
     };
   }
 
-  optionsFor(product: { productType: ShopProductType; doc: any }): InstallationOption[] {
+  optionsFor(product: {
+    productType: ShopProductType;
+    doc: any;
+  }): InstallationOption[] {
     if (product.productType === 'appliance') {
       const category = product.doc.applianceCategory || 'ac';
       const charge = INSTALLATION_CHARGES[category] ?? INSTALLATION_CHARGES.ac;
@@ -84,7 +96,9 @@ export class InstallationService {
     }
 
     const difficulty = String(product.doc.installationDifficulty?.type || '');
-    const needsPro = ['Medium', 'Hard', 'Professional Only'].includes(difficulty);
+    const needsPro = ['Medium', 'Hard', 'Professional Only'].includes(
+      difficulty,
+    );
     const options: InstallationOption[] = [
       { id: 'skip', label: 'No installation', charge: 0, included: false },
     ];

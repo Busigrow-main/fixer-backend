@@ -3,10 +3,21 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import { MongooseModule, getModelToken } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { BookingsService } from './bookings.service';
-import { Booking, BookingSchema, BookingDocument } from './schemas/booking.schema';
-import { Service, ServiceSchema, ServiceDocument } from '../services/schemas/service.schema';
+import {
+  Booking,
+  BookingSchema,
+  BookingDocument,
+} from './schemas/booking.schema';
+import {
+  Service,
+  ServiceSchema,
+  ServiceDocument,
+} from '../services/schemas/service.schema';
 import { User, UserSchema } from '../users/schemas/user.schema';
-import { Technician, TechnicianSchema } from '../technicians/schemas/technician.schema';
+import {
+  Technician,
+  TechnicianSchema,
+} from '../technicians/schemas/technician.schema';
 import { WarrantiesService } from '../warranties/warranties.service';
 import { JobDispatchService } from '../technician-platform/dispatch/job-dispatch.service';
 import { NotificationDispatchService } from '../technician-platform/common/notification-dispatch.service';
@@ -27,7 +38,13 @@ describe('BookingsService – State Machine', () => {
   let mongod: MongoMemoryServer;
   let module: TestingModule;
 
-  const mockWarranties = { create: jest.fn().mockResolvedValue({}), findByBooking: jest.fn().mockResolvedValue([]), registerPartsForBooking: jest.fn(), listInstalledParts: jest.fn().mockResolvedValue([]), listOriginalPartsForClaim: jest.fn().mockResolvedValue([]) };
+  const mockWarranties = {
+    create: jest.fn().mockResolvedValue({}),
+    findByBooking: jest.fn().mockResolvedValue([]),
+    registerPartsForBooking: jest.fn(),
+    listInstalledParts: jest.fn().mockResolvedValue([]),
+    listOriginalPartsForClaim: jest.fn().mockResolvedValue([]),
+  };
   const mockDispatch = { broadcastJob: jest.fn() };
   const mockNotification = { notify: jest.fn() };
   const mockVisits = {
@@ -35,33 +52,56 @@ describe('BookingsService – State Machine', () => {
     correctCatalogCost: jest.fn(async (usage: any) => Number(usage?.cost) || 0),
   };
   const mockTechnicianEngine = {
-    onAdminAssigned: jest.fn().mockImplementation(async ({ technicianId, previousTechnicianId }) => {
-      const techModel = module.get(getModelToken(Technician.name)) as Model<any>;
-      await techModel.findByIdAndUpdate(technicianId, { availabilityStatus: 'ON_JOB' });
-      if (previousTechnicianId && previousTechnicianId !== String(technicianId)) {
-        await techModel.findByIdAndUpdate(previousTechnicianId, {
-          availabilityStatus: 'AVAILABLE',
+    onAdminAssigned: jest
+      .fn()
+      .mockImplementation(async ({ technicianId, previousTechnicianId }) => {
+        const techModel = module.get(
+          getModelToken(Technician.name),
+        ) as Model<any>;
+        await techModel.findByIdAndUpdate(technicianId, {
+          availabilityStatus: 'ON_JOB',
         });
-      }
-    }),
-    markAvailable: jest.fn().mockImplementation(async (technicianId: string) => {
-      const techModel = module.get(getModelToken(Technician.name)) as Model<any>;
-      await techModel.updateOne(
-        { _id: technicianId, availabilityStatus: 'ON_JOB' },
-        { availabilityStatus: 'AVAILABLE' },
-      );
-      return 'AVAILABLE';
-    }),
+        if (
+          previousTechnicianId &&
+          previousTechnicianId !== String(technicianId)
+        ) {
+          await techModel.findByIdAndUpdate(previousTechnicianId, {
+            availabilityStatus: 'AVAILABLE',
+          });
+        }
+      }),
+    markAvailable: jest
+      .fn()
+      .mockImplementation(async (technicianId: string) => {
+        const techModel = module.get(
+          getModelToken(Technician.name),
+        ) as Model<any>;
+        await techModel.updateOne(
+          { _id: technicianId, availabilityStatus: 'ON_JOB' },
+          { availabilityStatus: 'AVAILABLE' },
+        );
+        return 'AVAILABLE';
+      }),
     markOnJob: jest.fn().mockImplementation(async (technicianId: string) => {
-      const techModel = module.get(getModelToken(Technician.name)) as Model<any>;
-      await techModel.findByIdAndUpdate(technicianId, { availabilityStatus: 'ON_JOB' });
+      const techModel = module.get(
+        getModelToken(Technician.name),
+      ) as Model<any>;
+      await techModel.findByIdAndUpdate(technicianId, {
+        availabilityStatus: 'ON_JOB',
+      });
       return 'ON_JOB';
     }),
-    onJobCancelled: jest.fn().mockImplementation(async (technicianId: string) => {
-      const techModel = module.get(getModelToken(Technician.name)) as Model<any>;
-      await techModel.findByIdAndUpdate(technicianId, { availabilityStatus: 'AVAILABLE' });
-      return 'AVAILABLE';
-    }),
+    onJobCancelled: jest
+      .fn()
+      .mockImplementation(async (technicianId: string) => {
+        const techModel = module.get(
+          getModelToken(Technician.name),
+        ) as Model<any>;
+        await techModel.findByIdAndUpdate(technicianId, {
+          availabilityStatus: 'AVAILABLE',
+        });
+        return 'AVAILABLE';
+      }),
     applyJobEvent: jest.fn(),
     applyStatusStepAvailability: jest.fn(),
     syncStaffAvailability: jest.fn().mockResolvedValue(null),
@@ -87,8 +127,17 @@ describe('BookingsService – State Machine', () => {
         { provide: JobDispatchService, useValue: mockDispatch },
         { provide: NotificationDispatchService, useValue: mockNotification },
         { provide: VisitsService, useValue: mockVisits },
-        { provide: CustomerAppliancesService, useValue: { syncFromBooking: jest.fn(), linkBookingByPhone: jest.fn().mockResolvedValue([]) } },
-        { provide: ServiceablePincodesService, useValue: { isServiceable: jest.fn().mockResolvedValue(true) } },
+        {
+          provide: CustomerAppliancesService,
+          useValue: {
+            syncFromBooking: jest.fn(),
+            linkBookingByPhone: jest.fn().mockResolvedValue([]),
+          },
+        },
+        {
+          provide: ServiceablePincodesService,
+          useValue: { isServiceable: jest.fn().mockResolvedValue(true) },
+        },
       ],
     }).compile();
 
@@ -104,7 +153,9 @@ describe('BookingsService – State Machine', () => {
   let serviceDoc: any;
   beforeEach(async () => {
     await bookingModel.deleteMany({});
-    const serviceModel = module.get<Model<ServiceDocument>>(getModelToken(Service.name));
+    const serviceModel = module.get<Model<ServiceDocument>>(
+      getModelToken(Service.name),
+    );
     await serviceModel.deleteMany({});
     serviceDoc = await serviceModel.create({
       slug: 'test',
@@ -114,7 +165,14 @@ describe('BookingsService – State Machine', () => {
       icon: 'i',
       image: 'i',
       description: 'd',
-      subCategories: [{ _id: new Types.ObjectId(), name: 'Sub', price: '₹100', priceNumeric: 10000 }],
+      subCategories: [
+        {
+          _id: new Types.ObjectId(),
+          name: 'Sub',
+          price: '₹100',
+          priceNumeric: 10000,
+        },
+      ],
     });
   });
 
@@ -142,7 +200,11 @@ describe('BookingsService – State Machine', () => {
   it('tech can write in IN_PROGRESS', async () => {
     const b = await createBooking();
     await expect(
-      service.updateJobDetails(b._id.toString(), { diagnosis: 'test' }, 'TECHNICIAN'),
+      service.updateJobDetails(
+        b._id.toString(),
+        { diagnosis: 'test' },
+        'TECHNICIAN',
+      ),
     ).resolves.toBeDefined();
   });
 
@@ -151,7 +213,11 @@ describe('BookingsService – State Machine', () => {
     const code = await sealCode(b);
     await service.finalizeInvoice(b._id.toString(), code);
     await expect(
-      service.updateJobDetails(b._id.toString(), { diagnosis: 'nope' }, 'TECHNICIAN'),
+      service.updateJobDetails(
+        b._id.toString(),
+        { diagnosis: 'nope' },
+        'TECHNICIAN',
+      ),
     ).rejects.toThrow('locked');
   });
 
@@ -160,7 +226,11 @@ describe('BookingsService – State Machine', () => {
     const code = await sealCode(b);
     await service.finalizeInvoice(b._id.toString(), code);
     await expect(
-      service.updateJobDetails(b._id.toString(), { diagnosis: 'admin fix' }, 'ADMIN'),
+      service.updateJobDetails(
+        b._id.toString(),
+        { diagnosis: 'admin fix' },
+        'ADMIN',
+      ),
     ).resolves.toBeDefined();
   });
 
@@ -172,10 +242,18 @@ describe('BookingsService – State Machine', () => {
     await service.unlockSheet(b._id.toString());
 
     // Need to set status back to IN_PROGRESS for tech to write
-    await bookingModel.findByIdAndUpdate(b._id, { status: 'IN_PROGRESS', isBilled: false, jobClosed: false });
+    await bookingModel.findByIdAndUpdate(b._id, {
+      status: 'IN_PROGRESS',
+      isBilled: false,
+      jobClosed: false,
+    });
 
     await expect(
-      service.updateJobDetails(b._id.toString(), { diagnosis: 'tech again' }, 'TECHNICIAN'),
+      service.updateJobDetails(
+        b._id.toString(),
+        { diagnosis: 'tech again' },
+        'TECHNICIAN',
+      ),
     ).resolves.toBeDefined();
   });
 
@@ -232,7 +310,9 @@ describe('BookingsService – State Machine', () => {
     const rotated = await bookingModel.findById(b._id).lean().exec();
     expect(rotated!.fixxerCodeCiphertext).not.toBe(first!.fixxerCodeCiphertext);
     const after = await service.findAllByUser(userId.toString());
-    const wrong = after[0].fixxerCode.replace(/.$/, (digit: string) => (digit === '0' ? '1' : '0'));
+    const wrong = after[0].fixxerCode.replace(/.$/, (digit: string) =>
+      digit === '0' ? '1' : '0',
+    );
 
     await expect(
       service.finalizeInvoice(b._id.toString(), wrong),
@@ -245,31 +325,52 @@ describe('BookingsService – State Machine', () => {
 
   it('rejects finalize and COMPLETED when the code is missing, wrong, or not issued', async () => {
     const bare = await createBooking();
-    await expect(service.finalizeInvoice(bare._id.toString(), '123456')).rejects.toThrow(
-      'Assign a technician',
+    await expect(
+      service.finalizeInvoice(bare._id.toString(), '123456'),
+    ).rejects.toThrow('Assign a technician');
+    expect((await bookingModel.findById(bare._id).lean().exec())!.status).toBe(
+      'IN_PROGRESS',
     );
-    expect((await bookingModel.findById(bare._id).lean().exec())!.status).toBe('IN_PROGRESS');
 
     const issued = await createBooking({ technicianId: new Types.ObjectId() });
-    await expect(service.finalizeInvoice(issued._id.toString(), '123456')).rejects.toThrow(
-      'has not been issued',
-    );
     await expect(
-      service.updateStatus(issued._id.toString(), 'COMPLETED', undefined, '123456'),
+      service.finalizeInvoice(issued._id.toString(), '123456'),
     ).rejects.toThrow('has not been issued');
-    expect((await bookingModel.findById(issued._id).lean().exec())!.status).toBe('IN_PROGRESS');
+    await expect(
+      service.updateStatus(
+        issued._id.toString(),
+        'COMPLETED',
+        undefined,
+        '123456',
+      ),
+    ).rejects.toThrow('has not been issued');
+    expect(
+      (await bookingModel.findById(issued._id).lean().exec())!.status,
+    ).toBe('IN_PROGRESS');
 
     const code = await sealCode(issued);
     const wrong = code.replace(/.$/, (digit) => (digit === '0' ? '1' : '0'));
     await expect(
-      service.updateStatus(issued._id.toString(), 'COMPLETED', undefined, wrong),
+      service.updateStatus(
+        issued._id.toString(),
+        'COMPLETED',
+        undefined,
+        wrong,
+      ),
     ).rejects.toThrow('does not match');
     await expect(
       service.updateStatus(issued._id.toString(), 'COMPLETED', undefined, ''),
     ).rejects.toThrow('does not match');
-    expect((await bookingModel.findById(issued._id).lean().exec())!.status).toBe('IN_PROGRESS');
+    expect(
+      (await bookingModel.findById(issued._id).lean().exec())!.status,
+    ).toBe('IN_PROGRESS');
 
-    await service.updateStatus(issued._id.toString(), 'COMPLETED', undefined, ` ${code.slice(0, 3)} ${code.slice(3)} `);
+    await service.updateStatus(
+      issued._id.toString(),
+      'COMPLETED',
+      undefined,
+      ` ${code.slice(0, 3)} ${code.slice(3)} `,
+    );
     const doc = await bookingModel.findById(issued._id).lean().exec();
     expect(doc!.status).toBe('COMPLETED');
     expect(doc!.fixxerCodeVerifiedAt).toBeInstanceOf(Date);
@@ -281,22 +382,28 @@ describe('BookingsService – State Machine', () => {
   it('assignTechnician sets the tech ON_JOB and frees the previous tech', async () => {
     const techModel = module.get(getModelToken(Technician.name)) as Model<any>;
     await techModel.deleteMany({});
-    const techA = await createEligibleTech({ name: 'Tech A', phone: '9000000001' });
-    const techB = await createEligibleTech({ name: 'Tech B', phone: '9000000002' });
+    const techA = await createEligibleTech({
+      name: 'Tech A',
+      phone: '9000000001',
+    });
+    const techB = await createEligibleTech({
+      name: 'Tech B',
+      phone: '9000000002',
+    });
 
     const b = await createBooking({ status: 'CONFIRMED' });
     await service.assignTechnician(b._id.toString(), techA._id.toString());
-    expect((await techModel.findById(techA._id).lean().exec())!.availabilityStatus).toBe(
-      'ON_JOB',
-    );
+    expect(
+      (await techModel.findById(techA._id).lean().exec())!.availabilityStatus,
+    ).toBe('ON_JOB');
 
     await service.assignTechnician(b._id.toString(), techB._id.toString());
-    expect((await techModel.findById(techA._id).lean().exec())!.availabilityStatus).toBe(
-      'AVAILABLE',
-    );
-    expect((await techModel.findById(techB._id).lean().exec())!.availabilityStatus).toBe(
-      'ON_JOB',
-    );
+    expect(
+      (await techModel.findById(techA._id).lean().exec())!.availabilityStatus,
+    ).toBe('AVAILABLE');
+    expect(
+      (await techModel.findById(techB._id).lean().exec())!.availabilityStatus,
+    ).toBe('ON_JOB');
   });
 
   it('clears the code when the assignment is removed', async () => {
@@ -304,7 +411,9 @@ describe('BookingsService – State Machine', () => {
     const b = await createBooking({ userId, status: 'CONFIRMED' });
     const tech = await createEligibleTech();
     await service.assignTechnician(b._id.toString(), tech._id.toString());
-    expect((await service.findAllByUser(userId.toString()))[0].fixxerCode).toMatch(/^\d{6}$/);
+    expect(
+      (await service.findAllByUser(userId.toString()))[0].fixxerCode,
+    ).toMatch(/^\d{6}$/);
 
     await service.clearAssignmentCode(b._id.toString());
     const doc = await bookingModel.findById(b._id).lean().exec();
@@ -312,7 +421,9 @@ describe('BookingsService – State Machine', () => {
     expect(doc!.fixxerCodeIv).toBeUndefined();
     expect(doc!.fixxerCodeAuthTag).toBeUndefined();
     expect(doc!.fixxerCodeVerifiedAt).toBeUndefined();
-    expect((await service.findAllByUser(userId.toString()))[0].fixxerCode).toBeUndefined();
+    expect(
+      (await service.findAllByUser(userId.toString()))[0].fixxerCode,
+    ).toBeUndefined();
     const adminView = await service.populateBookingDetail(b._id.toString());
     expect(adminView.fixxerCodeIv).toBeUndefined();
     expect(adminView.fixxerCodeAuthTag).toBeUndefined();
@@ -322,11 +433,23 @@ describe('BookingsService – State Machine', () => {
     const issued = await createBooking({ technicianId: new Types.ObjectId() });
     const code = await sealCode(issued);
     await expect(
-      service.updateStatus(issued._id.toString(), 'completed', undefined, '000000'),
+      service.updateStatus(
+        issued._id.toString(),
+        'completed',
+        undefined,
+        '000000',
+      ),
     ).rejects.toThrow('does not match');
-    expect((await bookingModel.findById(issued._id).lean().exec())!.status).toBe('IN_PROGRESS');
+    expect(
+      (await bookingModel.findById(issued._id).lean().exec())!.status,
+    ).toBe('IN_PROGRESS');
 
-    await service.updateStatus(issued._id.toString(), 'completed', undefined, code);
+    await service.updateStatus(
+      issued._id.toString(),
+      'completed',
+      undefined,
+      code,
+    );
     const doc = await bookingModel.findById(issued._id).lean().exec();
     expect(doc!.status).toBe('COMPLETED');
     expect(doc!.fixxerCodeVerifiedAt).toBeInstanceOf(Date);
@@ -346,7 +469,10 @@ describe('BookingsService – State Machine', () => {
 
     const open = await createBooking({ status: 'CONFIRMED' });
     await expect(
-      service.assignTechnician(open._id.toString(), new Types.ObjectId().toString()),
+      service.assignTechnician(
+        open._id.toString(),
+        new Types.ObjectId().toString(),
+      ),
     ).rejects.toThrow(/not found/i);
 
     const inactive = await createEligibleTech({ isActive: false });
@@ -362,7 +488,8 @@ describe('BookingsService – State Machine', () => {
   });
 
   describe('technician is released when a job is cancelled', () => {
-    const techModel = () => module.get(getModelToken(Technician.name)) as Model<any>;
+    const techModel = () =>
+      module.get(getModelToken(Technician.name)) as Model<any>;
     const availability = async (id: Types.ObjectId) =>
       (await techModel().findById(id).lean().exec())!.availabilityStatus;
 
@@ -387,7 +514,11 @@ describe('BookingsService – State Machine', () => {
       await service.assignTechnician(first._id.toString(), tech._id.toString());
       expect(await availability(tech._id)).toBe('ON_JOB');
 
-      await service.updateStatus(first._id.toString(), 'CANCELLED', 'Customer not home');
+      await service.updateStatus(
+        first._id.toString(),
+        'CANCELLED',
+        'Customer not home',
+      );
       expect(await availability(tech._id)).toBe('AVAILABLE');
 
       const next = await createBooking({ status: 'CONFIRMED' });
@@ -403,16 +534,27 @@ describe('BookingsService – State Machine', () => {
       const b = await createBooking({ userId, status: 'CONFIRMED' });
       await service.assignTechnician(b._id.toString(), tech._id.toString());
 
-      await service.cancelBooking(b._id.toString(), userId.toString(), 'Changed my mind');
+      await service.cancelBooking(
+        b._id.toString(),
+        userId.toString(),
+        'Changed my mind',
+      );
       expect(await availability(tech._id)).toBe('AVAILABLE');
     });
 
     it('does not free a technician who is still on another active job', async () => {
       const tech = await createEligibleTech({ availabilityStatus: 'ON_JOB' });
       await createBooking({ status: 'IN_PROGRESS', technicianId: tech._id });
-      const cancelled = await createBooking({ status: 'ASSIGNED', technicianId: tech._id });
+      const cancelled = await createBooking({
+        status: 'ASSIGNED',
+        technicianId: tech._id,
+      });
 
-      await service.updateStatus(cancelled._id.toString(), 'CANCELLED', 'Duplicate booking');
+      await service.updateStatus(
+        cancelled._id.toString(),
+        'CANCELLED',
+        'Duplicate booking',
+      );
       expect(await availability(tech._id)).toBe('ON_JOB');
     });
 
@@ -428,7 +570,8 @@ describe('BookingsService – State Machine', () => {
   });
 
   describe('admin-managed flows keep technician availability correct', () => {
-    const techModel = () => module.get(getModelToken(Technician.name)) as Model<any>;
+    const techModel = () =>
+      module.get(getModelToken(Technician.name)) as Model<any>;
     const availability = async (id: Types.ObjectId) =>
       (await techModel().findById(id).lean().exec())!.availabilityStatus;
 
@@ -437,7 +580,11 @@ describe('BookingsService – State Machine', () => {
       const b = await createBooking({ status: 'CONFIRMED' });
       await service.assignTechnician(b._id.toString(), tech._id.toString());
 
-      await service.updateStatus(b._id.toString(), 'RESCHEDULED', 'Customer moved to next week');
+      await service.updateStatus(
+        b._id.toString(),
+        'RESCHEDULED',
+        'Customer moved to next week',
+      );
 
       expect(await availability(tech._id)).toBe('AVAILABLE');
       const doc = await bookingModel.findById(b._id).lean().exec();
@@ -468,9 +615,9 @@ describe('BookingsService – State Machine', () => {
       const other = await createBooking({ status: 'CONFIRMED' });
       await service.assignTechnician(other._id.toString(), tech._id.toString());
 
-      await expect(service.updateStatus(b._id.toString(), 'ASSIGNED')).rejects.toThrow(
-        /another job/i,
-      );
+      await expect(
+        service.updateStatus(b._id.toString(), 'ASSIGNED'),
+      ).rejects.toThrow(/another job/i);
       // Re-selecting them in the dropdown is refused too.
       await expect(
         service.assignTechnician(b._id.toString(), tech._id.toString()),
@@ -484,7 +631,10 @@ describe('BookingsService – State Machine', () => {
       await service.assignTechnician(b._id.toString(), oldTech._id.toString());
       await service.updateStatus(b._id.toString(), 'RESCHEDULED', 'Moved');
       const other = await createBooking({ status: 'CONFIRMED' });
-      await service.assignTechnician(other._id.toString(), oldTech._id.toString());
+      await service.assignTechnician(
+        other._id.toString(),
+        oldTech._id.toString(),
+      );
 
       await service.assignTechnician(b._id.toString(), newTech._id.toString());
 
@@ -511,35 +661,48 @@ describe('BookingsService – State Machine', () => {
       const b = await createBooking({ status: 'CONFIRMED' });
       await service.assignTechnician(b._id.toString(), tech._id.toString());
 
-      await service.unassignTechnician(b._id.toString(), { actorRole: 'ADMIN' });
+      await service.unassignTechnician(b._id.toString(), {
+        actorRole: 'ADMIN',
+      });
 
       const doc = await bookingModel.findById(b._id).lean().exec();
       expect(doc!.technicianId).toBeNull();
       expect(doc!.status).toBe('CONFIRMED');
       expect(doc!.dispatchStatus).toBe('NEEDS_ADMIN');
       expect(await availability(tech._id)).toBe('AVAILABLE');
-      await expect(service.unassignTechnician(b._id.toString())).rejects.toThrow(
-        /No technician/,
-      );
+      await expect(
+        service.unassignTechnician(b._id.toString()),
+      ).rejects.toThrow(/No technician/);
     });
 
     it('unassign is refused on finished jobs', async () => {
-      const done = await createBooking({ status: 'COMPLETED', technicianId: new Types.ObjectId() });
-      await expect(service.unassignTechnician(done._id.toString())).rejects.toThrow(
-        /cancelled or completed/,
-      );
+      const done = await createBooking({
+        status: 'COMPLETED',
+        technicianId: new Types.ObjectId(),
+      });
+      await expect(
+        service.unassignTechnician(done._id.toString()),
+      ).rejects.toThrow(/cancelled or completed/);
     });
 
     it('blocks reopening a finished job and skipping straight to PAYMENT_COLLECTED', async () => {
-      const done = await createBooking({ status: 'COMPLETED', technicianId: new Types.ObjectId() });
-      await expect(service.updateStatus(done._id.toString(), 'IN_PROGRESS')).rejects.toThrow(
-        /Cannot move a COMPLETED booking to IN_PROGRESS/,
-      );
+      const done = await createBooking({
+        status: 'COMPLETED',
+        technicianId: new Types.ObjectId(),
+      });
+      await expect(
+        service.updateStatus(done._id.toString(), 'IN_PROGRESS'),
+      ).rejects.toThrow(/Cannot move a COMPLETED booking to IN_PROGRESS/);
 
-      const running = await createBooking({ status: 'IN_PROGRESS', technicianId: new Types.ObjectId() });
+      const running = await createBooking({
+        status: 'IN_PROGRESS',
+        technicianId: new Types.ObjectId(),
+      });
       await expect(
         service.updateStatus(running._id.toString(), 'PAYMENT_COLLECTED'),
-      ).rejects.toThrow(/Cannot move a IN_PROGRESS booking to PAYMENT_COLLECTED/);
+      ).rejects.toThrow(
+        /Cannot move a IN_PROGRESS booking to PAYMENT_COLLECTED/,
+      );
     });
   });
 });

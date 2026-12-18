@@ -43,13 +43,19 @@ describe('sequential FY invoice numbering', () => {
     expect(invoiceFyCode(new Date(2027, 2, 31))).toBe('26-27');
     expect(invoiceFyCode(new Date(2027, 3, 1))).toBe('27-28');
     expect(formatSequentialInvoiceNumber('26-27', 123)).toBe('FX/26-27/000123');
-    expect(formatSequentialInvoiceNumber('26-27', 123).length).toBeLessThanOrEqual(16);
+    expect(
+      formatSequentialInvoiceNumber('26-27', 123).length,
+    ).toBeLessThanOrEqual(16);
   });
 
   it('allocates unique sequential numbers under concurrency', async () => {
-    const bookings = await Promise.all(Array.from({ length: 20 }, () => createBooking()));
+    const bookings = await Promise.all(
+      Array.from({ length: 20 }, () => createBooking()),
+    );
     const numbers = await Promise.all(
-      bookings.map((b) => service.ensureSequentialInvoiceNumber(String(b._id), undefined)),
+      bookings.map((b) =>
+        service.ensureSequentialInvoiceNumber(String(b._id), undefined),
+      ),
     );
 
     expect(new Set(numbers).size).toBe(20);

@@ -147,11 +147,11 @@ export class SparePart {
 export const SparePartSchema = SchemaFactory.createForClass(SparePart);
 
 // Basic text index for search
-SparePartSchema.index({ 
-  name: 'text', 
-  description: 'text', 
-  tags: 'text', 
+SparePartSchema.index({
+  name: 'text',
+  description: 'text',
+  tags: 'text',
   searchKeywords: 'text',
   partNumber: 'text',
-  sku: 'text'
+  sku: 'text',
 });

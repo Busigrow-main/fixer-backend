@@ -63,7 +63,10 @@ export class CustomerServiceHistoryService {
         : [];
       customer = await this.userModel
         .findOne({
-          $or: phoneVariants.map((variant) => ({ phone: variant, role: 'CUSTOMER' })),
+          $or: phoneVariants.map((variant) => ({
+            phone: variant,
+            role: 'CUSTOMER',
+          })),
         })
         .select('_id fullName phone email role createdAt')
         .lean()
@@ -92,7 +95,10 @@ export class CustomerServiceHistoryService {
 
     // Legacy booking rows may contain userId as a string despite the schema ref.
     const userIdFilter = {
-      $or: [{ userId: new Types.ObjectId(resolvedCustomerId) }, { userId: resolvedCustomerId }],
+      $or: [
+        { userId: new Types.ObjectId(resolvedCustomerId) },
+        { userId: resolvedCustomerId },
+      ],
     };
     const [total, bookings] = await Promise.all([
       this.bookingModel.countDocuments(userIdFilter).exec(),
@@ -150,56 +156,62 @@ export class CustomerServiceHistoryService {
       };
     }
 
-    const [appliances, visits, partTransactions, feedbackRows, warranties, followUpRows] =
-      await Promise.all([
-        this.applianceModel
-          .find({
-            $or: [
-              { bookingIds: { $in: allBookingIds } },
-              { primaryBookingId: { $in: allBookingIds } },
-              {
-                serialNumber: {
-                  $in: (allBookings as any[])
-                    .map((b: any) => b.productDetails?.serialNumber)
-                    .filter(Boolean),
-                },
+    const [
+      appliances,
+      visits,
+      partTransactions,
+      feedbackRows,
+      warranties,
+      followUpRows,
+    ] = await Promise.all([
+      this.applianceModel
+        .find({
+          $or: [
+            { bookingIds: { $in: allBookingIds } },
+            { primaryBookingId: { $in: allBookingIds } },
+            {
+              serialNumber: {
+                $in: (allBookings as any[])
+                  .map((b: any) => b.productDetails?.serialNumber)
+                  .filter(Boolean),
               },
-            ],
-          })
-          .lean()
-          .exec(),
-        this.visitModel
-          .find({ bookingId: { $in: allBookingIds } })
-          .sort({ bookingId: 1, visitOrder: 1, _id: 1 })
-          .populate({ path: 'technicianId', select: 'name phone' })
-          .populate({
-            path: 'partsUsed',
-            populate: { path: 'sparePartId', select: 'name sku partNumber' },
-          })
-          .lean()
-          .exec(),
-        this.partTransactionModel
-          .find({ bookingId: { $in: allBookingIds } })
-          .sort({ createdAt: 1, _id: 1 })
-          .populate({ path: 'sparePartId', select: 'name sku partNumber' })
-          .populate({ path: 'technicianId', select: 'name phone' })
-          .lean()
-          .exec(),
-        this.feedbackModel
-          .find({ bookingId: { $in: allBookingIds } })
-          .lean()
-          .exec(),
-        this.warrantyModel
-          .find({ bookingId: { $in: allBookingIds } })
-          .sort({ startDate: -1, _id: -1 })
-          .lean()
-          .exec(),
-        this.followUpModel
-          .find({ bookingId: { $in: allBookingIds } })
-          .sort({ createdAt: 1, _id: 1 })
-          .lean()
-          .exec(),
-      ]);
+            },
+          ],
+        })
+        .lean()
+        .exec(),
+      this.visitModel
+        .find({ bookingId: { $in: allBookingIds } })
+        .sort({ bookingId: 1, visitOrder: 1, _id: 1 })
+        .populate({ path: 'technicianId', select: 'name phone' })
+        .populate({
+          path: 'partsUsed',
+          populate: { path: 'sparePartId', select: 'name sku partNumber' },
+        })
+        .lean()
+        .exec(),
+      this.partTransactionModel
+        .find({ bookingId: { $in: allBookingIds } })
+        .sort({ createdAt: 1, _id: 1 })
+        .populate({ path: 'sparePartId', select: 'name sku partNumber' })
+        .populate({ path: 'technicianId', select: 'name phone' })
+        .lean()
+        .exec(),
+      this.feedbackModel
+        .find({ bookingId: { $in: allBookingIds } })
+        .lean()
+        .exec(),
+      this.warrantyModel
+        .find({ bookingId: { $in: allBookingIds } })
+        .sort({ startDate: -1, _id: -1 })
+        .lean()
+        .exec(),
+      this.followUpModel
+        .find({ bookingId: { $in: allBookingIds } })
+        .sort({ createdAt: 1, _id: 1 })
+        .lean()
+        .exec(),
+    ]);
 
     const applianceBySerial = new Map<string, any>();
     for (const appliance of appliances as any[]) {
@@ -355,7 +367,7 @@ export class CustomerServiceHistoryService {
       bookings: bookingRows,
       unifiedTimeline,
       historyLimitations: [
-        'Booking results are paginated; the unified timeline covers all of the customer\'s bookings, while appliance serviceBookingIds cover the bookings on this page.',
+        "Booking results are paginated; the unified timeline covers all of the customer's bookings, while appliance serviceBookingIds cover the bookings on this page.",
         'A missing part record means no current linked usage was found; removed or unrecorded historical parts cannot be reconstructed.',
         'Booking changeHistory records only changes captured by existing write paths; visit status transition history is not stored.',
         'Feedback is stored as the current record per booking, and prior edits are not retained.',
@@ -387,7 +399,9 @@ export class CustomerServiceHistoryService {
     }
 
     for (const booking of bookingRows) {
-      const bookingDate = booking.createdAt ? new Date(booking.createdAt) : null;
+      const bookingDate = booking.createdAt
+        ? new Date(booking.createdAt)
+        : null;
       if (bookingDate) {
         const serviceName = this.extractServiceName(booking.serviceId);
         const productDetails = booking.productDetails || {};
@@ -489,7 +503,10 @@ export class CustomerServiceHistoryService {
           data: {
             id: String(visit._id),
             visitOrder: visit.visitOrder,
-            technicianId: typeof visit.technicianId === 'object' ? visit.technicianId?._id : visit.technicianId,
+            technicianId:
+              typeof visit.technicianId === 'object'
+                ? visit.technicianId?._id
+                : visit.technicianId,
             technicianName,
             timeIn: visit.timeIn || null,
             timeOut: visit.timeOut || null,
@@ -503,7 +520,9 @@ export class CustomerServiceHistoryService {
     }
 
     for (const transaction of partTransactions) {
-      const txDate = transaction.createdAt ? new Date(transaction.createdAt) : null;
+      const txDate = transaction.createdAt
+        ? new Date(transaction.createdAt)
+        : null;
       if (txDate) {
         const partInfo = this.extractPartInfo(transaction.sparePartId);
         events.push({
@@ -522,7 +541,9 @@ export class CustomerServiceHistoryService {
               typeof transaction.technicianId === 'object'
                 ? transaction.technicianId?._id
                 : transaction.technicianId,
-            technicianName: this.extractTechnicianName(transaction.technicianId),
+            technicianName: this.extractTechnicianName(
+              transaction.technicianId,
+            ),
           },
         });
       }
@@ -626,7 +647,9 @@ export class CustomerServiceHistoryService {
    * After .lean() + populate, sparePartId may be an object { _id, name, sku, partNumber }
    * or a raw string/ObjectId.
    */
-  private extractPartInfo(sparePartId: any): { name?: string; sku?: string } | null {
+  private extractPartInfo(
+    sparePartId: any,
+  ): { name?: string; sku?: string } | null {
     if (!sparePartId) return null;
     if (typeof sparePartId === 'object') {
       return {
@@ -648,8 +671,11 @@ export class CustomerServiceHistoryService {
     pageRaw = 1,
     limitRaw = 20,
   ) {
-    const serialNumber = String(serialRaw || '').trim().toUpperCase();
-    if (!serialNumber) throw new BadRequestException('Serial number is required');
+    const serialNumber = String(serialRaw || '')
+      .trim()
+      .toUpperCase();
+    if (!serialNumber)
+      throw new BadRequestException('Serial number is required');
     const page = this.paginationValue(pageRaw, 'page');
     const limit = this.paginationValue(limitRaw, 'limit');
     if (limit > 100) throw new BadRequestException('limit cannot exceed 100');
@@ -659,7 +685,9 @@ export class CustomerServiceHistoryService {
       .lean()
       .exec();
     if (!appliance) {
-      throw new NotFoundException(`No appliance mapping found for serial ${serialNumber}`);
+      throw new NotFoundException(
+        `No appliance mapping found for serial ${serialNumber}`,
+      );
     }
 
     const serialPattern = new RegExp(
@@ -701,39 +729,55 @@ export class CustomerServiceHistoryService {
     ]);
 
     const bookingIds = (bookings as any[]).map((booking) => booking._id);
-    const [visits, partTransactions, feedbackRows, warranties] = bookingIds.length
-      ? await Promise.all([
-          this.visitModel
-            .find({ bookingId: { $in: bookingIds } })
-            .sort({ bookingId: 1, visitOrder: 1, _id: 1 })
-            .populate({ path: 'technicianId', select: 'name phone' })
-            .populate({
-              path: 'partsUsed',
-              populate: { path: 'sparePartId', select: 'name sku partNumber' },
-            })
-            .lean()
-            .exec(),
-          this.partTransactionModel
-            .find({ bookingId: { $in: bookingIds } })
-            .sort({ createdAt: 1, _id: 1 })
-            .populate({ path: 'sparePartId', select: 'name sku partNumber' })
-            .lean()
-            .exec(),
-          this.feedbackModel.find({ bookingId: { $in: bookingIds } }).lean().exec(),
-          this.warrantyModel
-            .find({ bookingId: { $in: bookingIds } })
-            .sort({ startDate: -1, _id: -1 })
-            .lean()
-            .exec(),
-        ])
-      : [[], [], [], []];
+    const [visits, partTransactions, feedbackRows, warranties] =
+      bookingIds.length
+        ? await Promise.all([
+            this.visitModel
+              .find({ bookingId: { $in: bookingIds } })
+              .sort({ bookingId: 1, visitOrder: 1, _id: 1 })
+              .populate({ path: 'technicianId', select: 'name phone' })
+              .populate({
+                path: 'partsUsed',
+                populate: {
+                  path: 'sparePartId',
+                  select: 'name sku partNumber',
+                },
+              })
+              .lean()
+              .exec(),
+            this.partTransactionModel
+              .find({ bookingId: { $in: bookingIds } })
+              .sort({ createdAt: 1, _id: 1 })
+              .populate({ path: 'sparePartId', select: 'name sku partNumber' })
+              .lean()
+              .exec(),
+            this.feedbackModel
+              .find({ bookingId: { $in: bookingIds } })
+              .lean()
+              .exec(),
+            this.warrantyModel
+              .find({ bookingId: { $in: bookingIds } })
+              .sort({ startDate: -1, _id: -1 })
+              .lean()
+              .exec(),
+          ])
+        : [[], [], [], []];
 
     const visitsByBooking = this.groupById(visits as any[], 'bookingId');
-    const transactionsByBooking = this.groupById(partTransactions as any[], 'bookingId');
-    const feedbackByBooking = new Map(
-      (feedbackRows as any[]).map((feedback) => [String(feedback.bookingId), feedback]),
+    const transactionsByBooking = this.groupById(
+      partTransactions as any[],
+      'bookingId',
     );
-    const warrantiesByBooking = this.groupById(warranties as any[], 'bookingId');
+    const feedbackByBooking = new Map(
+      (feedbackRows as any[]).map((feedback) => [
+        String(feedback.bookingId),
+        feedback,
+      ]),
+    );
+    const warrantiesByBooking = this.groupById(
+      warranties as any[],
+      'bookingId',
+    );
     const bookingRows = (bookings as any[]).map((booking) => {
       const id = String(booking._id);
       const bookingVisits = visitsByBooking.get(id) || [];
@@ -767,16 +811,18 @@ export class CustomerServiceHistoryService {
         partsHistory: {
           availability: parts.length ? 'RECORDED' : 'NO_PARTS_RECORDED',
           data: parts,
-          inventoryTransactions: bookingTransactions.map((transaction: any) => ({
-            _id: transaction._id,
-            visitId: transaction.visitId,
-            usageId: transaction.sparePartUsageId,
-            type: transaction.type,
-            quantity: transaction.quantity,
-            relatedTransactionId: transaction.relatedTransactionId || null,
-            part: transaction.sparePartId || null,
-            occurredAt: transaction.createdAt,
-          })),
+          inventoryTransactions: bookingTransactions.map(
+            (transaction: any) => ({
+              _id: transaction._id,
+              visitId: transaction.visitId,
+              usageId: transaction.sparePartUsageId,
+              type: transaction.type,
+              quantity: transaction.quantity,
+              relatedTransactionId: transaction.relatedTransactionId || null,
+              part: transaction.sparePartId || null,
+              occurredAt: transaction.createdAt,
+            }),
+          ),
           note: parts.length
             ? null
             : 'No current part usage records are linked to this booking; this does not prove no parts were used historically.',
@@ -801,9 +847,9 @@ export class CustomerServiceHistoryService {
       };
     });
 
-    const phoneDigits = (appliance.phones || []).map((phone: string) =>
-      String(phone).replace(/\D/g, '').slice(-10),
-    ).filter((phone: string) => phone.length === 10);
+    const phoneDigits = (appliance.phones || [])
+      .map((phone: string) => String(phone).replace(/\D/g, '').slice(-10))
+      .filter((phone: string) => phone.length === 10);
     const phoneVariants = phoneDigits.flatMap((phone: string) => [
       phone,
       `+91${phone}`,

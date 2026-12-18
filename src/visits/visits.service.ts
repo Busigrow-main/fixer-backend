@@ -9,12 +9,21 @@ import { InjectModel } from '@nestjs/mongoose';
 import { ClientSession, Connection, Model, Types } from 'mongoose';
 import { InjectConnection } from '@nestjs/mongoose';
 import { Visit, VisitDocument } from './schemas/visit.schema';
-import { SparePartUsage, SparePartUsageDocument } from './schemas/spare-part-usage.schema';
+import {
+  SparePartUsage,
+  SparePartUsageDocument,
+} from './schemas/spare-part-usage.schema';
 import { SparePartsService } from '../spare-parts/spare-parts.service';
 import { Booking, BookingDocument } from '../bookings/schemas/booking.schema';
-import { SparePart, SparePartDocument } from '../spare-parts/schemas/spare-part.schema';
+import {
+  SparePart,
+  SparePartDocument,
+} from '../spare-parts/schemas/spare-part.schema';
 import { WarrantiesService } from '../warranties/warranties.service';
-import { buildJobSheetDefaults, partsFromVisits } from '../bookings/job-sheet-defaults';
+import {
+  buildJobSheetDefaults,
+  partsFromVisits,
+} from '../bookings/job-sheet-defaults';
 import {
   BookingAuditContext,
   buildChangeEvent,
@@ -31,9 +40,11 @@ export class VisitsService {
   constructor(
     @InjectConnection() private readonly connection: Connection,
     @InjectModel(Visit.name) private visitModel: Model<VisitDocument>,
-    @InjectModel(SparePartUsage.name) private sparePartUsageModel: Model<SparePartUsageDocument>,
+    @InjectModel(SparePartUsage.name)
+    private sparePartUsageModel: Model<SparePartUsageDocument>,
     @InjectModel(Booking.name) private bookingModel: Model<BookingDocument>,
-    @InjectModel(SparePart.name) private sparePartModel: Model<SparePartDocument>,
+    @InjectModel(SparePart.name)
+    private sparePartModel: Model<SparePartDocument>,
     @InjectModel(PartInventoryTransaction.name)
     private partInventoryTransactionModel: Model<PartInventoryTransactionDocument>,
     private sparePartsService: SparePartsService,
@@ -45,9 +56,11 @@ export class VisitsService {
     const savedVisit = await createdVisit.save();
 
     // Link to booking
-    await this.bookingModel.findByIdAndUpdate(createData.bookingId, {
-      $push: { visits: savedVisit._id }
-    }).exec();
+    await this.bookingModel
+      .findByIdAndUpdate(createData.bookingId, {
+        $push: { visits: savedVisit._id },
+      })
+      .exec();
 
     return savedVisit;
   }
@@ -57,11 +70,7 @@ export class VisitsService {
       ? new Types.ObjectId(bookingId)
       : null;
     return this.visitModel
-      .find(
-        oid
-          ? { $or: [{ bookingId: oid }, { bookingId }] }
-          : { bookingId },
-      )
+      .find(oid ? { $or: [{ bookingId: oid }, { bookingId }] } : { bookingId })
       .populate({
         path: 'partsUsed',
         populate: { path: 'sparePartId' },
@@ -103,11 +112,24 @@ export class VisitsService {
         .sort({ createdAt: -1, _id: -1 })
         .skip((page - 1) * limit)
         .limit(limit)
-        .populate({ path: 'sparePartId', select: 'name sku partNumber partCategory brandSlug applianceTypeSlug price' })
+        .populate({
+          path: 'sparePartId',
+          select:
+            'name sku partNumber partCategory brandSlug applianceTypeSlug price',
+        })
         .populate({ path: 'bookingId', select: 'status serviceId createdAt' })
-        .populate({ path: 'visitId', select: 'status visitOrder scheduledDate' })
-        .populate({ path: 'relatedTransactionId', select: 'type quantity createdAt' })
-        .populate({ path: 'partRequestId', select: 'status requestedQuantity approvedQuantity' })
+        .populate({
+          path: 'visitId',
+          select: 'status visitOrder scheduledDate',
+        })
+        .populate({
+          path: 'relatedTransactionId',
+          select: 'type quantity createdAt',
+        })
+        .populate({
+          path: 'partRequestId',
+          select: 'status requestedQuantity approvedQuantity',
+        })
         .lean()
         .exec(),
       this.partInventoryTransactionModel.countDocuments(filter).exec(),
@@ -119,18 +141,37 @@ export class VisitsService {
         type: transaction.type,
         quantity: transaction.quantity,
         sparePart: this.partTransactionReference(transaction.sparePartId, [
-          'name', 'sku', 'partNumber', 'partCategory', 'brandSlug', 'applianceTypeSlug', 'price',
+          'name',
+          'sku',
+          'partNumber',
+          'partCategory',
+          'brandSlug',
+          'applianceTypeSlug',
+          'price',
         ]),
         booking: this.partTransactionReference(transaction.bookingId, [
-          'status', 'serviceId', 'createdAt',
+          'status',
+          'serviceId',
+          'createdAt',
         ]),
         visit: this.partTransactionReference(transaction.visitId, [
-          'status', 'visitOrder', 'scheduledDate',
+          'status',
+          'visitOrder',
+          'scheduledDate',
         ]),
-        relatedIssue: transaction.type === 'RETURN'
-          ? this.partTransactionReference(transaction.relatedTransactionId, ['type', 'quantity', 'createdAt'])
-          : null,
-        partRequest: this.partTransactionReference(transaction.partRequestId, ['status', 'requestedQuantity', 'approvedQuantity']),
+        relatedIssue:
+          transaction.type === 'RETURN'
+            ? this.partTransactionReference(transaction.relatedTransactionId, [
+                'type',
+                'quantity',
+                'createdAt',
+              ])
+            : null,
+        partRequest: this.partTransactionReference(transaction.partRequestId, [
+          'status',
+          'requestedQuantity',
+          'approvedQuantity',
+        ]),
         returnCondition: transaction.returnCondition || null,
         timestamp: transaction.createdAt,
       })),
@@ -141,7 +182,11 @@ export class VisitsService {
     };
   }
 
-  private parsePaginationValue(raw: string | number | undefined, fallback: number, field: string) {
+  private parsePaginationValue(
+    raw: string | number | undefined,
+    fallback: number,
+    field: string,
+  ) {
     if (raw === undefined) return fallback;
     const value = Number(raw);
     if (!Number.isSafeInteger(value) || value < 1) {
@@ -221,7 +266,9 @@ export class VisitsService {
     delete payload._skipSerialAssert;
     if (options.approvedPartRequestId) {
       if (!Types.ObjectId.isValid(options.approvedPartRequestId)) {
-        throw new BadRequestException('Invalid approved part request reference');
+        throw new BadRequestException(
+          'Invalid approved part request reference',
+        );
       }
       payload.partRequestId = new Types.ObjectId(options.approvedPartRequestId);
     }
@@ -286,7 +333,10 @@ export class VisitsService {
       // SparePartUsage schema) so invoice generation does not depend on
       // later catalog edits or populate behaviour. Values already supplied
       // by the caller (e.g. technician self-sourced parts) are preserved.
-      if (payload.gstRatePercent == null && inventorySpare.gstRatePercent != null) {
+      if (
+        payload.gstRatePercent == null &&
+        inventorySpare.gstRatePercent != null
+      ) {
         const rate = Number(inventorySpare.gstRatePercent);
         if (Number.isFinite(rate) && rate >= 0 && rate <= 100) {
           payload.gstRatePercent = rate;
@@ -351,7 +401,9 @@ export class VisitsService {
       ...payload,
       stockDeducted: options.stockAlreadyDeducted || false,
     });
-    await usage.save(options.session ? { session: options.session } : undefined);
+    await usage.save(
+      options.session ? { session: options.session } : undefined,
+    );
 
     await this.visitModel.findByIdAndUpdate(
       visitId,
@@ -359,7 +411,11 @@ export class VisitsService {
       options.session ? { session: options.session } : undefined,
     );
 
-    if (inventorySpare && visit.status === 'COMPLETED' && !options.stockAlreadyDeducted) {
+    if (
+      inventorySpare &&
+      visit.status === 'COMPLETED' &&
+      !options.stockAlreadyDeducted
+    ) {
       try {
         await this.deductStock(inventorySpare._id, quantity);
       } catch (err) {
@@ -451,7 +507,9 @@ export class VisitsService {
   ): Promise<SparePartUsageDocument | null> {
     const key = input.idempotencyKey.trim();
     if (!key || key.length > 200) {
-      throw new BadRequestException('idempotencyKey must contain 1 to 200 characters');
+      throw new BadRequestException(
+        'idempotencyKey must contain 1 to 200 characters',
+      );
     }
 
     const previousQuery = this.partInventoryTransactionModel.findOne({
@@ -471,10 +529,14 @@ export class VisitsService {
       String(previous.sparePartId) !== input.sparePartId ||
       previous.quantity !== input.quantity
     ) {
-      throw new ConflictException('idempotencyKey cannot be reused for a different part issue');
+      throw new ConflictException(
+        'idempotencyKey cannot be reused for a different part issue',
+      );
     }
 
-    const usageQuery = this.sparePartUsageModel.findById(previous.sparePartUsageId);
+    const usageQuery = this.sparePartUsageModel.findById(
+      previous.sparePartUsageId,
+    );
     if (session) usageQuery.session(session);
     const usage = await usageQuery.exec();
     if (!usage) throw new ConflictException('Part issue result is unavailable');
@@ -498,7 +560,9 @@ export class VisitsService {
 
     const key = input.idempotencyKey.trim();
     if (!key || key.length > 200) {
-      throw new BadRequestException('idempotencyKey must contain 1 to 200 characters');
+      throw new BadRequestException(
+        'idempotencyKey must contain 1 to 200 characters',
+      );
     }
 
     const findPrevious = (session?: ClientSession) =>
@@ -526,7 +590,9 @@ export class VisitsService {
           throw new ForbiddenException('You do not have access to this job');
         }
         if (booking.assignmentStatus !== 'ACCEPTED') {
-          throw new ForbiddenException('Job must be accepted before editing the sheet');
+          throw new ForbiddenException(
+            'Job must be accepted before editing the sheet',
+          );
         }
         if (
           booking.isBilled ||
@@ -534,7 +600,9 @@ export class VisitsService {
           booking.sheetLockedAt ||
           !JOB_SHEET_EDITABLE_STATUSES.includes(booking.status as any)
         ) {
-          throw new ForbiddenException('Job sheet is locked or cannot be edited');
+          throw new ForbiddenException(
+            'Job sheet is locked or cannot be edited',
+          );
         }
 
         const visit = await this.visitModel
@@ -560,8 +628,11 @@ export class VisitsService {
           const partExists = await this.sparePartModel
             .exists({ _id: sparePartId, isActive: true })
             .session(session);
-          if (!partExists) throw new NotFoundException('Spare part not found in inventory');
-          throw new BadRequestException(`Not enough stock to issue ${quantity} unit(s)`);
+          if (!partExists)
+            throw new NotFoundException('Spare part not found in inventory');
+          throw new BadRequestException(
+            `Not enough stock to issue ${quantity} unit(s)`,
+          );
         }
         await this.sparePartModel
           .updateOne(
@@ -571,7 +642,7 @@ export class VisitsService {
           )
           .exec();
 
-        issuedUsage = await this.addSparePartToVisit(
+        issuedUsage = (await this.addSparePartToVisit(
           visitId,
           {
             ...input.usage,
@@ -586,7 +657,7 @@ export class VisitsService {
             stockAlreadyDeducted: true,
             approvedPartRequestId: input.approvedPartRequestId,
           },
-        ) as SparePartUsageDocument;
+        )) as SparePartUsageDocument;
 
         await this.partInventoryTransactionModel.create(
           [
@@ -614,7 +685,8 @@ export class VisitsService {
       await session.endSession();
     }
 
-    if (!issuedUsage) throw new ConflictException('Part issue did not complete');
+    if (!issuedUsage)
+      throw new ConflictException('Part issue did not complete');
     return issuedUsage;
   }
 
@@ -633,16 +705,27 @@ export class VisitsService {
     if (!Number.isInteger(input.quantity) || input.quantity < 1) {
       throw new BadRequestException('quantity must be a positive integer');
     }
-    for (const id of [input.bookingId, input.technicianId, input.visitId, input.usageId]) {
-      if (!Types.ObjectId.isValid(id)) throw new BadRequestException('Invalid return reference');
+    for (const id of [
+      input.bookingId,
+      input.technicianId,
+      input.visitId,
+      input.usageId,
+    ]) {
+      if (!Types.ObjectId.isValid(id))
+        throw new BadRequestException('Invalid return reference');
     }
     const key = input.idempotencyKey?.trim();
     if (!key || key.length > 200) {
-      throw new BadRequestException('idempotencyKey must contain 1 to 200 characters');
+      throw new BadRequestException(
+        'idempotencyKey must contain 1 to 200 characters',
+      );
     }
 
     const findPrevious = (session?: ClientSession) =>
-      this.lookupExistingInventoryReturn({ ...input, idempotencyKey: key }, session);
+      this.lookupExistingInventoryReturn(
+        { ...input, idempotencyKey: key },
+        session,
+      );
     const existing = await findPrevious();
     if (existing) return { ...existing, replayed: true };
 
@@ -660,7 +743,10 @@ export class VisitsService {
           return;
         }
 
-        const booking = await this.bookingModel.findById(input.bookingId).session(session).exec();
+        const booking = await this.bookingModel
+          .findById(input.bookingId)
+          .session(session)
+          .exec();
         if (!booking) throw new NotFoundException('Job not found');
         if (resolveTechnicianId(booking.technicianId) !== input.technicianId) {
           throw new ForbiddenException('You do not have access to this job');
@@ -672,15 +758,23 @@ export class VisitsService {
           booking.sheetLockedAt ||
           !JOB_SHEET_EDITABLE_STATUSES.includes(booking.status as any)
         ) {
-          throw new ForbiddenException('Job sheet is locked or cannot be edited');
+          throw new ForbiddenException(
+            'Job sheet is locked or cannot be edited',
+          );
         }
 
-        const visit = await this.visitModel.findById(input.visitId).session(session).exec();
+        const visit = await this.visitModel
+          .findById(input.visitId)
+          .session(session)
+          .exec();
         if (!visit || String(visit.bookingId) !== input.bookingId) {
           throw new BadRequestException('Visit does not belong to this job');
         }
 
-        const usage = await this.sparePartUsageModel.findById(input.usageId).session(session).exec();
+        const usage = await this.sparePartUsageModel
+          .findById(input.usageId)
+          .session(session)
+          .exec();
         if (
           !usage ||
           String(usage.visitId) !== input.visitId ||
@@ -689,18 +783,26 @@ export class VisitsService {
           !usage.stockDeducted ||
           !usage.sparePartId
         ) {
-          throw new BadRequestException('Only inventory-issued parts can be returned');
+          throw new BadRequestException(
+            'Only inventory-issued parts can be returned',
+          );
         }
 
-        const issue = await this.partInventoryTransactionModel.findOne({
-          type: 'ISSUE',
-          bookingId: new Types.ObjectId(input.bookingId),
-          visitId: new Types.ObjectId(input.visitId),
-          sparePartUsageId: usage._id,
-          sparePartId: usage.sparePartId,
-          technicianId: new Types.ObjectId(input.technicianId),
-        }).session(session).exec();
-        if (!issue) throw new BadRequestException('Inventory issue transaction was not found');
+        const issue = await this.partInventoryTransactionModel
+          .findOne({
+            type: 'ISSUE',
+            bookingId: new Types.ObjectId(input.bookingId),
+            visitId: new Types.ObjectId(input.visitId),
+            sparePartUsageId: usage._id,
+            sparePartId: usage.sparePartId,
+            technicianId: new Types.ObjectId(input.technicianId),
+          })
+          .session(session)
+          .exec();
+        if (!issue)
+          throw new BadRequestException(
+            'Inventory issue transaction was not found',
+          );
 
         const priorReturns = await this.partInventoryTransactionModel
           .find({ type: 'RETURN', relatedTransactionId: issue._id })
@@ -708,64 +810,89 @@ export class VisitsService {
           .session(session)
           .lean()
           .exec();
-        const returned = priorReturns.reduce((sum, row) => sum + Number(row.quantity || 0), 0);
+        const returned = priorReturns.reduce(
+          (sum, row) => sum + Number(row.quantity || 0),
+          0,
+        );
         const outstanding = Number(issue.quantity) - returned;
         if (Number(usage.quantity) !== outstanding) {
-          throw new ConflictException('Issued quantity and return ledger are inconsistent');
+          throw new ConflictException(
+            'Issued quantity and return ledger are inconsistent',
+          );
         }
         if (input.quantity > outstanding) {
-          throw new BadRequestException(`Return quantity exceeds outstanding issued quantity (${Math.max(0, outstanding)})`);
+          throw new BadRequestException(
+            `Return quantity exceeds outstanding issued quantity (${Math.max(0, outstanding)})`,
+          );
         }
 
-        const updatedUsage = await this.sparePartUsageModel.findOneAndUpdate(
-          {
-            _id: usage._id,
-            quantity: { $gte: input.quantity },
-          },
-          { $inc: { quantity: -input.quantity } },
-          { returnDocument: 'after', session },
-        ).exec();
+        const updatedUsage = await this.sparePartUsageModel
+          .findOneAndUpdate(
+            {
+              _id: usage._id,
+              quantity: { $gte: input.quantity },
+            },
+            { $inc: { quantity: -input.quantity } },
+            { returnDocument: 'after', session },
+          )
+          .exec();
         if (!updatedUsage) {
-          throw new BadRequestException('Return quantity exceeds outstanding issued quantity');
+          throw new BadRequestException(
+            'Return quantity exceeds outstanding issued quantity',
+          );
         }
 
-        const stockUpdate = await this.sparePartModel.updateOne(
-          { _id: usage.sparePartId },
-          { $inc: { stock: input.quantity }, $set: { isInStock: true } },
-          { session },
-        ).exec();
-        if (!stockUpdate.matchedCount) throw new NotFoundException('Spare part not found');
+        const stockUpdate = await this.sparePartModel
+          .updateOne(
+            { _id: usage.sparePartId },
+            { $inc: { stock: input.quantity }, $set: { isInStock: true } },
+            { session },
+          )
+          .exec();
+        if (!stockUpdate.matchedCount)
+          throw new NotFoundException('Spare part not found');
 
         const [transaction] = await this.partInventoryTransactionModel.create(
-          [{
-            technicianId: new Types.ObjectId(input.technicianId),
-            bookingId: new Types.ObjectId(input.bookingId),
-            visitId: new Types.ObjectId(input.visitId),
-            sparePartId: usage.sparePartId,
-            sparePartUsageId: usage._id,
-            quantity: input.quantity,
-            type: 'RETURN',
-            relatedTransactionId: issue._id,
-            idempotencyKey: key,
-          }],
+          [
+            {
+              technicianId: new Types.ObjectId(input.technicianId),
+              bookingId: new Types.ObjectId(input.bookingId),
+              visitId: new Types.ObjectId(input.visitId),
+              sparePartId: usage.sparePartId,
+              sparePartUsageId: usage._id,
+              quantity: input.quantity,
+              type: 'RETURN',
+              relatedTransactionId: issue._id,
+              idempotencyKey: key,
+            },
+          ],
           { session },
         );
 
-        await this.bookingModel.updateOne(
-          { _id: booking._id },
-          {
-            $push: {
-              changeHistory: buildChangeEvent({
-                field: 'parts',
-                previous: { usageId: String(usage._id), quantity: Number(usage.quantity) },
-                next: { usageId: String(usage._id), quantity: Number(updatedUsage.quantity), returned: input.quantity },
-                actorRole: 'TECHNICIAN',
-                actorId: input.technicianId,
-              }),
+        await this.bookingModel
+          .updateOne(
+            { _id: booking._id },
+            {
+              $push: {
+                changeHistory: buildChangeEvent({
+                  field: 'parts',
+                  previous: {
+                    usageId: String(usage._id),
+                    quantity: Number(usage.quantity),
+                  },
+                  next: {
+                    usageId: String(usage._id),
+                    quantity: Number(updatedUsage.quantity),
+                    returned: input.quantity,
+                  },
+                  actorRole: 'TECHNICIAN',
+                  actorId: input.technicianId,
+                }),
+              },
             },
-          },
-          { session },
-        ).exec();
+            { session },
+          )
+          .exec();
 
         result = { transaction, usage: updatedUsage, replayed: false };
       });
@@ -793,8 +920,13 @@ export class VisitsService {
       idempotencyKey: string;
     },
     session?: ClientSession,
-  ): Promise<{ transaction: PartInventoryTransactionDocument; usage: SparePartUsageDocument } | null> {
-    const query = this.partInventoryTransactionModel.findOne({ idempotencyKey: input.idempotencyKey });
+  ): Promise<{
+    transaction: PartInventoryTransactionDocument;
+    usage: SparePartUsageDocument;
+  } | null> {
+    const query = this.partInventoryTransactionModel.findOne({
+      idempotencyKey: input.idempotencyKey,
+    });
     if (session) query.session(session);
     const previous = await query.exec();
     if (!previous) return null;
@@ -806,12 +938,15 @@ export class VisitsService {
       String(previous.sparePartUsageId) !== input.usageId ||
       previous.quantity !== input.quantity
     ) {
-      throw new ConflictException('idempotencyKey cannot be reused for a different part return');
+      throw new ConflictException(
+        'idempotencyKey cannot be reused for a different part return',
+      );
     }
     const usageQuery = this.sparePartUsageModel.findById(input.usageId);
     if (session) usageQuery.session(session);
     const usage = await usageQuery.exec();
-    if (!usage) throw new ConflictException('Part return result is unavailable');
+    if (!usage)
+      throw new ConflictException('Part return result is unavailable');
     return { transaction: previous, usage };
   }
 
@@ -827,14 +962,19 @@ export class VisitsService {
       jobDetails: (booking as any).jobDetails,
       parts: partsFromVisits(
         visits.map((visit) =>
-          typeof (visit as any).toObject === 'function' ? (visit as any).toObject() : visit,
+          typeof (visit as any).toObject === 'function'
+            ? (visit as any).toObject()
+            : visit,
         ),
       ),
     });
     if (!Object.keys(patch).length) return;
     await this.bookingModel.findByIdAndUpdate(bookingId, {
       $set: Object.fromEntries(
-        Object.entries(patch).map(([key, value]) => [`jobDetails.${key}`, value]),
+        Object.entries(patch).map(([key, value]) => [
+          `jobDetails.${key}`,
+          value,
+        ]),
       ),
     });
   }
@@ -851,10 +991,15 @@ export class VisitsService {
     }
 
     const inventoryIssue = await this.partInventoryTransactionModel
-      .findOne({ type: { $in: ['ISSUE', 'CONSUME'] }, sparePartUsageId: usage._id })
+      .findOne({
+        type: { $in: ['ISSUE', 'CONSUME'] },
+        sparePartUsageId: usage._id,
+      })
       .exec();
     if (inventoryIssue) {
-      throw new BadRequestException('Inventory-issued parts must be returned through the return endpoint');
+      throw new BadRequestException(
+        'Inventory-issued parts must be returned through the return endpoint',
+      );
     }
 
     const visit = await this.visitModel.findById(visitId).exec();
@@ -918,12 +1063,15 @@ export class VisitsService {
     const pricePaise = Number(catalog.price) || 0;
     const rupees = Math.round(pricePaise) / 100;
     const storedAsPaise =
-      pricePaise > 0 && (cost === pricePaise || (rupees > 0 && cost > rupees * 50));
+      pricePaise > 0 &&
+      (cost === pricePaise || (rupees > 0 && cost > rupees * 50));
     if (!storedAsPaise) return cost;
 
     cost = rupees;
     if (usage._id) {
-      await this.sparePartUsageModel.findByIdAndUpdate(usage._id, { cost }).exec();
+      await this.sparePartUsageModel
+        .findByIdAndUpdate(usage._id, { cost })
+        .exec();
       usage.cost = cost;
     }
     return cost;
@@ -951,7 +1099,9 @@ export class VisitsService {
       );
     }
     if ((updated.stock || 0) <= 0) {
-      await this.sparePartModel.updateOne({ _id: sparePartId }, { isInStock: false }).exec();
+      await this.sparePartModel
+        .updateOne({ _id: sparePartId }, { isInStock: false })
+        .exec();
     }
   }
 }

@@ -54,20 +54,25 @@ export function buildJobSheetDefaults(input: {
 }): Record<string, string> {
   const current = input.jobDetails || {};
   const next: Record<string, string> = {};
-  const parts = (input.parts || []).filter((part) => partLabel(part) !== 'Spare part' || part.serialNumber);
+  const parts = (input.parts || []).filter(
+    (part) => partLabel(part) !== 'Spare part' || part.serialNumber,
+  );
 
   if (blank(current, 'warrantyPeriod')) next.warrantyPeriod = '60 Days';
   if (blank(current, 'visitCategory')) {
-    next.visitCategory = VISIT_CATEGORY[String(input.serviceType || '')] || 'Repair';
+    next.visitCategory =
+      VISIT_CATEGORY[String(input.serviceType || '')] || 'Repair';
   }
   // invoiceNumber is intentionally left blank here: sequential FY numbers
   // are allocated atomically by BookingsService at invoice generation.
   if (blank(current, 'contractCode')) next.contractCode = 'FX-60';
-  if (blank(current, 'contractDesc')) next.contractDesc = '60-day service warranty';
+  if (blank(current, 'contractDesc'))
+    next.contractDesc = '60-day service warranty';
 
   const created = input.createdAt ? new Date(input.createdAt) : new Date();
   if (!Number.isNaN(created.getTime())) {
-    if (blank(current, 'contractStartDate')) next.contractStartDate = formatDate(created);
+    if (blank(current, 'contractStartDate'))
+      next.contractStartDate = formatDate(created);
     if (blank(current, 'contractExpiryDate')) {
       const end = new Date(created);
       end.setDate(end.getDate() + 60);
@@ -82,13 +87,19 @@ export function buildJobSheetDefaults(input: {
 
   const names = parts.map(partLabel);
   const generatedAsset = names.join(', ');
-  if (blank(current, 'asset') || names.slice(0, -1).join(', ') === String(current.asset || '')) {
+  if (
+    blank(current, 'asset') ||
+    names.slice(0, -1).join(', ') === String(current.asset || '')
+  ) {
     next.asset = generatedAsset;
   }
 
   const primary =
-    parts.find((part) => Number(part.warrantyMonths) > 0 || part.warrantyCovered) || parts[0];
-  const months = Number(primary.warrantyMonths || primary.sparePartId?.warrantyMonths) || 0;
+    parts.find(
+      (part) => Number(part.warrantyMonths) > 0 || part.warrantyCovered,
+    ) || parts[0];
+  const months =
+    Number(primary.warrantyMonths || primary.sparePartId?.warrantyMonths) || 0;
 
   if (blank(current, 'warrantyCode')) {
     next.warrantyCode = primary.serialNumber
@@ -99,13 +110,17 @@ export function buildJobSheetDefaults(input: {
   }
 
   if (blank(current, 'warrantyDesc') || isGeneratedWarrantyDesc(currentDesc)) {
-    if (primary.warrantyCovered) next.warrantyDesc = 'Warranty replacement · no charge';
+    if (primary.warrantyCovered)
+      next.warrantyDesc = 'Warranty replacement · no charge';
     else if (months > 0) next.warrantyDesc = `${months}-month part warranty`;
   }
 
-  const installed = primary.installedAt ? new Date(primary.installedAt) : new Date();
+  const installed = primary.installedAt
+    ? new Date(primary.installedAt)
+    : new Date();
   if (!Number.isNaN(installed.getTime())) {
-    if (blank(current, 'assetSaleDate')) next.assetSaleDate = formatDate(installed);
+    if (blank(current, 'assetSaleDate'))
+      next.assetSaleDate = formatDate(installed);
     if (blank(current, 'assetExpiryDate') && months > 0) {
       next.assetExpiryDate = formatDate(addMonths(installed, months));
     }
@@ -114,6 +129,8 @@ export function buildJobSheetDefaults(input: {
   return next;
 }
 
-export function partsFromVisits(visits: Array<{ partsUsed?: JobSheetPart[] }> | null | undefined): JobSheetPart[] {
+export function partsFromVisits(
+  visits: Array<{ partsUsed?: JobSheetPart[] }> | null | undefined,
+): JobSheetPart[] {
   return (visits || []).flatMap((visit) => visit.partsUsed || []);
 }

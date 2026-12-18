@@ -1,20 +1,19 @@
-
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
 
 export type SettlementDocument = HydratedDocument<Settlement>;
 
 export enum SettlementStatus {
-    PREPARING = 'PREPARING',
-    PREPARED = 'PREPARED',
-    PREPARATION_FAILED = 'PREPARATION_FAILED',
-    APPROVED = 'APPROVED',
-    PAYABLE = 'PAYABLE',
-    REJECTED = 'REJECTED',
-    PAID = 'PAID',
-    RECONCILED = 'RECONCILED',
-    CANCELLED = 'CANCELLED',
-  }
+  PREPARING = 'PREPARING',
+  PREPARED = 'PREPARED',
+  PREPARATION_FAILED = 'PREPARATION_FAILED',
+  APPROVED = 'APPROVED',
+  PAYABLE = 'PAYABLE',
+  REJECTED = 'REJECTED',
+  PAID = 'PAID',
+  RECONCILED = 'RECONCILED',
+  CANCELLED = 'CANCELLED',
+}
 
 export enum SettlementPaymentStatus {
   NOT_INITIATED = 'NOT_INITIATED',
@@ -181,8 +180,7 @@ export class Settlement {
   auditTrail: SettlementAuditEntry[];
 }
 
-export const SettlementSchema =
-  SchemaFactory.createForClass(Settlement);
+export const SettlementSchema = SchemaFactory.createForClass(Settlement);
 
 // One settlement per technician per Indian business date.
 // Also makes a repeated nightly preparation idempotent at batch level.

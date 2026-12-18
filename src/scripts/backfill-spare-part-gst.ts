@@ -77,9 +77,13 @@ function validateEntry(entry: MappingEntry): string | undefined {
 async function main() {
   const { execute, mapPath } = parseArgs(process.argv.slice(2));
   if (!mapPath) {
-    throw new Error('Refusing to run without --map <verified-mapping.json> (no hardcoded GST values).');
+    throw new Error(
+      'Refusing to run without --map <verified-mapping.json> (no hardcoded GST values).',
+    );
   }
-  const mapping = JSON.parse(fs.readFileSync(mapPath, 'utf8')) as MappingEntry[];
+  const mapping = JSON.parse(
+    fs.readFileSync(mapPath, 'utf8'),
+  ) as MappingEntry[];
   if (!Array.isArray(mapping) || mapping.length === 0) {
     throw new Error('Mapping file must be a non-empty JSON array.');
   }
@@ -95,20 +99,31 @@ async function main() {
   for (const entry of mapping) {
     const invalidReason = validateEntry(entry);
     if (invalidReason) {
-      plan.push({ _id: entry._id || '', sku: entry.sku, action: 'invalid', reason: invalidReason });
+      plan.push({
+        _id: entry._id || '',
+        sku: entry.sku,
+        action: 'invalid',
+        reason: invalidReason,
+      });
       continue;
     }
 
-    const filter: Record<string, unknown> = entry._id && ObjectId.isValid(entry._id)
-      ? { _id: new ObjectId(entry._id) }
-      : entry.sku
-        ? { sku: entry.sku }
-        : { partNumber: entry.partNumber };
+    const filter: Record<string, unknown> =
+      entry._id && ObjectId.isValid(entry._id)
+        ? { _id: new ObjectId(entry._id) }
+        : entry.sku
+          ? { sku: entry.sku }
+          : { partNumber: entry.partNumber };
     const doc = await collection.findOne(filter, {
       projection: { sku: 1, name: 1, gstRatePercent: 1, hsnCode: 1 },
     });
     if (!doc) {
-      plan.push({ _id: entry._id || '', sku: entry.sku, action: 'not-found', reason: 'no catalogue record matches' });
+      plan.push({
+        _id: entry._id || '',
+        sku: entry.sku,
+        action: 'not-found',
+        reason: 'no catalogue record matches',
+      });
       continue;
     }
 
@@ -132,15 +147,32 @@ async function main() {
     }
 
     if (conflict) {
-      plan.push({ _id: String(doc._id), sku: doc.sku, name: doc.name, action: 'conflict', reason: conflict });
+      plan.push({
+        _id: String(doc._id),
+        sku: doc.sku,
+        name: doc.name,
+        action: 'conflict',
+        reason: conflict,
+      });
       continue;
     }
     if (Object.keys(set).length === 0) {
-      plan.push({ _id: String(doc._id), sku: doc.sku, name: doc.name, action: 'already-set' });
+      plan.push({
+        _id: String(doc._id),
+        sku: doc.sku,
+        name: doc.name,
+        action: 'already-set',
+      });
       continue;
     }
 
-    plan.push({ _id: String(doc._id), sku: doc.sku, name: doc.name, action: 'update', set });
+    plan.push({
+      _id: String(doc._id),
+      sku: doc.sku,
+      name: doc.name,
+      action: 'update',
+      set,
+    });
     wouldUpdate += 1;
 
     if (execute) {
@@ -153,13 +185,19 @@ async function main() {
     return acc;
   }, {});
 
-  console.log(JSON.stringify({
-    mode: execute ? 'EXECUTE' : 'DRY-RUN',
-    mappingEntries: mapping.length,
-    counts,
-    wouldUpdate,
-    plan,
-  }, null, 1));
+  console.log(
+    JSON.stringify(
+      {
+        mode: execute ? 'EXECUTE' : 'DRY-RUN',
+        mappingEntries: mapping.length,
+        counts,
+        wouldUpdate,
+        plan,
+      },
+      null,
+      1,
+    ),
+  );
 
   await client.close();
 }

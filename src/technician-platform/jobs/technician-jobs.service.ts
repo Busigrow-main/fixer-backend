@@ -11,8 +11,14 @@ import { BookingsService } from '../../bookings/bookings.service';
 import { TechniciansService } from '../../technicians/technicians.service';
 import { TechnicianEngineService } from '../../technician-engine/technician-engine.service';
 import { assertAssignmentAccepted } from '../../technician-engine/technician-engine';
-import { technicianIdQuery, resolveTechnicianId } from '../common/technician-id.util';
-import { Booking, BookingDocument } from '../../bookings/schemas/booking.schema';
+import {
+  technicianIdQuery,
+  resolveTechnicianId,
+} from '../common/technician-id.util';
+import {
+  Booking,
+  BookingDocument,
+} from '../../bookings/schemas/booking.schema';
 import { JobDispatchService } from '../dispatch/job-dispatch.service';
 import { categoriesForServiceSlug } from '../dispatch/service-category.util';
 import { stripFixxerCodeSecrets } from '../../bookings/fixxer-code';
@@ -80,7 +86,11 @@ export class TechnicianJobsService {
       ...new Set([...(tech.serviceCategories ?? []), ...(tech.skills ?? [])]),
     ];
     const pin = tech.pincode;
-    const areas = tech.serviceAreas?.length ? tech.serviceAreas : pin ? [pin] : [];
+    const areas = tech.serviceAreas?.length
+      ? tech.serviceAreas
+      : pin
+        ? [pin]
+        : [];
 
     if (!areas.length || !categories.length) {
       return [];
@@ -104,7 +114,9 @@ export class TechnicianJobsService {
       .filter((booking: any) => {
         const slug = booking.serviceId?.slug as string | undefined;
         const required = categoriesForServiceSlug(slug);
-        return required.some((c) => categories.map((x) => x.toLowerCase()).includes(c.toLowerCase()));
+        return required.some((c) =>
+          categories.map((x) => x.toLowerCase()).includes(c.toLowerCase()),
+        );
       })
       .map((booking) => presentTechnicianBooking(booking));
   }
@@ -136,7 +148,10 @@ export class TechnicianJobsService {
     const tech = await this.techniciansService.findOne(technicianId);
     this.technicianEngine.assertCanClaim(tech);
 
-    const existing = await this.bookingModel.findById(jobId).populate('serviceId', 'slug name').exec();
+    const existing = await this.bookingModel
+      .findById(jobId)
+      .populate('serviceId', 'slug name')
+      .exec();
     if (!existing) throw new NotFoundException('Job not found');
 
     if (!(await this.isEligibleForOpenJob(technicianId, existing))) {
@@ -174,7 +189,9 @@ export class TechnicianJobsService {
       .exec();
 
     if (!claimed) {
-      throw new ConflictException('Job was already claimed by another technician');
+      throw new ConflictException(
+        'Job was already claimed by another technician',
+      );
     }
 
     await this.technicianEngine.applyJobEvent(technicianId, 'CLAIMED');
@@ -196,7 +213,11 @@ export class TechnicianJobsService {
     const updated = await this.bookingModel
       .findByIdAndUpdate(
         jobId,
-        { assignmentStatus: 'ACCEPTED', acceptedAt: new Date(), status: 'ASSIGNED' },
+        {
+          assignmentStatus: 'ACCEPTED',
+          acceptedAt: new Date(),
+          status: 'ASSIGNED',
+        },
         { returnDocument: 'after' },
       )
       .populate('userId', 'fullName phone')
@@ -209,7 +230,8 @@ export class TechnicianJobsService {
   }
 
   async rejectJob(technicianId: string, jobId: string, reason: string) {
-    if (!reason?.trim()) throw new BadRequestException('Rejection reason is required');
+    if (!reason?.trim())
+      throw new BadRequestException('Rejection reason is required');
 
     const booking = await this.bookingModel.findById(jobId).exec();
     if (!booking) throw new NotFoundException('Job not found');
@@ -268,7 +290,10 @@ export class TechnicianJobsService {
       );
     }
 
-    const { next } = this.technicianEngine.planStatusStep(booking.status, nextStatus);
+    const { next } = this.technicianEngine.planStatusStep(
+      booking.status,
+      nextStatus,
+    );
 
     const updated = await this.bookingsService.updateStatus(
       jobId,
@@ -283,7 +308,12 @@ export class TechnicianJobsService {
     return presentTechnicianBooking(updated);
   }
 
-  async markArrival(technicianId: string, jobId: string, lat: number, lng: number) {
+  async markArrival(
+    technicianId: string,
+    jobId: string,
+    lat: number,
+    lng: number,
+  ) {
     const booking = await this.bookingModel.findById(jobId).exec();
     if (!booking) throw new NotFoundException('Job not found');
     this.assertOwnership(booking, technicianId);
@@ -311,12 +341,19 @@ export class TechnicianJobsService {
     await this.jobDispatch.escalateUnclaimedJobs();
   }
 
-  private async isEligibleForOpenJob(technicianId: string, booking: any): Promise<boolean> {
+  private async isEligibleForOpenJob(
+    technicianId: string,
+    booking: any,
+  ): Promise<boolean> {
     if (booking.dispatchStatus !== 'OPEN') return false;
     if (booking.technicianId) return false;
 
     const tech = await this.techniciansService.findOne(technicianId);
-    if (!tech.isActive || tech.availabilityStatus !== 'AVAILABLE' || !tech.idVerified) {
+    if (
+      !tech.isActive ||
+      tech.availabilityStatus !== 'AVAILABLE' ||
+      !tech.idVerified
+    ) {
       return false;
     }
 
@@ -333,9 +370,10 @@ export class TechnicianJobsService {
     const required = slug
       ? categoriesForServiceSlug(slug)
       : await this.jobDispatch.resolveCategorySlugs(booking.serviceId);
-    const offered = [...(tech.serviceCategories ?? []), ...(tech.skills ?? [])].map((s) =>
-      s.toLowerCase(),
-    );
+    const offered = [
+      ...(tech.serviceCategories ?? []),
+      ...(tech.skills ?? []),
+    ].map((s) => s.toLowerCase());
     return required.some((c) => offered.includes(c.toLowerCase()));
   }
 
@@ -352,7 +390,8 @@ export class TechnicianJobsService {
         customer: booking.userId,
         address: booking.addressData,
         problem: booking.description,
-        estimatedAmount: booking.estimatedAmount || booking.invoiceData?.totalAmount || 0,
+        estimatedAmount:
+          booking.estimatedAmount || booking.invoiceData?.totalAmount || 0,
         location: booking.arrivalGps,
         otpRequired: booking.otpRequired,
       }),

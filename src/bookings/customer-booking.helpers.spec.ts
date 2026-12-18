@@ -25,7 +25,9 @@ describe('customer-booking.helpers', () => {
     });
 
     it('returns null when name missing', () => {
-      expect(sanitizeTechnicianForCustomer({ _id: 'x', phone: '1' })).toBeNull();
+      expect(
+        sanitizeTechnicianForCustomer({ _id: 'x', phone: '1' }),
+      ).toBeNull();
       expect(sanitizeTechnicianForCustomer(null)).toBeNull();
       expect(sanitizeTechnicianForCustomer(undefined)).toBeNull();
     });
@@ -68,7 +70,8 @@ describe('customer-booking.helpers', () => {
         'Finding a master technician',
       );
       expect(
-        getCustomerStatusView('ASSIGNED', { hasTechnicianAssigned: true }).label,
+        getCustomerStatusView('ASSIGNED', { hasTechnicianAssigned: true })
+          .label,
       ).toBe('Master technician assigned');
       expect(
         getCustomerStatusView('ASSIGNED', { hasTechnicianAssigned: true }).tone,
@@ -76,19 +79,27 @@ describe('customer-booking.helpers', () => {
     });
 
     it('never claims a technician when none is assigned', () => {
-      expect(getCustomerStatusView('CONFIRMED').label).toBe('Awaiting assignment');
-      expect(getCustomerStatusView('ASSIGNED').label).toBe('Awaiting assignment');
+      expect(getCustomerStatusView('CONFIRMED').label).toBe(
+        'Awaiting assignment',
+      );
+      expect(getCustomerStatusView('ASSIGNED').label).toBe(
+        'Awaiting assignment',
+      );
       expect(getCustomerStatusView('ASSIGNED').tone).toBe('pending');
-      expect(getCustomerStatusView('EN_ROUTE').label).toBe('Awaiting assignment');
+      expect(getCustomerStatusView('EN_ROUTE').label).toBe(
+        'Awaiting assignment',
+      );
       expect(getCustomerStatusView('CANCELLED').label).toBe('Cancelled');
       expect(
-        getCustomerStatusView('CONFIRMED', { hasTechnicianAssigned: true }).label,
+        getCustomerStatusView('CONFIRMED', { hasTechnicianAssigned: true })
+          .label,
       ).toBe('Booking confirmed');
     });
 
     it('distinguishes en-route vs arrived via arrivalAt', () => {
       expect(
-        getCustomerStatusView('EN_ROUTE', { hasTechnicianAssigned: true }).label,
+        getCustomerStatusView('EN_ROUTE', { hasTechnicianAssigned: true })
+          .label,
       ).toBe('Technician is on the way');
       expect(
         getCustomerStatusView('EN_ROUTE', {
@@ -138,7 +149,8 @@ describe('customer-booking.helpers', () => {
 
     it('maps full happy-path journey tones', () => {
       expect(
-        getCustomerStatusView('CONFIRMED', { hasTechnicianAssigned: true }).tone,
+        getCustomerStatusView('CONFIRMED', { hasTechnicianAssigned: true })
+          .tone,
       ).toBe('active');
       expect(
         getCustomerStatusView('IN_PROGRESS', { hasTechnicianAssigned: true })

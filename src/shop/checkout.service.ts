@@ -38,12 +38,17 @@ export class CheckoutService {
 
   async checkout(userId: string, dto: CreateCheckoutDto) {
     if (dto.paymentMethod !== 'COD') {
-      throw new BadRequestException('Cash on delivery is the only payment method');
+      throw new BadRequestException(
+        'Cash on delivery is the only payment method',
+      );
     }
     return this.withUserLock(userId, () => this.checkoutLocked(userId, dto));
   }
 
-  private async withUserLock<T>(userId: string, fn: () => Promise<T>): Promise<T> {
+  private async withUserLock<T>(
+    userId: string,
+    fn: () => Promise<T>,
+  ): Promise<T> {
     const previous = this.checkoutLocks.get(userId) ?? Promise.resolve();
     const run = previous.catch(() => undefined).then(fn);
     const tail = run.then(() => undefined).catch(() => undefined);
@@ -114,7 +119,9 @@ export class CheckoutService {
     );
 
     if (partLines.length) {
-      const extraInstall = partLines.filter((item) => item.installationCharge > 0);
+      const extraInstall = partLines.filter(
+        (item) => item.installationCharge > 0,
+      );
       const order = await this.partOrdersService.create(
         {
           orderType: 'part',
@@ -128,7 +135,10 @@ export class CheckoutService {
         {
           paymentMethod: 'COD',
           stockAlreadyReserved: true,
-          discount: partLines.reduce((sum, item) => sum + item.discountAmount, 0),
+          discount: partLines.reduce(
+            (sum, item) => sum + item.discountAmount,
+            0,
+          ),
           supplyType: quote.supplyType,
           placeOfSupply: quote.placeOfSupply,
           invoiceLines: [
@@ -268,7 +278,9 @@ export class CheckoutService {
       issues.push('Delivery is not available for this pincode');
     }
     if (!supplyType) {
-      issues.push('GST supply type cannot be determined: supplier or customer state is missing');
+      issues.push(
+        'GST supply type cannot be determined: supplier or customer state is missing',
+      );
     }
 
     const items = [];
@@ -317,7 +329,9 @@ export class CheckoutService {
       throw new BadRequestException(issues[0]);
     }
 
-    const itemsSubtotal = money(items.reduce((sum, item) => sum + item.lineTotal, 0));
+    const itemsSubtotal = money(
+      items.reduce((sum, item) => sum + item.lineTotal, 0),
+    );
     const installationCharge = money(
       items.reduce((sum, item) => sum + item.installationTotal, 0),
     );
@@ -352,15 +366,17 @@ export class CheckoutService {
         discountEligible: true,
       },
       ...(item.installationCharge > 0
-        ? [{
-            description: `Installation · ${item.name}`,
-            quantity: item.billedQuantity,
-            unitPrice: item.installationCharge,
-            taxPercent: item.installationGstRatePercent,
-            classificationCode: item.installationSacCode,
-            classificationType: 'SAC' as const,
-            discountEligible: false,
-          }]
+        ? [
+            {
+              description: `Installation · ${item.name}`,
+              quantity: item.billedQuantity,
+              unitPrice: item.installationCharge,
+              taxPercent: item.installationGstRatePercent,
+              classificationCode: item.installationSacCode,
+              classificationType: 'SAC' as const,
+              discountEligible: false,
+            },
+          ]
         : []),
     ]);
     if (deliveryCharge > 0) {
@@ -419,7 +435,10 @@ export class CheckoutService {
       placeOfSupply,
       supplyType,
       total: money(
-        Math.max(0, itemsSubtotal + installationCharge + deliveryCharge - discount),
+        Math.max(
+          0,
+          itemsSubtotal + installationCharge + deliveryCharge - discount,
+        ),
       ),
       issues,
     };
@@ -441,7 +460,8 @@ export class CheckoutService {
     quantity: number,
   ) {
     if (product.productType === 'part') {
-      if (!product.doc.isActive || product.doc.isInStock === false) return false;
+      if (!product.doc.isActive || product.doc.isInStock === false)
+        return false;
       if (product.doc.stock != null && Number(product.doc.stock) < quantity) {
         return false;
       }

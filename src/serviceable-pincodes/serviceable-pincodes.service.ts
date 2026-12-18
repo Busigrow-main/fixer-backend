@@ -23,15 +23,19 @@ export class ServiceablePincodesService {
 
   // Used by booking system
   async isServiceable(pincode: string): Promise<boolean> {
-    const result = await this.serviceablePincodeModel.findOne({
-      pincode,
-      isActive: true,
-    }).lean();
+    const result = await this.serviceablePincodeModel
+      .findOne({
+        pincode,
+        isActive: true,
+      })
+      .lean();
 
     return !!result;
   }
 
-  async findActiveByPincode(pincode: string): Promise<ServiceablePincode | null> {
+  async findActiveByPincode(
+    pincode: string,
+  ): Promise<ServiceablePincode | null> {
     return this.serviceablePincodeModel
       .findOne({ pincode: String(pincode || '').trim(), isActive: true })
       .lean()
@@ -57,9 +61,7 @@ export class ServiceablePincodesService {
         return existing.save();
       }
 
-      throw new BadRequestException(
-        'This pincode is already serviceable.',
-      );
+      throw new BadRequestException('This pincode is already serviceable.');
     }
 
     return this.serviceablePincodeModel.create({
@@ -71,10 +73,7 @@ export class ServiceablePincodesService {
 
   // Admin: get all pincodes
   async findAll(): Promise<ServiceablePincode[]> {
-    return this.serviceablePincodeModel
-      .find()
-      .sort({ createdAt: -1 })
-      .exec();
+    return this.serviceablePincodeModel.find().sort({ createdAt: -1 }).exec();
   }
 
   // Admin: update pincode

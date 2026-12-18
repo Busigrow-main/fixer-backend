@@ -46,7 +46,13 @@ describe('JobDispatchService', () => {
       notificationDispatch,
     );
 
-    return { service, bookingModel, technicianModel, notificationDispatch, booking };
+    return {
+      service,
+      bookingModel,
+      technicianModel,
+      notificationDispatch,
+      booking,
+    };
   }
 
   it('broadcastJob fans out NEW_JOB to all eligible technicians', async () => {
@@ -73,7 +79,8 @@ describe('JobDispatchService', () => {
     // 10-minute claim window
     const updateArg = bookingModel.findOneAndUpdate.mock.calls[0][1];
     const ttlMs =
-      new Date(updateArg.dispatchExpiresAt).getTime() - new Date(updateArg.dispatchedAt).getTime();
+      new Date(updateArg.dispatchExpiresAt).getTime() -
+      new Date(updateArg.dispatchedAt).getTime();
     expect(ttlMs).toBe(10 * 60 * 1000);
   });
 

@@ -13,7 +13,9 @@ describe('buildJobSheetDefaults', () => {
     });
 
     expect(patch.warrantyPeriod).toBe('60 Days');
-    expect(patch.warrantyDesc).toBe('60-day labour warranty for the same fault');
+    expect(patch.warrantyDesc).toBe(
+      '60-day labour warranty for the same fault',
+    );
     expect(patch.visitCategory).toBe('Repair');
     // Sequential FY numbers are allocated at invoice generation, not here.
     expect(patch.invoiceNumber).toBeUndefined();

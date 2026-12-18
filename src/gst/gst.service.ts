@@ -22,8 +22,7 @@ export class GstService {
       rates: [...STANDARD_GST_RATES],
       defaultRate: FIXXER_SERVICE_GST_PERCENT,
       priceModeDefault: 'INCLUSIVE' as const,
-      note:
-        'Catalog and customer-facing prices are GST-inclusive. Invoice engine reverse-calculates taxable value via CGST Rule 35.',
+      note: 'Catalog and customer-facing prices are GST-inclusive. Invoice engine reverse-calculates taxable value via CGST Rule 35.',
       fixxerServices: {
         taxPercent: FIXXER_SERVICE_GST_PERCENT,
         priceMode: 'INCLUSIVE' as const,

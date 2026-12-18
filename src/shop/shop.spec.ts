@@ -4,14 +4,28 @@ import { getModelToken, MongooseModule } from '@nestjs/mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { Model, Types } from 'mongoose';
 import { AppliancesService } from '../appliances/appliances.service';
-import { Appliance, ApplianceDocument, ApplianceSchema } from '../appliances/schemas/appliance.schema';
+import {
+  Appliance,
+  ApplianceDocument,
+  ApplianceSchema,
+} from '../appliances/schemas/appliance.schema';
 import { Offer, OfferSchema } from '../offers/schemas/offer.schema';
 import { OffersService } from '../offers/offers.service';
-import { PartOrder, PartOrderSchema } from '../part-orders/schemas/part-order.schema';
+import {
+  PartOrder,
+  PartOrderSchema,
+} from '../part-orders/schemas/part-order.schema';
 import { PartOrdersService } from '../part-orders/part-orders.service';
-import { ServiceablePincode, ServiceablePincodeSchema } from '../serviceable-pincodes/schemas/serviceable-pincode.schema';
+import {
+  ServiceablePincode,
+  ServiceablePincodeSchema,
+} from '../serviceable-pincodes/schemas/serviceable-pincode.schema';
 import { ServiceablePincodesService } from '../serviceable-pincodes/serviceable-pincodes.service';
-import { SparePart, SparePartDocument, SparePartSchema } from '../spare-parts/schemas/spare-part.schema';
+import {
+  SparePart,
+  SparePartDocument,
+  SparePartSchema,
+} from '../spare-parts/schemas/spare-part.schema';
 import { SparePartsService } from '../spare-parts/spare-parts.service';
 import { CartService } from './cart.service';
 import { CheckoutService } from './checkout.service';
@@ -80,7 +94,10 @@ describe('Fixxer shop APIs', () => {
               await model
                 .updateOne(
                   { _id: id },
-                  { $inc: { stock: quantity, soldCount: -quantity }, $set: { isInStock: true } },
+                  {
+                    $inc: { stock: quantity, soldCount: -quantity },
+                    $set: { isInStock: true },
+                  },
                 )
                 .exec();
             },
@@ -223,7 +240,9 @@ describe('Fixxer shop APIs', () => {
       { slug: 'ac', productCount: 1 },
       { slug: 'refrigerator', productCount: 1 },
     ]);
-    const fridgeCard = home.products.find((card) => card.slug === 'samsung-fridge');
+    const fridgeCard = home.products.find(
+      (card) => card.slug === 'samsung-fridge',
+    );
     expect(fridgeCard).toMatchObject({
       productType: 'appliance',
       applianceCategory: 'refrigerator',
@@ -279,9 +298,11 @@ describe('Fixxer shop APIs', () => {
       'appliance',
     );
     expect(options.serviceable).toBe(true);
-    expect(options.options.some((row) => row.id === 'standard' && row.charge === 499)).toBe(
-      true,
-    );
+    expect(
+      options.options.some(
+        (row) => row.id === 'standard' && row.charge === 499,
+      ),
+    ).toBe(true);
   });
 
   it('adds, updates, coupons, and clears a cart', async () => {
@@ -297,7 +318,9 @@ describe('Fixxer shop APIs', () => {
     expect(added.itemsSubtotal).toBe(2500);
 
     const itemId = added.items[0].itemId;
-    const updated = await cartService.updateItem(userId, itemId, { quantity: 1 });
+    const updated = await cartService.updateItem(userId, itemId, {
+      quantity: 1,
+    });
     expect(updated.items[0].quantity).toBe(1);
 
     const withCoupon = await cartService.applyCoupon(userId, 'shop10');
@@ -324,7 +347,9 @@ describe('Fixxer shop APIs', () => {
     expect(quote.total).toBe(28990 + 499);
     expect(quote.taxBreakdown.totalAmount).toBe(quote.total);
 
-    await expect(checkoutService.quote(userId, '999999')).resolves.toMatchObject({
+    await expect(
+      checkoutService.quote(userId, '999999'),
+    ).resolves.toMatchObject({
       serviceable: false,
     });
 
@@ -339,21 +364,24 @@ describe('Fixxer shop APIs', () => {
     });
     expect(placed.orders).toHaveLength(1);
     expect(placed.paymentMethod).toBe('COD');
-    expect((placed.orders[0] as any).paymentMethod).toBe('COD');
-    expect((placed.orders[0] as any).orderType).toBe('appliance');
-    expect((placed.orders[0] as any).invoiceData.totalAmount).toBe(quote.total);
+    expect(placed.orders[0].paymentMethod).toBe('COD');
+    expect(placed.orders[0].orderType).toBe('appliance');
+    expect(placed.orders[0].invoiceData.totalAmount).toBe(quote.total);
 
     const cart = await cartService.getCart(userId);
     expect(cart.items).toHaveLength(0);
 
-    const orderId = String((placed.orders[0] as any)._id);
+    const orderId = String(placed.orders[0]._id);
     const mine = await partOrdersService.findOneForUser(orderId, userId);
-    expect(String((mine as any)._id)).toBe(orderId);
+    expect(String(mine._id)).toBe(orderId);
     await expect(
       partOrdersService.findOneForUser(orderId, otherUserId),
     ).rejects.toBeInstanceOf(NotFoundException);
 
-    const tracking = await partOrdersService.findTrackingForUser(orderId, userId);
+    const tracking = await partOrdersService.findTrackingForUser(
+      orderId,
+      userId,
+    );
     expect(tracking.status).toBe('PENDING');
     expect(tracking.courierTracking).toBeNull();
   });
@@ -397,7 +425,7 @@ describe('Fixxer shop APIs', () => {
       paymentMethod: 'COD',
       contactData: { name: 'Asha', phone: '9876543210', address: 'Mumbai' },
     });
-    const invoice = (placed.orders[0] as any).invoiceData;
+    const invoice = placed.orders[0].invoiceData;
 
     expect(quote.supplyType).toBe('INTER');
     expect(quote.taxBreakdown.igstAmount).toBe(1525.42);
@@ -410,13 +438,21 @@ describe('Fixxer shop APIs', () => {
 
   it('mandatory acceptance: ₹845 spare part stays ₹845 from cart through checkout invoice (never ₹996.10)', async () => {
     const pricedPart = await sparePartModel.create({
-      sku: 'SP-845', slug: 'part-845', name: 'Part 845',
-      applianceTypeSlug: 'air-conditioner', price: 84500, stock: 10, isInStock: true,
-      gstRatePercent: 18, hsnCode: '8415',
+      sku: 'SP-845',
+      slug: 'part-845',
+      name: 'Part 845',
+      applianceTypeSlug: 'air-conditioner',
+      price: 84500,
+      stock: 10,
+      isInStock: true,
+      gstRatePercent: 18,
+      hsnCode: '8415',
     });
 
     const added = await cartService.addItem(userId, {
-      productType: 'part', productId: String(pricedPart._id), quantity: 1,
+      productType: 'part',
+      productId: String(pricedPart._id),
+      quantity: 1,
     });
     expect(added.items[0].unitPrice).toBe(845);
     expect(added.total).toBe(845);
@@ -434,7 +470,7 @@ describe('Fixxer shop APIs', () => {
       paymentMethod: 'COD',
       contactData: { name: 'Asha', phone: '9876543210', address: 'Patna' },
     });
-    const order = placed.orders[0] as any;
+    const order = placed.orders[0];
     expect(order.items[0].priceAtPurchase).toBe('845');
     expect(order.invoiceData.totalAmount).toBe(845);
     expect(order.invoiceData.totalAmount).toBe(quote.total);
@@ -447,7 +483,9 @@ describe('Fixxer shop APIs', () => {
     });
 
     await cartService.addItem(userId, {
-      productType: 'part', productId: String(pricedPart._id), quantity: 2,
+      productType: 'part',
+      productId: String(pricedPart._id),
+      quantity: 2,
     });
     const quoteQty2 = await checkoutService.quote(userId, '800001');
     expect(quoteQty2.total).toBe(1690);
@@ -456,31 +494,77 @@ describe('Fixxer shop APIs', () => {
       paymentMethod: 'COD',
       contactData: { name: 'Asha', phone: '9876543210', address: 'Patna' },
     });
-    expect((placedQty2.orders[0] as any).invoiceData.totalAmount).toBe(1690);
-    expect((placedQty2.orders[0] as any).invoiceData.lineItems[0].amount).toBe(1690);
+    expect(placedQty2.orders[0].invoiceData.totalAmount).toBe(1690);
+    expect(placedQty2.orders[0].invoiceData.lineItems[0].amount).toBe(1690);
   });
 
   it('allocates a mixed-cart discount across a part and multiple appliance invoices', async () => {
     const pricedPart = await sparePartModel.create({
-      sku: 'SP-MIXED-100', slug: 'mixed-cart-part', name: 'Mixed cart part',
-      applianceTypeSlug: 'refrigerator', price: 10000, stock: 5, isInStock: true,
-      gstRatePercent: 18, hsnCode: '8532',
+      sku: 'SP-MIXED-100',
+      slug: 'mixed-cart-part',
+      name: 'Mixed cart part',
+      applianceTypeSlug: 'refrigerator',
+      price: 10000,
+      stock: 5,
+      isInStock: true,
+      gstRatePercent: 18,
+      hsnCode: '8532',
     });
     const firstAppliance = await applianceModel.create({
-      slug: 'mixed-ac-one', name: 'Mixed cart AC one', brand: 'Fixxer', modelNumber: 'A1', sku: 'MIX-AC-1',
-      price: 10000, nlcPrice: 7000, capacityTon: 1, starRating: 5, acType: 'split', isInverter: true,
-      images: ['image'], applianceCategory: 'ac', inStock: true, isActive: true, installationIncluded: true,
-      gstRatePercent: 18, hsnCode: '8415',
+      slug: 'mixed-ac-one',
+      name: 'Mixed cart AC one',
+      brand: 'Fixxer',
+      modelNumber: 'A1',
+      sku: 'MIX-AC-1',
+      price: 10000,
+      nlcPrice: 7000,
+      capacityTon: 1,
+      starRating: 5,
+      acType: 'split',
+      isInverter: true,
+      images: ['image'],
+      applianceCategory: 'ac',
+      inStock: true,
+      isActive: true,
+      installationIncluded: true,
+      gstRatePercent: 18,
+      hsnCode: '8415',
     });
     const secondAppliance = await applianceModel.create({
-      slug: 'mixed-ac-two', name: 'Mixed cart AC two', brand: 'Fixxer', modelNumber: 'A2', sku: 'MIX-AC-2',
-      price: 5000, nlcPrice: 3000, capacityTon: 1, starRating: 5, acType: 'split', isInverter: false,
-      images: ['image'], applianceCategory: 'ac', inStock: true, isActive: true, installationIncluded: true,
-      gstRatePercent: 18, hsnCode: '8415',
+      slug: 'mixed-ac-two',
+      name: 'Mixed cart AC two',
+      brand: 'Fixxer',
+      modelNumber: 'A2',
+      sku: 'MIX-AC-2',
+      price: 5000,
+      nlcPrice: 3000,
+      capacityTon: 1,
+      starRating: 5,
+      acType: 'split',
+      isInverter: false,
+      images: ['image'],
+      applianceCategory: 'ac',
+      inStock: true,
+      isActive: true,
+      installationIncluded: true,
+      gstRatePercent: 18,
+      hsnCode: '8415',
     });
-    await cartService.addItem(userId, { productType: 'part', productId: String(pricedPart._id), quantity: 1 });
-    await cartService.addItem(userId, { productType: 'appliance', productId: String(firstAppliance._id), quantity: 1 });
-    await cartService.addItem(userId, { productType: 'appliance', productId: String(secondAppliance._id), quantity: 1 });
+    await cartService.addItem(userId, {
+      productType: 'part',
+      productId: String(pricedPart._id),
+      quantity: 1,
+    });
+    await cartService.addItem(userId, {
+      productType: 'appliance',
+      productId: String(firstAppliance._id),
+      quantity: 1,
+    });
+    await cartService.addItem(userId, {
+      productType: 'appliance',
+      productId: String(secondAppliance._id),
+      quantity: 1,
+    });
     await cartService.applyCoupon(userId, 'shop10');
 
     const quote = await checkoutService.quote(userId, '800001');
@@ -490,32 +574,75 @@ describe('Fixxer shop APIs', () => {
       contactData: { name: 'Asha', phone: '9876543210', address: 'Patna' },
     });
 
-    const orders = placed.orders as any[];
+    const orders = placed.orders;
     expect(quote.itemsSubtotal).toBe(15100);
     expect(quote.discount).toBe(1510);
     expect(quote.total).toBe(13590);
     expect(quote.taxBreakdown.totalAmount).toBe(quote.total);
     expect(orders).toHaveLength(3);
-    expect(orders.filter((order) => order.orderType === 'appliance')).toHaveLength(2);
-    expect(orders.reduce((sum, order) => sum + order.invoiceData.totalAmount, 0)).toBe(quote.total);
-    expect(orders.reduce((sum, order) => sum + order.invoiceData.discount, 0)).toBe(quote.discount);
-    expect(orders.find((order) => order.orderType === 'part')?.invoiceData.lineItems[0].amount).toBe(90);
-    expect(orders.filter((order) => order.orderType === 'appliance').map((order) => order.invoiceData.lineItems[0].amount)).toEqual([9000, 4500]);
-    expect(orders.filter((order) => order.orderType === 'appliance').map((order) => order.applianceItem.price)).toEqual([10000, 5000]);
+    expect(
+      orders.filter((order) => order.orderType === 'appliance'),
+    ).toHaveLength(2);
+    expect(
+      orders.reduce((sum, order) => sum + order.invoiceData.totalAmount, 0),
+    ).toBe(quote.total);
+    expect(
+      orders.reduce((sum, order) => sum + order.invoiceData.discount, 0),
+    ).toBe(quote.discount);
+    expect(
+      orders.find((order) => order.orderType === 'part')?.invoiceData
+        .lineItems[0].amount,
+    ).toBe(90);
+    expect(
+      orders
+        .filter((order) => order.orderType === 'appliance')
+        .map((order) => order.invoiceData.lineItems[0].amount),
+    ).toEqual([9000, 4500]);
+    expect(
+      orders
+        .filter((order) => order.orderType === 'appliance')
+        .map((order) => order.applianceItem.price),
+    ).toEqual([10000, 5000]);
   });
 
   it('allocates a delivery charge to only one of multiple appliance invoices', async () => {
     const firstAppliance = await applianceModel.create({
-      slug: 'delivery-ac-one', name: 'Delivery AC one', brand: 'Fixxer', modelNumber: 'D1', sku: 'DEL-AC-1',
-      price: 10000, nlcPrice: 7000, capacityTon: 1, starRating: 5, acType: 'split', isInverter: true,
-      images: ['image'], applianceCategory: 'ac', inStock: true, isActive: true,
-      gstRatePercent: 18, hsnCode: '8415',
+      slug: 'delivery-ac-one',
+      name: 'Delivery AC one',
+      brand: 'Fixxer',
+      modelNumber: 'D1',
+      sku: 'DEL-AC-1',
+      price: 10000,
+      nlcPrice: 7000,
+      capacityTon: 1,
+      starRating: 5,
+      acType: 'split',
+      isInverter: true,
+      images: ['image'],
+      applianceCategory: 'ac',
+      inStock: true,
+      isActive: true,
+      gstRatePercent: 18,
+      hsnCode: '8415',
     });
     const secondAppliance = await applianceModel.create({
-      slug: 'delivery-ac-two', name: 'Delivery AC two', brand: 'Fixxer', modelNumber: 'D2', sku: 'DEL-AC-2',
-      price: 5000, nlcPrice: 3000, capacityTon: 1, starRating: 5, acType: 'split', isInverter: false,
-      images: ['image'], applianceCategory: 'ac', inStock: true, isActive: true,
-      gstRatePercent: 18, hsnCode: '8415',
+      slug: 'delivery-ac-two',
+      name: 'Delivery AC two',
+      brand: 'Fixxer',
+      modelNumber: 'D2',
+      sku: 'DEL-AC-2',
+      price: 5000,
+      nlcPrice: 3000,
+      capacityTon: 1,
+      starRating: 5,
+      acType: 'split',
+      isInverter: false,
+      images: ['image'],
+      applianceCategory: 'ac',
+      inStock: true,
+      isActive: true,
+      gstRatePercent: 18,
+      hsnCode: '8415',
     });
 
     const result = await (checkoutService as any).createOrders(
@@ -562,9 +689,12 @@ describe('Fixxer shop APIs', () => {
     );
 
     const orders = result.orders as any[];
-    expect(orders.reduce((sum, order) => sum + order.invoiceData.totalAmount, 0)).toBe(15125);
     expect(
-      orders.flatMap((order) => order.invoiceData.lineItems)
+      orders.reduce((sum, order) => sum + order.invoiceData.totalAmount, 0),
+    ).toBe(15125);
+    expect(
+      orders
+        .flatMap((order) => order.invoiceData.lineItems)
         .filter((line) => line.description === 'Delivery'),
     ).toHaveLength(1);
   });
@@ -630,10 +760,9 @@ describe('Fixxer shop APIs', () => {
   it('prevents shop purchase of technician-reserved stock', async () => {
     // part starts with stock=4. Simulate technician reservation: 2 units reserved,
     // leaving only 2 sellable units.
-    await sparePartModel.updateOne(
-      { _id: part._id },
-      { $set: { stock: 2, reservedStock: 2 } },
-    ).exec();
+    await sparePartModel
+      .updateOne({ _id: part._id }, { $set: { stock: 2, reservedStock: 2 } })
+      .exec();
 
     // Verify stock reflects reservation
     const refreshed = await sparePartModel.findById(part._id).exec();

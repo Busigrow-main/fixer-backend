@@ -5,7 +5,11 @@ import axios from 'axios';
 import { Booking, BookingDocument } from './schemas/booking.schema';
 import { EmailService } from '../auth/email.service';
 import { buildInvoicePdf } from './invoice-pdf';
-import { buildBillEmail, buildConfirmationEmail, buildAssignmentEmail } from './templates/bill-email.template';
+import {
+  buildBillEmail,
+  buildConfirmationEmail,
+  buildAssignmentEmail,
+} from './templates/bill-email.template';
 import { EmailLine, formatInr } from '../mail/email-layout';
 import { partWarrantyNote } from './invoice-pdf';
 
@@ -19,14 +23,19 @@ export class BillEmailService {
     private readonly email: EmailService,
   ) {}
 
-  async sendConfirmation(bookingId: string): Promise<{ sent: boolean; reason?: string }> {
+  async sendConfirmation(
+    bookingId: string,
+  ): Promise<{ sent: boolean; reason?: string }> {
     const booking = await this.loadBooking(bookingId);
     if (!booking) return { sent: false, reason: 'missing-booking' };
-    if (booking.confirmationEmailSentAt) return { sent: false, reason: 'already-sent' };
+    if (booking.confirmationEmailSentAt)
+      return { sent: false, reason: 'already-sent' };
 
     const email = this.customerEmail(booking);
     if (!email) {
-      this.logger.warn(`Confirmation not emailed for ${bookingId}: customer has no email`);
+      this.logger.warn(
+        `Confirmation not emailed for ${bookingId}: customer has no email`,
+      );
       return { sent: false, reason: 'no-email' };
     }
 
@@ -41,7 +50,9 @@ export class BillEmailService {
     await this.bookingModel.findByIdAndUpdate(bookingId, {
       confirmationEmailSentAt: new Date(),
     });
-    this.logger.log(`Confirmation emailed to ${email} for booking ${bookingId}`);
+    this.logger.log(
+      `Confirmation emailed to ${email} for booking ${bookingId}`,
+    );
     return { sent: true };
   }
 
@@ -54,7 +65,9 @@ export class BillEmailService {
 
     const email = this.customerEmail(booking);
     if (!email) {
-      this.logger.warn(`Assignment not emailed for ${bookingId}: customer has no email`);
+      this.logger.warn(
+        `Assignment not emailed for ${bookingId}: customer has no email`,
+      );
       return { sent: false, reason: 'no-email' };
     }
 
@@ -73,14 +86,19 @@ export class BillEmailService {
     return { sent: true };
   }
 
-  async sendForBooking(bookingId: string): Promise<{ sent: boolean; reason?: string }> {
+  async sendForBooking(
+    bookingId: string,
+  ): Promise<{ sent: boolean; reason?: string }> {
     const booking = await this.loadBooking(bookingId);
     if (!booking) return { sent: false, reason: 'missing-booking' };
-    if (booking.closeEmailSentAt) return { sent: false, reason: 'already-sent' };
+    if (booking.closeEmailSentAt)
+      return { sent: false, reason: 'already-sent' };
 
     const email = this.customerEmail(booking);
     if (!email) {
-      this.logger.warn(`Bill not emailed for ${bookingId}: customer has no email`);
+      this.logger.warn(
+        `Bill not emailed for ${bookingId}: customer has no email`,
+      );
       return { sent: false, reason: 'no-email' };
     }
 
@@ -92,7 +110,8 @@ export class BillEmailService {
         ? new Date(booking.invoiceData.generatedAt)
         : new Date(),
       customerName: view.customerName || 'Customer',
-      customerPhone: booking.contactPhone || (booking.userId as any)?.phone || '',
+      customerPhone:
+        booking.contactPhone || (booking.userId as any)?.phone || '',
       customerEmail: email,
       address: booking.addressData?.text || '',
       pincode: booking.addressData?.zip || '',
@@ -112,7 +131,8 @@ export class BillEmailService {
       sgstAmount: Number(booking.invoiceData?.sgstAmount || 0),
       igstAmount: Number(booking.invoiceData?.igstAmount || 0),
       taxConfigurationComplete: booking.invoiceData?.taxConfigurationComplete,
-      supplyType: booking.invoiceData?.supplyType === 'INTER' ? 'INTER' : 'INTRA',
+      supplyType:
+        booking.invoiceData?.supplyType === 'INTER' ? 'INTER' : 'INTRA',
       sacCode: booking.invoiceData?.sacCode,
       warrantyPeriod: booking.jobDetails?.warrantyPeriod || '60 Days',
       signature,
@@ -149,7 +169,9 @@ export class BillEmailService {
   }
 
   private customerEmail(booking: BookingDocument): string {
-    const email = String((booking.userId as any)?.email || '').trim().toLowerCase();
+    const email = String((booking.userId as any)?.email || '')
+      .trim()
+      .toLowerCase();
     return email.includes('@') ? email : '';
   }
 
@@ -157,13 +179,19 @@ export class BillEmailService {
     const user = booking.userId as any;
     const tech = booking.technicianId as any;
     const id = String(booking._id);
-    const skills = Array.isArray(tech?.skills) ? tech.skills.filter(Boolean).join(' · ') : '';
+    const skills = Array.isArray(tech?.skills)
+      ? tech.skills.filter(Boolean).join(' · ')
+      : '';
     return {
       customerName: user?.fullName || '',
       repairCode: `#${id.slice(-6).toUpperCase()}`,
       serviceName: (booking.serviceId as any)?.name || 'Appliance repair',
-      address: [booking.addressData?.text, booking.addressData?.zip].filter(Boolean).join(', '),
-      schedule: [booking.preferredVisitDate, booking.preferredVisitSlot].filter(Boolean).join(' · '),
+      address: [booking.addressData?.text, booking.addressData?.zip]
+        .filter(Boolean)
+        .join(', '),
+      schedule: [booking.preferredVisitDate, booking.preferredVisitSlot]
+        .filter(Boolean)
+        .join(' · '),
       notes: String(booking.description || '').trim(),
       technicianName: tech?.name || '',
       technicianPhone: tech?.phone || '',
@@ -186,7 +214,8 @@ export class BillEmailService {
       serialNumber?: string;
     }>) {
       const cover = partWarrantyNote(part);
-      if (cover) partWarranties.push(`${part.partName || 'Spare part'} - ${cover}`);
+      if (cover)
+        partWarranties.push(`${part.partName || 'Spare part'} - ${cover}`);
     }
 
     // Spare parts on a repair bill carry GST on top; service lines include it.
@@ -198,56 +227,94 @@ export class BillEmailService {
       ? (invoice.lineItems as any[]).map((line) => {
           const word = line.priceMode === 'EXCLUSIVE' ? 'added' : 'included';
           return {
-          label: line.description || 'Repair charge',
-          detail: [
-            `Qty ${line.quantity ?? 1}`,
-            `${formatInr(Number(line.unitPrice) || 0)} each`,
-            line.classificationCode ? `${line.classificationType || 'HSN/SAC'} ${line.classificationCode}` : '',
-            line.taxableAmount == null
-              ? 'GST configuration pending'
-              : `Taxable ${formatInr(Number(line.taxableAmount) || 0)}`,
-            line.taxPercent != null ? `GST ${Number(line.taxPercent)}% ${word}` : '',
-            line.supplyType === 'INTER' || invoice.supplyType === 'INTER'
-              ? `IGST ${word} ${formatInr(Number(line.igstAmount))}`
-              : (line.supplyType === 'INTRA' || invoice.supplyType === 'INTRA') && Number(line.taxAmount) > 0
-                ? `CGST ${word} ${formatInr(Number(line.cgstAmount) || 0)} · SGST ${word} ${formatInr(Number(line.sgstAmount) || 0)}`
-                : Number(line.taxAmount) > 0
-                  ? `GST ${word} ${formatInr(Number(line.taxAmount))} · supply type pending`
+            label: line.description || 'Repair charge',
+            detail: [
+              `Qty ${line.quantity ?? 1}`,
+              `${formatInr(Number(line.unitPrice) || 0)} each`,
+              line.classificationCode
+                ? `${line.classificationType || 'HSN/SAC'} ${line.classificationCode}`
                 : '',
-            Number(line.discountAmount) > 0 ? `Discount ${formatInr(Number(line.discountAmount))}` : '',
-          ].filter(Boolean).join(' · '),
-          amount: Number(line.grossAmount ?? line.amount) || 0,
+              line.taxableAmount == null
+                ? 'GST configuration pending'
+                : `Taxable ${formatInr(Number(line.taxableAmount) || 0)}`,
+              line.taxPercent != null
+                ? `GST ${Number(line.taxPercent)}% ${word}`
+                : '',
+              line.supplyType === 'INTER' || invoice.supplyType === 'INTER'
+                ? `IGST ${word} ${formatInr(Number(line.igstAmount))}`
+                : (line.supplyType === 'INTRA' ||
+                      invoice.supplyType === 'INTRA') &&
+                    Number(line.taxAmount) > 0
+                  ? `CGST ${word} ${formatInr(Number(line.cgstAmount) || 0)} · SGST ${word} ${formatInr(Number(line.sgstAmount) || 0)}`
+                  : Number(line.taxAmount) > 0
+                    ? `GST ${word} ${formatInr(Number(line.taxAmount))} · supply type pending`
+                    : '',
+              Number(line.discountAmount) > 0
+                ? `Discount ${formatInr(Number(line.discountAmount))}`
+                : '',
+            ]
+              .filter(Boolean)
+              .join(' · '),
+            amount: Number(line.grossAmount ?? line.amount) || 0,
           };
         })
       : [
-          { label: serviceName, detail: 'Service charge', amount: Number(invoice.serviceTotal || 0) },
+          {
+            label: serviceName,
+            detail: 'Service charge',
+            amount: Number(invoice.serviceTotal || 0),
+          },
           ...(invoice.spareParts || []).map((part: any) => {
             const quantity = Number(part.quantity) || 1;
             const unitPrice = part.warrantyCovered ? 0 : Number(part.cost) || 0;
-            return { label: part.partName || 'Spare part', detail: `Qty ${quantity} · ${formatInr(unitPrice)} each`, amount: unitPrice * quantity };
+            return {
+              label: part.partName || 'Spare part',
+              detail: `Qty ${quantity} · ${formatInr(unitPrice)} each`,
+              amount: unitPrice * quantity,
+            };
           }),
-          ...(invoice.additionalCharges || []).filter((charge: any) => charge?.label).map((charge: any) => ({
-            label: charge.label,
-            detail: 'Other charge',
-            amount: Number(charge.amount) || 0,
-          })),
+          ...(invoice.additionalCharges || [])
+            .filter((charge: any) => charge?.label)
+            .map((charge: any) => ({
+              label: charge.label,
+              detail: 'Other charge',
+              amount: Number(charge.amount) || 0,
+            })),
         ];
 
-    const taxPercent = invoice.taxPercent == null ? undefined : Number(invoice.taxPercent);
+    const taxPercent =
+      invoice.taxPercent == null ? undefined : Number(invoice.taxPercent);
     const gstSummary = [
-      Number(invoice.taxableValue) > 0 ? `Taxable value: ${formatInr(Number(invoice.taxableValue))}` : '',
+      Number(invoice.taxableValue) > 0
+        ? `Taxable value: ${formatInr(Number(invoice.taxableValue))}`
+        : '',
       invoice.supplyType === 'INTER' || Number(invoice.igstAmount) > 0
         ? `IGST${taxPercent == null ? '' : ` ${taxPercent}%`}${totalsWord}: ${formatInr(Number(invoice.igstAmount))}`
-        : (invoice.supplyType === 'INTRA' || Number(invoice.cgstAmount) > 0 || Number(invoice.sgstAmount) > 0) && Number(invoice.taxAmount) > 0
+        : (invoice.supplyType === 'INTRA' ||
+              Number(invoice.cgstAmount) > 0 ||
+              Number(invoice.sgstAmount) > 0) &&
+            Number(invoice.taxAmount) > 0
           ? `CGST${taxPercent == null ? '' : ` ${taxPercent / 2}%`}${totalsWord}: ${formatInr(Number(invoice.cgstAmount) || 0)}`
           : '',
-      Number(invoice.taxAmount) > 0 && invoice.supplyType !== 'INTER' && Number(invoice.igstAmount) === 0 && (invoice.supplyType === 'INTRA' || Number(invoice.cgstAmount) > 0 || Number(invoice.sgstAmount) > 0)
+      Number(invoice.taxAmount) > 0 &&
+      invoice.supplyType !== 'INTER' &&
+      Number(invoice.igstAmount) === 0 &&
+      (invoice.supplyType === 'INTRA' ||
+        Number(invoice.cgstAmount) > 0 ||
+        Number(invoice.sgstAmount) > 0)
         ? `SGST${taxPercent == null ? '' : ` ${taxPercent / 2}%`}${totalsWord}: ${formatInr(Number(invoice.sgstAmount) || 0)}`
         : '',
-      Number(invoice.taxAmount) > 0 && invoice.supplyType !== 'INTER' && invoice.supplyType !== 'INTRA' && Number(invoice.igstAmount) === 0 && Number(invoice.cgstAmount) === 0 && Number(invoice.sgstAmount) === 0
+      Number(invoice.taxAmount) > 0 &&
+      invoice.supplyType !== 'INTER' &&
+      invoice.supplyType !== 'INTRA' &&
+      Number(invoice.igstAmount) === 0 &&
+      Number(invoice.cgstAmount) === 0 &&
+      Number(invoice.sgstAmount) === 0
         ? `Total GST${totalsWord}: ${formatInr(Number(invoice.taxAmount))} · supply type pending`
         : '',
-      invoice.taxConfigurationComplete === false ? 'GST rate, HSN/SAC, or place-of-supply configuration is pending for some lines.' : '',
+      invoice.taxConfigurationComplete === false
+        ? 'GST rate, HSN/SAC, or place-of-supply configuration is pending for some lines.'
+        : '',
     ].filter(Boolean);
     const total = Number(invoice.totalAmount || 0);
     const schedule = [booking.preferredVisitDate, booking.preferredVisitSlot]
@@ -256,9 +323,13 @@ export class BillEmailService {
     return {
       customerName: user?.fullName || '',
       repairCode: `#${id.slice(-6).toUpperCase()}`,
-      invoiceNumber: booking.jobDetails?.invoiceNumber?.trim() || `FX-${id.slice(-8).toUpperCase()}`,
+      invoiceNumber:
+        booking.jobDetails?.invoiceNumber?.trim() ||
+        `FX-${id.slice(-8).toUpperCase()}`,
       serviceName,
-      address: [booking.addressData?.text, booking.addressData?.zip].filter(Boolean).join(', '),
+      address: [booking.addressData?.text, booking.addressData?.zip]
+        .filter(Boolean)
+        .join(', '),
       schedule,
       technicianName: (booking.technicianId as any)?.name || '',
       lines,
@@ -266,7 +337,12 @@ export class BillEmailService {
       totalLabel: 'Total payable',
       partWarranties,
       gstSummary,
-      ...(gstAddedOnTop ? { gstNote: 'Service prices include GST. GST on spare parts is added on top. The total is the final amount payable.' } : {}),
+      ...(gstAddedOnTop
+        ? {
+            gstNote:
+              'Service prices include GST. GST on spare parts is added on top. The total is the final amount payable.',
+          }
+        : {}),
     };
   }
   private async loadSignature(url?: string): Promise<Buffer | null> {

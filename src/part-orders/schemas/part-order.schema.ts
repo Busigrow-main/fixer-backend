@@ -127,8 +127,7 @@ export class BillLineItem {
   taxConfigurationComplete?: boolean;
 }
 
-export const BillLineItemSchema =
-  SchemaFactory.createForClass(BillLineItem);
+export const BillLineItemSchema = SchemaFactory.createForClass(BillLineItem);
 
 @Schema({ _id: false })
 export class InvoiceSoldBy {
@@ -188,7 +187,11 @@ export class OrderInvoiceData {
   discount: number;
 
   /** INCLUSIVE (default): displayed prices already contain GST. */
-  @Prop({ type: String, enum: ['INCLUSIVE', 'EXCLUSIVE'], default: 'INCLUSIVE' })
+  @Prop({
+    type: String,
+    enum: ['INCLUSIVE', 'EXCLUSIVE'],
+    default: 'INCLUSIVE',
+  })
   priceMode?: 'INCLUSIVE' | 'EXCLUSIVE';
 
   /** Customer state / place of supply shown on the tax invoice. */
@@ -323,8 +326,7 @@ export class PartOrder {
   isBilled: boolean;
 }
 
-export const PartOrderSchema =
-  SchemaFactory.createForClass(PartOrder);
+export const PartOrderSchema = SchemaFactory.createForClass(PartOrder);
 
 PartOrderSchema.index(
   { sourceHelpRequestId: 1 },

@@ -14,7 +14,10 @@ import { CheckoutService } from './checkout.service';
 import { InstallationController } from './installation.controller';
 import { InstallationService } from './installation.service';
 import { ShopCart, ShopCartSchema } from './schemas/cart.schema';
-import { ShopSettings, ShopSettingsSchema } from './schemas/shop-settings.schema';
+import {
+  ShopSettings,
+  ShopSettingsSchema,
+} from './schemas/shop-settings.schema';
 import { ShopWishlist, ShopWishlistSchema } from './schemas/wishlist.schema';
 import { ShopController } from './shop.controller';
 import { ShopMaintenanceGuard } from './shop-maintenance.guard';
