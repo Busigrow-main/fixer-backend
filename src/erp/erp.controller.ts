@@ -41,10 +41,7 @@ export class ErpController {
     @Request() req: BranchScopedRequest,
     @Query('bookingId') bookingId?: string,
   ) {
-    return this.erpService.getReadiness(
-      req.branchScope?.branchIds,
-      bookingId,
-    );
+    return this.erpService.getReadiness(req.branchScope?.branchIds, bookingId);
   }
 
   @Get('change-preview')
@@ -63,10 +60,7 @@ export class ErpController {
   }
 
   @Get('close')
-  close(
-    @Request() req: BranchScopedRequest,
-    @Query('date') date?: string,
-  ) {
+  close(@Request() req: BranchScopedRequest, @Query('date') date?: string) {
     return this.erpService.getDailyClose(date, req.branchScope?.branchIds);
   }
 }

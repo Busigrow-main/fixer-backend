@@ -34,7 +34,10 @@ describe('ErpService.getDailyClose', () => {
     Booking = conn.model('Booking', BookingSchema);
     CasePromise = conn.model('CasePromise', CasePromiseSchema);
     conn.model('Technician', TechnicianSchema);
-    PartRequest = conn.model('TechnicianPartRequest', TechnicianPartRequestSchema);
+    PartRequest = conn.model(
+      'TechnicianPartRequest',
+      TechnicianPartRequestSchema,
+    );
     Earning = conn.model('Earning', EarningSchema);
     SettlementItem = conn.model('SettlementItem', SettlementItemSchema);
     const schedule = new TechnicianScheduleService(
@@ -113,7 +116,7 @@ describe('ErpService.getDailyClose', () => {
         type: 'LABOUR',
         paymentMethod: 'CASH',
         earnedAt: ist(day, '11:00'),
-        sourceKey: `${bookingId}:LABOUR:svc-settled`,
+        sourceKey: `${String(bookingId)}:LABOUR:svc-settled`,
       },
       {
         _id: openEarningId,
@@ -123,7 +126,7 @@ describe('ErpService.getDailyClose', () => {
         type: 'PARTS',
         paymentMethod: 'CASH',
         earnedAt: ist(day, '11:30'),
-        sourceKey: `${bookingId}:PARTS:open`,
+        sourceKey: `${String(bookingId)}:PARTS:open`,
       },
     ]);
     await SettlementItem.collection.insertOne({

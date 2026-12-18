@@ -56,14 +56,22 @@ function formatIstHm(at: Date): string {
 }
 
 /** IST calendar day [00:00, 24:00) for `YYYY-MM-DD`, or today IST if omitted/invalid. */
-function istDayRange(dateParam?: string): { date: string; from: Date; to: Date } {
+function istDayRange(dateParam?: string): {
+  date: string;
+  from: Date;
+  to: Date;
+} {
   const today = serviceDayKey(new Date());
   const date =
     dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : today;
   const from = new Date(`${date}T00:00:00.000+05:30`);
   if (Number.isNaN(from.getTime())) {
     const fallbackFrom = new Date(`${today}T00:00:00.000+05:30`);
-    return { date: today, from: fallbackFrom, to: new Date(fallbackFrom.getTime() + DAY_MS) };
+    return {
+      date: today,
+      from: fallbackFrom,
+      to: new Date(fallbackFrom.getTime() + DAY_MS),
+    };
   }
   return { date, from, to: new Date(from.getTime() + DAY_MS) };
 }
@@ -183,7 +191,10 @@ export class ErpService {
     }
 
     const technicianId = String(booking.technicianId);
-    const tech = await this.technicianModel.findById(technicianId).lean().exec();
+    const tech = await this.technicianModel
+      .findById(technicianId)
+      .lean()
+      .exec();
     if (!isFixxerStaff(tech)) {
       throw new BadRequestException(
         'Time slots are only used for Fixxer technicians',
@@ -268,10 +279,7 @@ export class ErpService {
     }
 
     const customersToNotify = Array.from(
-      new Set([
-        bookingId,
-        ...cascades.map((c) => c.bookingId),
-      ]),
+      new Set([bookingId, ...cascades.map((c) => c.bookingId)]),
     );
 
     return {
@@ -420,7 +428,9 @@ export class ErpService {
 
     const needsShortlist =
       !technicianId ||
-      blockers.some((b) => b.includes('time slot') || b.includes('unavailable'));
+      blockers.some(
+        (b) => b.includes('time slot') || b.includes('unavailable'),
+      );
 
     let shortlist: { technicianId: string; name: string; why: string[] }[] = [];
     if (needsShortlist) {
@@ -453,7 +463,9 @@ export class ErpService {
         zip ? { zip } : undefined,
       );
       shortlist = free.slice(0, 5).map((tech) => {
-        const why = [`free ${formatIstHm(window.start)}-${formatIstHm(window.end)}`];
+        const why = [
+          `free ${formatIstHm(window.start)}-${formatIstHm(window.end)}`,
+        ];
         if (zip) why.push(`zone: ${zip}`);
         return {
           technicianId: tech._id,
@@ -541,9 +553,7 @@ export class ErpService {
       this.earningModel
         .find({
           earnedAt: { $gte: from, $lt: to },
-          ...(branchBookingIds
-            ? { bookingId: { $in: branchBookingIds } }
-            : {}),
+          ...(branchBookingIds ? { bookingId: { $in: branchBookingIds } } : {}),
         })
         .select('technicianId bookingId amount type earnedAt sourceKey')
         .sort({ earnedAt: -1 })

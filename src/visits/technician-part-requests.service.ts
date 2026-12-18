@@ -591,7 +591,9 @@ export class TechnicianPartRequestsService {
     const [data, total] = await Promise.all([
       this.sparePartModel
         .find(filter)
-        .select('name sku partNumber stock reservedStock quarantinedStock price')
+        .select(
+          'name sku partNumber stock reservedStock quarantinedStock price',
+        )
         .sort({ quarantinedStock: -1, name: 1 })
         .skip((safePage - 1) * safeLimit)
         .limit(safeLimit)

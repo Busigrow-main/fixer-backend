@@ -32,7 +32,10 @@ describe('ErpService.getBookingReadiness', () => {
     Booking = conn.model('Booking', BookingSchema);
     CasePromise = conn.model('CasePromise', CasePromiseSchema);
     Technician = conn.model('Technician', TechnicianSchema);
-    PartRequest = conn.model('TechnicianPartRequest', TechnicianPartRequestSchema);
+    PartRequest = conn.model(
+      'TechnicianPartRequest',
+      TechnicianPartRequestSchema,
+    );
     conn.model('Earning', EarningSchema);
     conn.model('SettlementItem', SettlementItemSchema);
     const schedule = new TechnicianScheduleService(
@@ -120,14 +123,11 @@ describe('ErpService.getBookingReadiness', () => {
     const ready = await service.getBookingReadiness(String(bookingId));
     expect(ready.ready).toBe(false);
     expect(ready.blockers).toEqual(
-      expect.arrayContaining([
-        'No technician assigned',
-        '1 pending promise',
-      ]),
+      expect.arrayContaining(['No technician assigned', '1 pending promise']),
     );
-    expect(ready.shortlist.some((row) => row.technicianId === String(freeTechId))).toBe(
-      true,
-    );
+    expect(
+      ready.shortlist.some((row) => row.technicianId === String(freeTechId)),
+    ).toBe(true);
     expect(ready.shortlist[0].why.join(' ')).toMatch(/free|zone/);
   });
 
