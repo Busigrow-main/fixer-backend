@@ -71,7 +71,7 @@ describe('PeopleService (shadow)', () => {
         type: 'LABOUR',
         paymentMethod: 'CASH',
         earnedAt: dayMid,
-        sourceKey: `${techA}:LABOUR:svc`,
+        sourceKey: `${String(techA)}:LABOUR:svc`,
       },
       {
         technicianId: techA,
@@ -79,7 +79,7 @@ describe('PeopleService (shadow)', () => {
         type: 'PARTS',
         paymentMethod: 'CASH',
         earnedAt: dayMid,
-        sourceKey: `${techA}:PARTS:p1`,
+        sourceKey: `${String(techA)}:PARTS:p1`,
       },
       {
         technicianId: techB,
@@ -87,7 +87,7 @@ describe('PeopleService (shadow)', () => {
         type: 'BONUS',
         paymentMethod: 'UPI',
         earnedAt: dayMid,
-        sourceKey: `${techB}:BONUS:b1`,
+        sourceKey: `${String(techB)}:BONUS:b1`,
       },
     ]);
 
@@ -130,7 +130,7 @@ describe('PeopleService (shadow)', () => {
       type: 'LABOUR',
       paymentMethod: 'CASH',
       earnedAt: new Date(dayStart.getTime() - 60_000),
-      sourceKey: `${techA}:LABOUR:prev`,
+      sourceKey: `${String(techA)}:LABOUR:prev`,
     });
 
     const report = await service.shadowPayRun(day);
@@ -150,7 +150,7 @@ describe('PeopleService (shadow)', () => {
       type: 'LABOUR',
       paymentMethod: 'CASH',
       earnedAt: dayMid,
-      sourceKey: `${techA}:LABOUR:anti`,
+      sourceKey: `${String(techA)}:LABOUR:anti`,
     });
 
     const beforeSheets = await timesheetModel.find().lean();
