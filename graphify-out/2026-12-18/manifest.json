@@ -1522,9 +1522,9 @@
     "semantic_hash": ""
   },
   "src/technician-platform/earnings/earnings.service.ts": {
-    "mtime": 1797588325.794391,
-    "seen": 1797588614.149045,
-    "ast_hash": "40654d6101170c71a6aec403a351b2f6",
+    "mtime": 1797590384.7219377,
+    "seen": 1797590598.253109,
+    "ast_hash": "518b63f605e3e2b016d03ebcc5c3485b",
     "semantic_hash": ""
   },
   "src/technician-platform/job-completion/job-completion.controller.ts": {
@@ -1534,15 +1534,15 @@
     "semantic_hash": ""
   },
   "src/technician-platform/job-completion/job-completion.service.ts": {
-    "mtime": 1797587151.0012891,
-    "seen": 1797587663.252136,
-    "ast_hash": "5ce7a2e704b136d7491d7c1f6756c7df",
+    "mtime": 1797590558.229426,
+    "seen": 1797590598.2531111,
+    "ast_hash": "62c24f00a76b37560f044397825c430c",
     "semantic_hash": ""
   },
   "src/technician-platform/job-completion/job-completion.spec.ts": {
-    "mtime": 1797587207.05693,
-    "seen": 1797587663.252137,
-    "ast_hash": "468150067fb038198d1a8d50e882cf0f",
+    "mtime": 1797590457.9119573,
+    "seen": 1797590598.253112,
+    "ast_hash": "5acfafe001a6123840674c0b00955f23",
     "semantic_hash": ""
   },
   "src/technician-platform/job-sheet/job-sheet.service.spec.ts": {
@@ -1690,9 +1690,9 @@
     "semantic_hash": ""
   },
   "src/technician-platform/schemas/earning.schema.ts": {
-    "mtime": 1797588278.9026818,
-    "seen": 1797588614.149069,
-    "ast_hash": "e7e49ddbd3c0c0e30909b9be793eadfa",
+    "mtime": 1797590384.7213528,
+    "seen": 1797590598.25313,
+    "ast_hash": "b477250fa438865c08e44bb26ae2feee",
     "semantic_hash": ""
   },
   "src/technician-platform/schemas/notification.schema.ts": {
@@ -1744,9 +1744,9 @@
     "semantic_hash": ""
   },
   "src/technician-platform/settlement.ts": {
-    "mtime": 1797585616.3101153,
-    "seen": 1797586650.924903,
-    "ast_hash": "39be475a2eac0f2deae88c5a28113c03",
+    "mtime": 1797590384.721622,
+    "seen": 1797590598.253136,
+    "ast_hash": "de9be6edd9d2e9acd07001bcac0000be",
     "semantic_hash": ""
   },
   "src/technician-platform/settlements/schemas/settlement-item.schema.ts": {
@@ -2002,9 +2002,9 @@
     "semantic_hash": ""
   },
   "docs/CODEBASE_MAP.md": {
-    "mtime": 1795686163.6003766,
-    "seen": 1795687031.207562,
-    "ast_hash": "728ca33936cf9351f5d84a2b49ce00a4",
+    "mtime": 1797590486.9117312,
+    "seen": 1797590598.253172,
+    "ast_hash": "515f251db47826a5424944c102d0af38",
     "semantic_hash": ""
   },
   "docs/aws-ses-email.md": {
@@ -2032,9 +2032,9 @@
     "semantic_hash": ""
   },
   "docs/local-production-database.md": {
-    "mtime": 1790599511.9663148,
-    "seen": 1795687031.207565,
-    "ast_hash": "48d51649fe755050c3bd95145adbfb86",
+    "mtime": 1797589577.9072678,
+    "seen": 1797590598.253176,
+    "ast_hash": "ed45121f8b45255cba732a4a0f521d9e",
     "semantic_hash": ""
   },
   "docs/mongodb-replica-set.md": {
@@ -2080,9 +2080,9 @@
     "semantic_hash": ""
   },
   "src/scripts/seed-performance-test-data.ts": {
-    "mtime": 1797588325.794453,
-    "seen": 1797588614.148968,
-    "ast_hash": "7070756249f6249c0f6b7b4808037d73",
+    "mtime": 1797588824.9118578,
+    "seen": 1797590598.253047,
+    "ast_hash": "dc638931834134b466ed390e2a17c2c1",
     "semantic_hash": ""
   },
   "src/scripts/seed-settlement-test-data.ts": {
@@ -2164,9 +2164,9 @@
     "semantic_hash": ""
   },
   "eslint-suppressions.json": {
-    "mtime": 1797588479.6796556,
-    "seen": 1797588614.1488159,
-    "ast_hash": "989893c715df0cbf54af885a9f4dda6c",
+    "mtime": 1797590572.4623926,
+    "seen": 1797590598.252927,
+    "ast_hash": "4364e16c2b216a6b58c5426758ce1922",
     "semantic_hash": ""
   },
   "scripts/quality-checks.sh": {
@@ -2212,9 +2212,9 @@
     "semantic_hash": ""
   },
   "docs/ERP_ARCHITECTURE.md": {
-    "mtime": 1796364235.0491178,
-    "seen": 1797436857.427148,
-    "ast_hash": "9d633192a4672ec1e7e33ade4d484a09",
+    "mtime": 1797590486.9114096,
+    "seen": 1797590598.2531729,
+    "ast_hash": "41c2bda87d710cce1b9017f37eb1f05d",
     "semantic_hash": ""
   },
   "src/auth/guards/branch-scope.guard.ts": {
@@ -2284,9 +2284,9 @@
     "semantic_hash": ""
   },
   "src/scripts/backfill-pilot-branch.ts": {
-    "mtime": 1797587546.9844847,
-    "seen": 1797587663.252031,
-    "ast_hash": "e9339e7dce4f98efb70e6832ed36c3b0",
+    "mtime": 1797589577.9114552,
+    "seen": 1797590598.2530408,
+    "ast_hash": "4251c5ca42dde344ff319c7d80cea244",
     "semantic_hash": ""
   },
   "test/e2e-global-setup.ts": {

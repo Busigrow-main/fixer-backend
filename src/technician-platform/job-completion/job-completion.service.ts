@@ -11,6 +11,7 @@ import { BookingsService } from '../../bookings/bookings.service';
 import { TechniciansService } from '../../technicians/technicians.service';
 import { TechnicianEngineService } from '../../technician-engine/technician-engine.service';
 import { EarningsService } from '../earnings/earnings.service';
+import { MoneyService } from '../../money/money.service';
 import { VisitsService } from '../../visits/visits.service';
 import { resolveTechnicianId } from '../common/technician-id.util';
 import { stripFixxerCodeSecrets } from '../../bookings/fixxer-code';
@@ -39,6 +40,7 @@ export class JobCompletionService {
   constructor(
     private bookingsService: BookingsService,
     private earningsService: EarningsService,
+    private money: MoneyService,
     private visitsService: VisitsService,
     private techniciansService: TechniciansService,
     private technicianEngine: TechnicianEngineService,
@@ -155,10 +157,41 @@ export class JobCompletionService {
     });
   }
 
+  /**
+   * Admin records cash for a staff job (the admin panel stands in for the app).
+   * Same transaction as the technician's payment; the amount must match the bill.
+   */
+  async recordAdminCashPayment(
+    bookingId: string,
+    amount: number,
+    adminId: string,
+  ) {
+    if (!Types.ObjectId.isValid(bookingId)) {
+      throw new NotFoundException('Booking not found');
+    }
+    const booking = await this.bookingModel.findById(bookingId).lean().exec();
+    if (!booking) throw new NotFoundException('Booking not found');
+    if (!booking.technicianId) {
+      throw new BadRequestException(
+        'Assign a technician before recording payment',
+      );
+    }
+    return this.recordPayment(bookingId, String(booking.technicianId), 'CASH', {
+      amount,
+      recordedBy: adminId,
+      recordedByRole: 'ADMIN',
+    });
+  }
+
   async recordPayment(
     jobId: string,
     technicianId: string,
     method: 'CASH' | 'UPI' | 'CARD',
+    by: {
+      amount?: number;
+      recordedBy?: string;
+      recordedByRole?: 'ADMIN' | 'TECHNICIAN';
+    } = {},
   ) {
     const booking = await this.getOwnedBooking(jobId, technicianId);
 
@@ -176,6 +209,13 @@ export class JobCompletionService {
       jobId,
       (booking as any).jobDetails?.invoiceNumber,
     );
+    // Amounts are rupees on the invoice and paise on the receipt.
+    const billPaise = Math.round(Number(invoice?.totalAmount || 0) * 100);
+    if (by.amount !== undefined && Math.round(by.amount * 100) !== billPaise) {
+      throw new BadRequestException(
+        `Amount ₹${by.amount} does not match the bill total ₹${billPaise / 100}`,
+      );
+    }
     const visits = await this.visitsService.findByBooking(jobId);
     const settlement = computeTechnicianSettlement({
       serviceTotal: invoice?.serviceTotal || 0,
@@ -203,10 +243,25 @@ export class JobCompletionService {
             paymentStatus: paymentStatusMap[method],
             status: 'PAYMENT_COLLECTED',
             isBilled: true,
-            paidAt: earnedAt,
+            // A retry keeps the first payment time.
+            paidAt: booking.paidAt || earnedAt,
           },
           { returnDocument: 'after', session },
         );
+        // ₹0 bills (warranty work) collect nothing, so they get no receipt.
+        if (billPaise > 0)
+          await this.money.recordCollection(
+            {
+              bookingId: jobId,
+              branchId: booking.branchId,
+              method,
+              amountPaise: billPaise,
+              recordedBy: by.recordedBy || technicianId,
+              recordedByRole: by.recordedByRole || 'TECHNICIAN',
+              recordedAt: earnedAt,
+            },
+            session,
+          );
         // Jobs paid before sourceKey existed keep their original lines.
         if (!(await this.earningsService.hasLegacyJobPayout(jobId, session))) {
           await this.earningsService.postJobLines(

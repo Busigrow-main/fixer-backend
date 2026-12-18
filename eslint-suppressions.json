@@ -634,10 +634,10 @@
       "count": 7
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 17
+      "count": 18
     },
     "@typescript-eslint/no-unsafe-return": {
-      "count": 6
+      "count": 7
     }
   },
   "src/technician-platform/job-completion/job-completion.spec.ts": {

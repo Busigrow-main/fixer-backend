@@ -32,7 +32,7 @@ Other gaps the handoff implies:
 | No branch concept | `grep -ri branch src` → nothing. `User.role` ∈ `CUSTOMER \| ADMIN \| TECHNICIAN` (`users/schemas/user.schema.ts:28`). Every admin sees everything. |
 | Staff can't record part issue/consume | Part-request `issue/consume/return` are technician-app routes (`/v1/jobs/...`). `TechnicianGuard` refuses `FIXXER_STAFF`, so staff stock movement has no path except admin visits. |
 | Issue is self-declared | `ISSUE` transactions are created by the technician. There is no storekeeper handover confirmation. |
-| No customer receipts | Booking has `paymentStatus` / `jobPaymentMethod` / `paidAt` only. No amount captured, no provider ref, no cash handover, no refund record. |
+| No customer receipts | **Partly fixed 18 Dec (B7, cash first):** a `Receipt` (paise, insert-only by `${bookingId}:COLLECTION`) is written in the payment transaction, from the technician app or `POST /api/v1/admin/bookings/:id/receipts` (cash, amount must equal the bill). Still missing: provider webhook, refunds, cash handover. The admin `paymentStatus` dropdown can still mark a booking paid with no receipt. |
 | No attendance | Nothing for shifts, clock events or timesheets. |
 | Admin UI for settlements/part requests not on local `main` | API exists (`/v1/admin/settlements`, `/api/v1/admin/part-requests`). The handoff screenshots show the pages, but the frontend commit it cites (`47c260a`) isn't in the local clone. Run `git fetch` in `fixer-frontend` before Gate 1. |
 
@@ -403,7 +403,7 @@ The booking status machine stays unchanged (`PENDING → CONFIRMED → ASSIGNED 
 | Ticket | Change | Test (what proves it) |
 |---|---|---|
 | G0-1 | `rev` on Booking. Dispatch refresh uses `findOneAndUpdate({ _id, dispatchStatus: { $nin: ['CLAIMED'] }, technicianId: null \| expired })`. Claim/assign/job-sheet writes use final predicates. | Two concurrent claims + a delayed rebroadcast → one owner. |
-| G0-2 | Split arrival: `arrivedAt` + ClockEvent. Completion OTP returns `queued` + outbox. Wire one SMS provider in the outbox worker. | OTP response never says `sent`. Outbox row reaches `ACCEPTED` with a providerRef. |
+| G0-2 | Split arrival: `arrivedAt` + ClockEvent (Sagar, R2). **TODO, on hold until MSG91:** completion OTP returns `queued` + outbox; wire the SMS provider in the outbox worker. The outbox is not built yet: OTP would be its only user. | OTP response never says `sent`. Outbox row reaches `ACCEPTED` with a providerRef. |
 | G0-3 ✅ | `Earning.sourceKey` unique + backfill script (dry run first, see `docs/local-production-database.md`). `recordPayment` in one transaction with upserts. Delete `replaceJobPayout`. | Crash between line 1 and 2 → retry gives both lines exactly once. |
 | G0-4 | Settlements: release/carry-forward on reject/cancel. Re-approval on adjustment. Maker ≠ checker. | Rejected batch → earnings appear in the next prepare. Self-approve → 403. |
 | G0-5 | `branchId` + `BranchScopeGuard` + staffRoles. Backfill the pilot branch. | A branch-B user gets 0 rows / 404 on branch-A docs, exports and attachments. |

@@ -193,6 +193,7 @@ Leaf modules (no feature imports): `Users`, `Gst`, `Leads`, `Offers`, `Services`
 | Jobs | `/v1/jobs` list/available/:jobId, claim, accept, reject, status, arrival | `jobs/technician-jobs.controller.ts`, `jobs/technician-jobs.service.ts` |
 | Job sheet & parts | `/v1/jobs/:jobId/job-sheet`, `/visits`, `/visits/:visitId/parts[...]`, `/v1/jobs/part-transactions`, `GET /v1/spare-parts` | `job-sheet/job-sheet.service.ts`, `job-sheet/technician-spare-parts.controller.ts` |
 | Completion | `/v1/jobs/:jobId/{generate-otp,verify-otp,customer-signature,completion,payment,close}` | served by `jobs/technician-jobs.controller.ts` → `job-completion/job-completion.service.ts` |
+| Receipts (cash first) | `POST`/`GET /api/v1/admin/bookings/:id/receipts`; written by `POST /v1/jobs/:jobId/payment` | `money/*` (`MoneyService`, `schemas/receipt.schema.ts`), `technician-platform/job-completion/job-payment-admin.controller.ts`, `JobCompletionService.recordPayment` (one transaction with earnings) |
 | Earnings | `GET /v1/earnings[/history\|/:id]` | `earnings/*`, `schemas/earning.schema.ts` (unique `sourceKey` per ledger line), `technician-platform/settlement.ts` (share math); written once by `JobCompletionService.recordPayment` in one transaction |
 | Notifications | `/v1/notifications[/read\|/register-token]` | `notifications/*`, `schemas/notification.schema.ts` |
 | Profile | `/v1/profile[/profile-picture\|/availability]` | `profile/*` |
@@ -327,6 +328,7 @@ Money ──Earning (tech-platform) ──SettlementScheduler 21:00 IST──►
 | CustomerAppliance | `customer-appliances/schemas/customer-appliance.schema.ts` | CustomerAppliances, CustomerServiceHistory |
 | Offer / Lead / ServiceablePincode / EmailOtpSession | own module `schemas/` | own module only |
 | Earning, Settlement, SettlementItem, ServicePerformanceSummary | `technician-platform/**/schemas/` | Earnings, Settlements, Performance, Dashboard |
+| Receipt | `money/schemas/` | MoneyModule (leaf), used by TechnicianPlatform |
 | Notification, OtpSession, RefreshToken, VerificationDocument, AllowedPincode, PaymentOrder, OnboardingEvent, OnboardingCall | `technician-platform/schemas/` | TechPlatform services (VerificationDocument also Technicians) |
 
 ---

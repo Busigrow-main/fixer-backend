@@ -21,6 +21,11 @@ import {
 } from '../../visits/schemas/spare-part-usage.schema';
 import { EarningsService } from '../earnings/earnings.service';
 import { Earning, EarningSchema } from '../schemas/earning.schema';
+import { MoneyService } from '../../money/money.service';
+import { Receipt, ReceiptSchema } from '../../money/schemas/receipt.schema';
+import { validate } from 'class-validator';
+import { plainToInstance } from 'class-transformer';
+import { CashReceiptDto } from './job-payment-admin.controller';
 import { VisitsService } from '../../visits/visits.service';
 import { WarrantiesService } from '../../warranties/warranties.service';
 import { JobDispatchService } from '../dispatch/job-dispatch.service';
@@ -46,6 +51,9 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
 
   const techId = new Types.ObjectId().toString();
   let earningModel: Model<any>;
+  let receiptModel: Model<any>;
+  const receipts = (bookingId: unknown) =>
+    receiptModel.find({ bookingId }).lean().exec() as Promise<any[]>;
   const lines = (bookingId: unknown) =>
     earningModel
       .find({ bookingId })
@@ -89,6 +97,7 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
           { name: Technician.name, schema: TechnicianSchema },
           { name: SparePartUsage.name, schema: SparePartUsageSchema },
           { name: Earning.name, schema: EarningSchema },
+          { name: Receipt.name, schema: ReceiptSchema },
         ]),
       ],
       providers: [
@@ -96,6 +105,7 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
         BookingsService,
         GstService,
         EarningsService,
+        MoneyService,
         { provide: VisitsService, useValue: mockVisits },
         { provide: TechniciansService, useValue: mockTechnicians },
         TechnicianEngineService,
@@ -120,7 +130,9 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
     bookingsService = module.get(BookingsService);
     bookingModel = module.get(getModelToken(Booking.name));
     earningModel = module.get(getModelToken(Earning.name));
+    receiptModel = module.get(getModelToken(Receipt.name));
     await earningModel.syncIndexes(); // the unique sourceKey index must exist
+    await receiptModel.syncIndexes();
   });
 
   afterAll(async () => {
@@ -133,6 +145,7 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
     await bookingModel.deleteMany({});
     const serviceModel = module.get<Model<any>>(getModelToken(Service.name));
     await earningModel.deleteMany({});
+    await receiptModel.deleteMany({});
     mockTechnicians.findOne.mockReset();
     mockTechnicians.findOne.mockResolvedValue({
       _id: techId,
@@ -301,6 +314,16 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
     // even though the visit still reports the fee as not applied.
     await completionService.recordPayment(id, techId, 'CASH');
     expect(await lines(booking._id)).toHaveLength(4);
+
+    const [receipt, ...extra] = await receipts(booking._id);
+    expect(extra).toHaveLength(0); // the retry wrote no second receipt
+    expect(receipt).toMatchObject({
+      method: 'CASH',
+      amount: 70000, // ₹700 bill, in paise
+      kind: 'COLLECTION',
+      recordedByRole: 'TECHNICIAN',
+      recordedBy: techId,
+    });
     expect(mockTechnicians.recountCompletedJobs).toHaveBeenCalledWith(techId);
     expect(mockTechnicians.releaseFromJob).toHaveBeenCalledWith(techId);
   });
@@ -405,6 +428,98 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
     expect(after.paymentStatus).not.toBe('PAID_ONLINE');
     expect(after.paidAt).toBeUndefined();
     expect(await lines(booking._id)).toHaveLength(0);
+    expect(await receipts(booking._id)).toHaveLength(0);
+  });
+
+  it('admin cash for a staff job writes receipt, earnings and paid status together', async () => {
+    const booking = await paidJob();
+    mockVisits.findByBooking.mockResolvedValue([]);
+    const adminId = new Types.ObjectId().toString();
+
+    await completionService.recordAdminCashPayment(
+      booking._id.toString(),
+      500,
+      adminId,
+    );
+
+    const after: any = await bookingModel.findById(booking._id).lean().exec();
+    expect(after.paymentStatus).toBe('PAID_CASH');
+    expect(after.paidAt).toBeInstanceOf(Date);
+    const [receipt] = await receipts(booking._id);
+    expect(receipt).toMatchObject({
+      amount: 50000,
+      recordedByRole: 'ADMIN',
+      recordedBy: adminId,
+    });
+    expect((await lines(booking._id)).map((l) => l.type)).toEqual(['LABOUR']);
+  });
+
+  it('anti case: admin cash with the wrong amount writes nothing', async () => {
+    const booking = await paidJob();
+    mockVisits.findByBooking.mockResolvedValue([]);
+
+    await expect(
+      completionService.recordAdminCashPayment(
+        booking._id.toString(),
+        499.99,
+        new Types.ObjectId().toString(),
+      ),
+    ).rejects.toThrow(/does not match the bill total ₹500/);
+
+    const after: any = await bookingModel.findById(booking._id).lean().exec();
+    expect(after.paidAt).toBeUndefined();
+    expect(await receipts(booking._id)).toHaveLength(0);
+    expect(await lines(booking._id)).toHaveLength(0);
+  });
+
+  it('anti case: admin cash on a booking with no technician is refused', async () => {
+    const booking = await paidJob();
+    await bookingModel.updateOne(
+      { _id: booking._id },
+      { $unset: { technicianId: 1 } },
+    );
+    await expect(
+      completionService.recordAdminCashPayment(
+        booking._id.toString(),
+        500,
+        new Types.ObjectId().toString(),
+      ),
+    ).rejects.toThrow(/Assign a technician/);
+  });
+
+  it('a ₹0 warranty bill is marked paid with no receipt', async () => {
+    const booking = await bookingModel.create({
+      userId: new Types.ObjectId(),
+      serviceId: serviceDoc._id,
+      subCategoryId: serviceDoc.subCategories[0]._id,
+      technicianId: new Types.ObjectId(techId),
+      assignmentStatus: 'ACCEPTED',
+      contactPhone: '9999999999',
+      addressData: { zip: '110001', text: 'Test' },
+      status: 'COMPLETED',
+      serviceType: 'WARRANTY_CHECK',
+      invoiceData: { serviceTotal: 0, partsTotal: 0, totalAmount: 0 },
+    });
+    mockVisits.findByBooking.mockResolvedValue([]);
+
+    await completionService.recordPayment(
+      booking._id.toString(),
+      techId,
+      'CASH',
+    );
+
+    const after: any = await bookingModel.findById(booking._id).lean().exec();
+    expect(after.paymentStatus).toBe('PAID_CASH');
+    expect(await receipts(booking._id)).toHaveLength(0);
+  });
+
+  it('anti case: the admin receipt body accepts only CASH and a positive amount', async () => {
+    const errors = async (body: object) =>
+      (await validate(plainToInstance(CashReceiptDto, body))).length;
+    expect(await errors({ method: 'CASH', amount: 367 })).toBe(0);
+    expect(await errors({ method: 'UPI', amount: 367 })).toBeGreaterThan(0);
+    expect(await errors({ method: 'CASH', amount: -1 })).toBeGreaterThan(0);
+    expect(await errors({ method: 'CASH', amount: 1.234 })).toBeGreaterThan(0);
   });
 
   it('verifyOtp records the hash check and does not complete the job', async () => {

@@ -72,6 +72,8 @@ import { TechnicianJobsController } from './jobs/technician-jobs.controller';
 import { TechnicianPartRequestsController } from './jobs/technician-part-requests.controller';
 import { TechnicianJobsService } from './jobs/technician-jobs.service';
 import { JobCompletionService } from './job-completion/job-completion.service';
+import { JobPaymentAdminController } from './job-completion/job-payment-admin.controller';
+import { MoneyModule } from '../money/money.module';
 import { JobSheetService } from './job-sheet/job-sheet.service';
 import { TechnicianSparePartsController } from './job-sheet/technician-spare-parts.controller';
 import { NotificationsController } from './notifications/notifications.controller';
@@ -92,6 +94,7 @@ import {
 
 @Module({
   imports: [
+    MoneyModule,
     AuthModule,
     UsersModule,
     TechniciansModule,
@@ -136,6 +139,7 @@ import {
     EarningsController,
     TechnicianProfileController,
     TechnicianPlatformAdminController,
+    JobPaymentAdminController,
   ],
   providers: [
     OtpService,
