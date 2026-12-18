@@ -1,17 +1,17 @@
 # Graph Report - fixer-backend  (2026-12-18)
 
 ## Corpus Check
-- 382 files · ~224,782 words
+- 382 files · ~225,545 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 13 file(s) not represented in the graph (top: (none) 6, .example 3, .conf 1)
 
 ## Summary
-- 3718 nodes · 10316 edges · 234 communities (99 shown, 135 thin omitted)
-- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 516 edges (avg confidence: 0.85)
+- 3724 nodes · 10339 edges · 245 communities (105 shown, 140 thin omitted)
+- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 517 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `31547761`
+- Built from commit: `5706f269`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -19,13 +19,13 @@
 - AdminController
 - AuthController
 - bookings.service.ts
-- technician-onboarding.service.ts
+- technician-platform.module.ts
 - people.module.ts
 - spare-parts.service.ts
 - ShopPartHelpController
 - package.json
 - AppliancesController
-- @nestjs/common
+- app.module.ts
 - shop.spec.ts
 - appliance.dto.ts
 - BookingsService
@@ -57,20 +57,21 @@
 - CasePromiseController
 - build-shop-api-docx.py
 - scripts
+- Param
 - admin.module.ts
 - elasticsearch
 - compilerOptions
 - AuthService
-- EmailOtpService
+- EmailService
 - upload-to-cloudinary.ts
 - seed-appliances.ts
 - fixxer-release.sh
 - verify-images.ts
 - CartController
 - checkout.service.ts
-- TechniciansService
+- .update
 - technician-jobs.controller.ts
-- case-promise.controller.ts
+- Query
 - PerformanceSummaryController
 - appliance.schema.ts
 - scripts/seed-appliances.js
@@ -90,12 +91,12 @@
 - dotenv
 - seed-spare-parts-v2.js
 - gst.service.ts
-- OnboardingAnalyticsService
-- TechnicianEngineService
+- booking.schema.ts
+- TechnicianJobsService
 - seed-spare-parts.js
 - Prop
-- paths.ts
-- AdminOffersController
+- email.service.ts
+- settlements.controller.ts
 - PartOrdersController
 - app.controller.ts
 - fixxer-code.ts
@@ -106,8 +107,8 @@
 - auth.controller.ts
 - seed-performance-test-data.ts
 - admin.service.ts
-- .update
 - ServicesService
+- SettlementsController
 - VisitsController
 - TechnicianSparePartsController
 - TechnicianPartRequestOperationDto
@@ -115,7 +116,7 @@
 - inclusive-invoice.ts
 - JobCompletionService
 - UpdateOrderBillDto
-- home-data.integration.spec.ts
+- OffersService
 - jest
 - booking-change-history.ts
 - AppliancesService
@@ -123,7 +124,7 @@
 - fix-spare-part-unit-prices.js
 - SparePartsService
 - eslint.config.mjs
-- main.ts
+- TechnicianPartRequestsController
 - TechnicianProfileController
 - part-order.schema.ts
 - SettlementsService
@@ -132,7 +133,7 @@
 - seed-services.js
 - seed-appliances.js
 - EarningsService
-- technicians.service.ts
+- erp.service.ts
 - .assignTechnician
 - InstallationController
 - fixxer-autodeploy.sh
@@ -147,27 +148,32 @@
 - CustomerServiceHistoryService
 - seed-settlement-test-data.ts
 - TechnicianVerificationService
-- OffersService
+- TechniciansController
 - SearchService
 - CreateCheckoutDto
 - BookingsController
-- OffersController
+- .getHome
+- ApiOperation
 - .bulkUpload
 - EmailPreviewController
 - ops-settings.service.ts
 - search.module.ts
 - OpsSettingsService
 - part-orders.service.ts
-- OnboardingProgressHelper
+- TechnicianEngineService
 - image-urls.ts
 - seed-admin.js
 - overrides
-- QuickLoginRateLimitGuard
+- constants.ts
 - seed-allowed-pincodes.ts
 - FeedbackController
 - bookings.controller.ts
+- service-performance-summary.schema.ts
+- .claimJob
 - ErpController
-- OtpService
+- SettlementStatus
+- CreateSparePartDto
+- SettlementPaymentStatus
 
 ## God Nodes (most connected - your core abstractions)
 1. `@nestjs/common` - 171 edges
@@ -184,39 +190,35 @@
 ## Surprising Connections (you probably didn't know these)
 - `computeInvoiceTotals()` --calls--> `breakdownInvoice()`  [EXTRACTED]
   src/part-orders/part-orders.service.ts → src/gst/gst.engine.ts
-- `ErpController` --references--> `Roles()`  [EXTRACTED]
-  src/erp/erp.controller.ts → src/auth/decorators/roles.decorator.ts
-- `istDayRange()` --calls--> `serviceDayKey()`  [EXTRACTED]
-  src/erp/erp.service.ts → src/technician-engine/technician-schedule.ts
 - `PeopleController` --references--> `Roles()`  [EXTRACTED]
   src/people/people.controller.ts → src/auth/decorators/roles.decorator.ts
+- `istDayRange()` --calls--> `serviceDayKey()`  [EXTRACTED]
+  src/people/people.service.ts → src/technician-engine/technician-schedule.ts
 - `AdminController` --references--> `Roles()`  [EXTRACTED]
   src/admin/admin.controller.ts → src/auth/decorators/roles.decorator.ts
+- `TechnicianPlatformAdminController` --references--> `Roles()`  [EXTRACTED]
+  src/technician-platform/admin/technician-platform-admin.controller.ts → src/auth/decorators/roles.decorator.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (234 total, 135 thin omitted)
-
-### Community 0 - "AdminController"
-Cohesion: 0.13
-Nodes (3): AdminController, parseServiceDay(), toSlot()
+## Communities (245 total, 140 thin omitted)
 
 ### Community 3 - "bookings.service.ts"
-Cohesion: 0.06
-Nodes (46): mongodb-memory-server, @nestjs/testing, AssignSlotInput, formatSequentialInvoiceNumber(), INVOICE_TEMPLATE_VERSION, invoiceFyCode(), SLOT_END_MINUTES, AdditionalChargeSchema (+38 more)
-
-### Community 4 - "technician-onboarding.service.ts"
 Cohesion: 0.10
-Nodes (12): AllowedPincode, AllowedPincodeDocument, AllowedPincodeSchema, OnboardingCall, OnboardingCallDocument, OnboardingCallSchema, OnboardingEvent, OnboardingEventDocument (+4 more)
+Nodes (29): mongodb-memory-server, mongoose, @nestjs/testing, AssignSlotInput, formatSequentialInvoiceNumber(), INVOICE_TEMPLATE_VERSION, invoiceFyCode(), SLOT_END_MINUTES (+21 more)
+
+### Community 4 - "technician-platform.module.ts"
+Cohesion: 0.04
+Nodes (34): AuthModule, activeJobQuery(), liveJobQuery(), TechnicianEngineModule, OnboardingAnalyticsService, OnboardingProgressHelper, OnboardingStatusResponse, AllowedPincode (+26 more)
 
 ### Community 5 - "people.module.ts"
-Cohesion: 0.07
-Nodes (23): PeopleController, PeopleModule, PeopleService, Availability, AvailabilityDocument, AvailabilitySchema, AvailabilityWindow, AvailabilityWindowSchema (+15 more)
+Cohesion: 0.09
+Nodes (24): istDayRange(), PeopleService, ShadowPayRunEarnings, ShadowPayRunRow, Availability, AvailabilityDocument, AvailabilitySchema, AvailabilityWindow (+16 more)
 
 ### Community 6 - "spare-parts.service.ts"
 Cohesion: 0.08
-Nodes (28): mongoose, ApplianceSchema, PartOrderSchema, BRANDS, buildAppliances(), buildParts(), CATEGORIES, seed() (+20 more)
+Nodes (30): @nestjs/mongoose, PartOrdersModule, PartOrderSchema, BRANDS, buildAppliances(), buildParts(), CATEGORIES, seed() (+22 more)
 
 ### Community 7 - "ShopPartHelpController"
 Cohesion: 0.05
@@ -226,101 +228,97 @@ Nodes (5): CreateShopPartHelpDto, ShopPartHelpContactDto, QuoteShopPartHelpDto, 
 Cohesion: 0.05
 Nodes (56): author, description, devDependencies, eslint@^9.18.0, eslint-config-prettier@^10.0.1, @eslint/eslintrc@^3.2.0, jest@^30.0.0, mongodb-memory-server@^11.2.0 (+48 more)
 
-### Community 10 - "@nestjs/common"
-Cohesion: 0.05
-Nodes (40): bcrypt, @nestjs/common, @nestjs/jwt, AdminModule, AppModule, AuthModule, BRANCH_SCOPE_KEY, EmailOtpSession (+32 more)
+### Community 10 - "app.module.ts"
+Cohesion: 0.06
+Nodes (20): AdminModule, AppModule, BookingSlotShiftScheduler, BookingsModule, CasePromiseModule, CustomerAppliancesModule, ErpModule, FeedbackModule (+12 more)
 
 ### Community 11 - "shop.spec.ts"
-Cohesion: 0.15
-Nodes (21): InstallationOption, InstallationService, ShopCart, ShopCartCoupon, ShopCartCouponSchema, ShopCartItem, ShopCartItemSchema, ShopCartSchema (+13 more)
+Cohesion: 0.14
+Nodes (21): cartLineId(), InstallationOption, ShopCart, ShopCartCoupon, ShopCartCouponSchema, ShopCartItem, ShopCartItemSchema, ShopCartSchema (+13 more)
 
 ### Community 12 - "appliance.dto.ts"
-Cohesion: 0.23
-Nodes (16): CatalogApplianceQueryDto, CreateApplianceDto, DESCRIPTION_SECTION_TYPES, DescriptionFeatureDto, DescriptionSectionDto, DescriptionSectionTypeDto, DimensionDto, FilterApplianceDto (+8 more)
+Cohesion: 0.15
+Nodes (23): CatalogApplianceQueryDto, CreateApplianceDto, DESCRIPTION_SECTION_TYPES, DescriptionFeatureDto, DescriptionSectionDto, DescriptionSectionTypeDto, DimensionDto, FilterApplianceDto (+15 more)
 
 ### Community 13 - "BookingsService"
-Cohesion: 0.11
-Nodes (5): BookingAuditContext, BookingsService, getServiceNow(), statusRequiresTechnician(), collectPartsFromVisits()
+Cohesion: 0.08
+Nodes (5): BookingAuditContext, BookingsService, getServiceNow(), isFixxerStaff(), collectPartsFromVisits()
 
 ### Community 14 - "settlement.ts"
-Cohesion: 0.12
-Nodes (27): adapt(), rootParentId(), usagesForBooking(), idStr(), isOidHex(), isPaidBooking(), isWarrantyClaim(), originalCoveredAt() (+19 more)
+Cohesion: 0.16
+Nodes (21): adapt(), rootParentId(), usagesForBooking(), idStr(), isOidHex(), isPaidBooking(), isWarrantyClaim(), originalCoveredAt() (+13 more)
 
 ### Community 15 - "technician-schedule.ts"
-Cohesion: 0.10
-Nodes (32): formatIstHm(), assertNotInPast(), assertValidSlot(), cascade(), freeSlots(), holdingWindowsSorted(), holdsSlot(), isFixxerStaff() (+24 more)
+Cohesion: 0.08
+Nodes (30): assertNotInPast(), assertValidSlot(), cascade(), formatServiceTime(), freeSlots(), holdingWindowsSorted(), holdsSlot(), isMovable() (+22 more)
 
 ### Community 16 - "auth.module.ts"
-Cohesion: 0.28
-Nodes (4): passport-jwt@^4.0.1, passport-jwt, JwtStrategy, jwtSecret()
+Cohesion: 0.16
+Nodes (5): QuickLoginRateLimitGuard, EmailOtpSession, EmailOtpSessionSchema, JwtStrategy, jwtSecret()
 
 ### Community 17 - "leads.service.ts"
-Cohesion: 0.07
+Cohesion: 0.06
 Nodes (16): CreateLeadDto, LeadsController, LeadsModule, LeadsService, Lead, LeadDocument, LeadSchema, LeadStatus (+8 more)
 
 ### Community 18 - "technician-jobs.controller.ts"
-Cohesion: 0.31
-Nodes (4): CurrentUser, RequireActiveTechnician(), REQUIRE_ACTIVE_KEY, TechnicianGuard
+Cohesion: 0.24
+Nodes (5): PaymentMethodDto, CurrentUser, RequireActiveTechnician(), REQUIRE_ACTIVE_KEY, TechnicianGuard
 
 ### Community 19 - "technician-engine.ts"
-Cohesion: 0.10
-Nodes (33): activeJobQuery(), assertAssignableTechnician(), assertAssignmentAccepted(), assertAvailabilityStatus(), assertBookingAssignable(), assertBookingStatusTransition(), assertCanAcceptAssignment(), assertCanClaimJob() (+25 more)
-
-### Community 20 - "TechnicianPartRequestsService"
-Cohesion: 0.09
-Nodes (3): TechnicianPartRequestsController, TechnicianPartRequestOperationDto, TechnicianPartRequestsService
+Cohesion: 0.14
+Nodes (26): assertAssignableTechnician(), assertAvailabilityStatus(), assertBookingAssignable(), assertBookingStatusTransition(), assertCanAcceptAssignment(), assertCanClaimJob(), assertCanEditJobSheet(), assertCanMarkArrival() (+18 more)
 
 ### Community 22 - "class-validator"
-Cohesion: 0.08
-Nodes (7): class-transformer, class-validator, FEEDBACK_FOLLOW_UP_STATUSES, UpdateOpsSettingsDto, ShopPartHelpQueryDto, SHOP_PART_HELP_STATUSES, RejectApplicationDto
+Cohesion: 0.07
+Nodes (8): class-transformer, class-validator, UpdateOpsSettingsDto, ShopPartHelpQueryDto, SHOP_PART_HELP_STATUSES, ShopPartHelpRequest, ShopPartHelpRequestDocument, ShopPartHelpRequestSchema
 
 ### Community 23 - "@nestjs/swagger"
-Cohesion: 0.25
-Nodes (8): @nestjs/passport, @nestjs/swagger, Roles(), ROLES_KEY, RolesGuard, JWT_AUTH, CreateOfferDto, CreateSparePartDto
+Cohesion: 0.26
+Nodes (9): @nestjs/common, @nestjs/core, @nestjs/passport, @nestjs/swagger, Roles(), ROLES_KEY, RolesGuard, JWT_AUTH (+1 more)
 
 ### Community 24 - "admin.controller.ts"
 Cohesion: 0.12
-Nodes (27): ActiveBodyDto, ArrivalDto, AssignTechnicianDto, AvailabilityDto, BookingIdDto, BookingSlotDto, BookingStatusDto, FixxerCodeDto (+19 more)
+Nodes (26): ActiveBodyDto, ArrivalDto, AssignTechnicianDto, AvailabilityDto, BookingIdDto, BookingSlotDto, BookingStatusDto, FixxerCodeDto (+18 more)
 
 ### Community 25 - "visits.service.ts"
-Cohesion: 0.05
-Nodes (26): BookingDocument, SparePart, SparePartDocument, SparePartSchema, resolveTechnicianId(), technicianIdQuery(), JobSheetSaveBody, PART_INVENTORY_TRANSACTION_TYPES (+18 more)
+Cohesion: 0.07
+Nodes (25): resolveTechnicianId(), PART_INVENTORY_TRANSACTION_TYPES, PartInventoryTransaction, PartInventoryTransactionDocument, PartInventoryTransactionSchema, PartInventoryTransactionType, SparePartUsage, SparePartUsageDocument (+17 more)
 
 ### Community 26 - "CustomerAppliancesService"
-Cohesion: 0.12
+Cohesion: 0.11
 Nodes (3): AdminApplianceMappingsController, CustomerAppliancesController, CustomerAppliancesService
 
 ### Community 28 - "dependencies"
-Cohesion: 0.06
-Nodes (35): dependencies, axios@^1.16.1, bcrypt@^6.0.0, class-transformer@^0.5.1, class-validator@^0.15.1, cloudinary@^2.10.0, csv-parser@^3.2.0, @elastic/elasticsearch@^9.3.4 (+27 more)
+Cohesion: 0.05
+Nodes (37): dependencies, axios@^1.16.1, bcrypt@^6.0.0, class-transformer@^0.5.1, class-validator@^0.15.1, cloudinary@^2.10.0, csv-parser@^3.2.0, @elastic/elasticsearch@^9.3.4 (+29 more)
 
 ### Community 29 - "UsersService"
-Cohesion: 0.15
-Nodes (4): TokenService, UserDocument, isDuplicateKey(), UsersService
+Cohesion: 0.13
+Nodes (7): bcrypt, @nestjs/jwt, AuthTokens, OtpSession, RefreshToken, RefreshTokenDocument, UsersService
 
 ### Community 30 - "elasticsearch"
 Cohesion: 0.07
 Nodes (32): container_name, environment, healthcheck, image, logging, ports, profiles, restart (+24 more)
 
 ### Community 32 - "bill-email.service.ts"
-Cohesion: 0.06
-Nodes (37): RFC-2047, @azure/communication-email@^1.1.0, @azure/communication-email, AzureEmailService, buildMimeMessage(), EmailAttachment, EmailMessage, EmailService (+29 more)
+Cohesion: 0.14
+Nodes (19): BillEmailService, buildInvoicePdf(), inr(), InvoicePdfInput, partWarrantyNote(), appBase(), BookingMailInput, buildAssignmentEmail() (+11 more)
 
 ### Community 33 - "PartOrdersService"
-Cohesion: 0.11
+Cohesion: 0.16
 Nodes (5): isShopInvoicePosted(), isShopOrderCancellable(), PartOrdersService, PartOrder, PartOrderDocument
 
 ### Community 36 - "ops-queue.service.ts"
 Cohesion: 0.15
-Nodes (8): OpsQueueScheduler, formatAge(), NEXT_ACTION, OpsOverdueRow, OpsPendingReason, OpsQueueService, REASON_PRIORITY, OpsThresholds
+Nodes (9): OPS_PENDING_REASONS, OpsQueueScheduler, formatAge(), NEXT_ACTION, OpsOverdueRow, OpsPendingReason, OpsQueueService, REASON_PRIORITY (+1 more)
 
 ### Community 37 - "GstBreakdownDto"
 Cohesion: 0.12
 Nodes (4): GstController, GstBreakdownDto, GstExtractDto, GstLineDto
 
-### Community 39 - "CasePromiseController"
-Cohesion: 0.08
-Nodes (5): branchFilter(), BranchScopedRequest, CasePromiseController, CasePromiseService, ErpController
+### Community 38 - "TechnicianAuthService"
+Cohesion: 0.10
+Nodes (5): TechnicianAuthController, TechnicianAuthService, OtpService, TokenService, OtpSessionDocument
 
 ### Community 40 - "build-shop-api-docx.py"
 Cohesion: 0.16
@@ -332,7 +330,7 @@ Nodes (31): scripts, ac:merge, ac:pipeline, ac:scrape, ac:seed, ac:upload, ac:ve
 
 ### Community 43 - "admin.module.ts"
 Cohesion: 0.12
-Nodes (17): @nestjs/mongoose, MapApplianceInput, CustomerAppliance, CustomerApplianceDocument, CustomerApplianceSchema, FeedbackModule, FEEDBACK_ELIGIBLE_STATUSES, FeedbackFollowUp (+9 more)
+Nodes (14): CustomerAppliance, CustomerApplianceDocument, CustomerApplianceSchema, FEEDBACK_ELIGIBLE_STATUSES, FEEDBACK_FOLLOW_UP_STATUSES, FeedbackFollowUp, FeedbackFollowUpDocument, FeedbackFollowUpSchema (+6 more)
 
 ### Community 44 - "elasticsearch"
 Cohesion: 0.09
@@ -342,9 +340,17 @@ Nodes (25): container_name, driver, environment, healthcheck, image, ports, volu
 Cohesion: 0.08
 Nodes (24): exclude, extends, compilerOptions, allowSyntheticDefaultImports, baseUrl, declaration, emitDecoratorMetadata, esModuleInterop (+16 more)
 
-### Community 48 - "upload-to-cloudinary.ts"
+### Community 46 - "AuthService"
+Cohesion: 0.17
+Nodes (4): AuthService, LocalStrategy, UserDocument, isDuplicateKey()
+
+### Community 47 - "EmailService"
 Cohesion: 0.15
-Nodes (19): SEED_JSON, buildSkuIndex(), loadSeedProducts(), slugForSku(), AcStockType, AcStockUploadFile, AcStockUploadItem, CloudinaryManifest (+11 more)
+Nodes (3): EmailOtpService, EmailService, EmailOtpSessionDocument
+
+### Community 48 - "upload-to-cloudinary.ts"
+Cohesion: 0.10
+Nodes (34): ENV_PATH, IMAGES_ROOT, MANIFEST_JSON, PIPELINE_ROOT, SEED_JSON, STOCK_UPLOAD_JSON, VERIFY_REPORT_JSON, buildSkuIndex() (+26 more)
 
 ### Community 49 - "seed-appliances.ts"
 Cohesion: 0.15
@@ -356,31 +362,27 @@ Nodes (21): build_release(), current_release(), data_services(), deploy_app(), d
 
 ### Community 51 - "verify-images.ts"
 Cohesion: 0.12
-Nodes (21): fileSha256(), ImageDimensions, ImageValidationOptions, ImageValidationResult, readDimensionsFromBuffer(), readImageDimensions(), validateImageFile(), buildVerifyReport() (+13 more)
+Nodes (23): fileSha256(), ImageDimensions, ImageValidationOptions, ImageValidationResult, readDimensionsFromBuffer(), readImageDimensions(), validateImageFile(), buildVerifyReport() (+15 more)
 
 ### Community 53 - "checkout.service.ts"
-Cohesion: 0.16
-Nodes (7): ShopWishlist, ShopWishlistDocument, ShopWishlistItem, ShopWishlistItemSchema, ShopWishlistSchema, ShopProductType, WishlistService
-
-### Community 54 - "TechniciansService"
-Cohesion: 0.06
-Nodes (3): TechniciansController, build(), TechniciansService
+Cohesion: 0.17
+Nodes (7): InstallationService, ShopWishlist, ShopWishlistDocument, ShopWishlistItem, ShopWishlistItemSchema, ShopProductType, WishlistService
 
 ### Community 55 - "technician-jobs.controller.ts"
 Cohesion: 0.15
 Nodes (8): paymentWebhookSecret(), webhookSecretMatches(), JobCompletionBodyDto, MapSerialDto, OnboardingCallDto, OnboardingEventDto, ReturnInventoryPartDto, UploadVerificationDocumentDto
 
-### Community 56 - "case-promise.controller.ts"
-Cohesion: 0.28
-Nodes (8): BranchScopeGuard, CasePromiseQueryDto, CreateCasePromiseDto, UpdateCasePromiseDto, CASE_PROMISE_STATUSES, CASE_PROMISE_TYPES, CasePromiseStatus, CasePromiseType
+### Community 56 - "Query"
+Cohesion: 0.12
+Nodes (7): BRANCH_SCOPE_KEY, branchFilter(), BranchScopedRequest, BranchScopeGuard, ErpController, ErpService, formatIstHm()
 
 ### Community 57 - "PerformanceSummaryController"
-Cohesion: 0.06
-Nodes (12): @nestjs/schedule@^6.1.3, @nestjs/schedule, PerformanceSummaryController, PerformanceSummaryQueryDto, PerformanceSummaryScheduler, businessDateFromInstant(), isDuplicateKeyError(), parseBusinessDate() (+4 more)
+Cohesion: 0.07
+Nodes (9): PerformanceSummaryController, PerformanceSummaryQueryDto, PerformanceSummaryScheduler, businessDateFromInstant(), isDuplicateKeyError(), parseBusinessDate(), PerformanceSummaryService, previousBusinessDate() (+1 more)
 
 ### Community 58 - "appliance.schema.ts"
 Cohesion: 0.09
-Nodes (20): AppliancesModule, Appliance, DESCRIPTION_SECTION_TYPES, DescriptionFeature, DescriptionSection, DescriptionSectionType, DimensionSpec, Highlight (+12 more)
+Nodes (20): Appliance, ApplianceSchema, DESCRIPTION_SECTION_TYPES, DescriptionFeature, DescriptionSection, DescriptionSectionType, DimensionSpec, Highlight (+12 more)
 
 ### Community 59 - "scripts/seed-appliances.js"
 Cohesion: 0.20
@@ -391,12 +393,8 @@ Cohesion: 0.14
 Nodes (19): APPLIANCE_TYPES, BRANDS, COMMON_PART_CATEGORIES, generateDescription(), generateName(), generatePartNumber(), generatePrice(), generateSKU() (+11 more)
 
 ### Community 61 - "customer-booking.helpers.ts"
-Cohesion: 0.18
-Nodes (12): AWAITING_ASSIGNMENT, buildCustomerPricingSummary(), CUSTOMER_STATUS_STEPS, CustomerPricingSummary, CustomerStatusTone, CustomerStatusView, getCustomerStatusView(), pickUpcomingVisitSchedule() (+4 more)
-
-### Community 62 - "create-part-order.dto.ts"
-Cohesion: 0.20
-Nodes (3): ApplianceOrderItemDto, ContactDataDto, OrderItemDto
+Cohesion: 0.19
+Nodes (13): AWAITING_ASSIGNMENT, buildCustomerPricingSummary(), CUSTOMER_STATUS_STEPS, CustomerPricingSummary, CustomerStatusTone, CustomerStatusView, getCustomerStatusView(), pickUpcomingVisitSchedule() (+5 more)
 
 ### Community 63 - "wishlist.dto.ts"
 Cohesion: 0.17
@@ -407,19 +405,19 @@ Cohesion: 0.09
 Nodes (22): name, runs-on, steps, timeout-minutes, concurrency, cancel-in-progress, group, jobs (+14 more)
 
 ### Community 66 - "performance-summary.service.ts"
-Cohesion: 0.06
-Nodes (48): supertest, ErpService, istDayRange(), PerformanceSummaryModule, ACTIVE_BOOKING_STATUSES, DateWindow, PerformanceSummaryGenerationStatus, COMPLETED (+40 more)
+Cohesion: 0.11
+Nodes (31): supertest, PerformanceSummaryModule, ACTIVE_BOOKING_STATUSES, DateWindow, ServicePerformanceSummary, ServicePerformanceSummaryDocument, ServicePerformanceSummarySchema, Earning (+23 more)
 
 ### Community 67 - "shop.module.ts"
-Cohesion: 0.12
-Nodes (8): SHOP_SETTINGS_KEY, ShopSettings, ShopSettingsDocument, ShopSettingsSchema, ShopController, ShopMaintenanceGuard, ShopService, ShopSettingsService
+Cohesion: 0.13
+Nodes (8): AppliancesModule, SHOP_SETTINGS_KEY, ShopSettings, ShopSettingsDocument, ShopSettingsSchema, ShopWishlistSchema, ShopMaintenanceGuard, ShopSettingsService
 
 ### Community 68 - "scrape-product-images.ts"
-Cohesion: 0.20
-Nodes (18): downloadImage(), extFromUrl(), IMAGE_EXT, isImageFile(), listImageFiles(), normalizeImageUrl(), sleep(), skuImageDir() (+10 more)
+Cohesion: 0.15
+Nodes (27): getArg(), getArgNumber(), parseArgs(), downloadImage(), extFromUrl(), IMAGE_EXT, isImageFile(), listImageFiles() (+19 more)
 
 ### Community 72 - "ServiceablePincode"
-Cohesion: 0.10
+Cohesion: 0.11
 Nodes (3): CreateServiceablePincodeDto, UpdateServiceablePincodeDto, ServiceablePincode
 
 ### Community 73 - "dotenv"
@@ -431,28 +429,36 @@ Cohesion: 0.12
 Nodes (17): ApplianceType, applianceTypes, ApplianceTypeSchema, Brand, brands, BrandSchema, CategoryTree, CategoryTreeSchema (+9 more)
 
 ### Community 75 - "gst.service.ts"
-Cohesion: 0.26
-Nodes (15): applyExclusiveTax(), breakdownInvoice(), breakdownLine(), extractInclusiveTax(), roundMoney(), splitTaxComponents(), FIXXER_AC_SERVICE_SAC, FIXXER_SERVICE_GST_PERCENT (+7 more)
+Cohesion: 0.25
+Nodes (14): applyExclusiveTax(), breakdownInvoice(), breakdownLine(), extractInclusiveTax(), roundMoney(), splitTaxComponents(), FIXXER_AC_SERVICE_SAC, FIXXER_SERVICE_SAC (+6 more)
 
-### Community 77 - "TechnicianEngineService"
-Cohesion: 0.08
-Nodes (10): availabilityForJobEvent(), isPreArrivalJobEvent(), liveJobQuery(), TechnicianEngineService, buildJobsService(), buildProfile(), buildService(), presentTechnicianBooking() (+2 more)
+### Community 76 - "booking.schema.ts"
+Cohesion: 0.11
+Nodes (26): AdditionalCharge, AdditionalChargeSchema, AddressData, AddressDataSchema, BOOKING_CHANGE_ACTOR_ROLES, BookingChangeHistoryEntry, BookingChangeHistoryEntrySchema, GpsLocation (+18 more)
+
+### Community 77 - "TechnicianJobsService"
+Cohesion: 0.17
+Nodes (4): assertAssignmentAccepted(), buildService(), presentTechnicianBooking(), TechnicianJobsService
 
 ### Community 78 - "seed-spare-parts.js"
 Cohesion: 0.12
 Nodes (15): ApplianceType, applianceTypes, ApplianceTypeSchema, Brand, BrandSchema, brandsData, CategoryTree, CategoryTreeSchema (+7 more)
 
 ### Community 79 - "Prop"
-Cohesion: 0.12
-Nodes (17): AdditionalCharge, AddressData, BookingChangeHistoryEntry, GpsLocation, InvoiceData, InvoiceLineSnapshot, JobCompletionData, JobDetails (+9 more)
+Cohesion: 0.18
+Nodes (6): MoneyModule, MoneyService, Receipt, RECEIPT_METHODS, ReceiptDocument, ReceiptSchema
 
-### Community 80 - "paths.ts"
-Cohesion: 0.16
-Nodes (26): getArg(), getArgNumber(), parseArgs(), ENV_PATH, IMAGES_ROOT, MANIFEST_JSON, PIPELINE_ROOT, STOCK_UPLOAD_JSON (+18 more)
+### Community 80 - "email.service.ts"
+Cohesion: 0.13
+Nodes (17): RFC-2047, @azure/communication-email@^1.1.0, @azure/communication-email, AzureEmailService, buildMimeMessage(), EmailAttachment, EmailMessage, encodeAddress() (+9 more)
+
+### Community 81 - "settlements.controller.ts"
+Cohesion: 0.21
+Nodes (6): AddSettlementAdjustmentDto, MarkSettlementPayableDto, PrepareSettlementsDto, ReconcileSettlementDto, RecordSettlementPaymentDto, RejectSettlementDto
 
 ### Community 84 - "fixxer-code.ts"
-Cohesion: 0.11
-Nodes (13): omitTechnicianForbiddenBookingFields(), sealCode(), decryptFixxerCode(), encryptionKey(), FixxerCodeFields, fixxerCodeKey(), fixxerCodesMatch(), issueFixxerCode() (+5 more)
+Cohesion: 0.23
+Nodes (12): sealCode(), assertFixxerCodeConfigured(), decryptFixxerCode(), encryptionKey(), FixxerCodeFields, fixxerCodeKey(), fixxerCodesMatch(), issueFixxerCode() (+4 more)
 
 ### Community 85 - "seed.js"
 Cohesion: 0.17
@@ -462,10 +468,6 @@ Nodes (14): exceljs@^4.4.0, exceljs, cleanAndTransformRow(), COLUMN_MAP, default
 Cohesion: 0.12
 Nodes (11): client, main(), { MongoClient }, windowForBusinessDate(), client, main(), { MongoClient }, windowForBusinessDate() (+3 more)
 
-### Community 88 - "CartService"
-Cohesion: 0.24
-Nodes (3): cartLineId(), CartService, ShopCartDocument
-
 ### Community 89 - "auth.controller.ts"
 Cohesion: 0.47
 Nodes (7): AuthTokenResponseDto, GoogleLoginDto, LoginDto, QuickLoginDto, RegisterDto, SendEmailOtpDto, VerifyEmailOtpDto
@@ -474,9 +476,13 @@ Nodes (7): AuthTokenResponseDto, GoogleLoginDto, LoginDto, QuickLoginDto, Regist
 Cohesion: 0.14
 Nodes (17): BookingDoc, EarningDoc, EXPECTED_REPORT, ExpectedMetrics, FeedbackDoc, generateDayData(), main(), randEl() (+9 more)
 
+### Community 92 - "ServicesService"
+Cohesion: 0.10
+Nodes (4): CreateServiceDto, ServiceSubCategoryDto, ServicesController, ServicesService
+
 ### Community 96 - "TechnicianPartRequestOperationDto"
-Cohesion: 0.23
-Nodes (8): CashReceiptDto, AdminCreatePartRequestDto, CreateTechnicianPartRequestDto, TechnicianPartRequestHandoverDto, TechnicianPartRequestListQueryDto, TechnicianPartRequestReasonDto, TechnicianPartRequestReturnDto, TECHNICIAN_PART_REQUEST_STATUSES
+Cohesion: 0.26
+Nodes (9): CashReceiptDto, AdminCreatePartRequestDto, CreateTechnicianPartRequestDto, TechnicianPartRequestHandoverDto, TechnicianPartRequestListQueryDto, TechnicianPartRequestOperationDto, TechnicianPartRequestReasonDto, TechnicianPartRequestReturnDto (+1 more)
 
 ### Community 97 - "job-sheet-defaults.ts"
 Cohesion: 0.27
@@ -490,20 +496,20 @@ Nodes (11): allocateGrossDiscount(), findStateInAddressText(), FIXXER_SUPPLIER_S
 Cohesion: 0.24
 Nodes (3): BillLineItemDto, InvoiceSoldByDto, UpdateOrderBillDto
 
-### Community 101 - "home-data.integration.spec.ts"
-Cohesion: 0.18
-Nodes (10): OffersModule, OfferInput, Offer, OFFER_AUDIENCES, OFFER_THEMES, OfferAudience, OfferDocument, OfferSchema (+2 more)
+### Community 101 - "OffersService"
+Cohesion: 0.06
+Nodes (13): AdminOffersController, OffersController, OffersModule, OfferInput, OffersService, Offer, OFFER_AUDIENCES, OFFER_THEMES (+5 more)
 
 ### Community 102 - "jest"
 Cohesion: 0.22
 Nodes (9): jest, collectCoverageFrom, coverageDirectory, moduleFileExtensions, rootDir, testEnvironment, testRegex, transform (+1 more)
 
 ### Community 103 - "booking-change-history.ts"
-Cohesion: 0.28
-Nodes (7): BOOKING_AUDIT_FIELDS, BookingAuditActorRole, BookingAuditField, BookingChangeEventInput, buildChangeEvent(), normalizeAuditValue(), TECHNICIAN_OMIT_BOOKING_FIELDS
+Cohesion: 0.19
+Nodes (9): BOOKING_AUDIT_FIELDS, BookingAuditActorRole, BookingAuditField, BookingChangeEventInput, buildChangeEvent(), normalizeAuditValue(), omitTechnicianForbiddenBookingFields(), TECHNICIAN_OMIT_BOOKING_FIELDS (+1 more)
 
 ### Community 104 - "AppliancesService"
-Cohesion: 0.15
+Cohesion: 0.13
 Nodes (8): APPLIANCE_CATEGORIES, APPLIANCE_TYPE_ALIASES, ApplianceCategory, assertApplianceCategory(), resolveApplianceCategory(), AppliancesService, ApplianceResponseDto, ApplianceDocument
 
 ### Community 106 - "fix-spare-part-unit-prices.js"
@@ -514,17 +520,17 @@ Nodes (8): BRAND_LABEL, brandLabel(), CATEGORY_PART_NAMES, mongoose, pick(), run
 Cohesion: 0.22
 Nodes (8): @eslint/js@^9.18.0, eslint-plugin-prettier@^5.2.2, globals@^17.0.0, typescript-eslint@^8.20.0, @eslint/js, eslint-plugin-prettier, globals, typescript-eslint
 
-### Community 109 - "main.ts"
-Cohesion: 0.47
-Nodes (4): @nestjs/core, assertFixxerCodeConfigured(), setupSwagger(), bootstrap()
+### Community 110 - "TechnicianProfileController"
+Cohesion: 0.10
+Nodes (4): buildJobsService(), buildProfile(), TechnicianProfileController, TechnicianProfileService
 
 ### Community 112 - "part-order.schema.ts"
 Cohesion: 0.26
 Nodes (10): ApplianceOrderItem, ApplianceOrderItemSchema, BillLineItem, BillLineItemSchema, InvoiceSoldBy, InvoiceSoldBySchema, OrderInvoiceData, OrderInvoiceDataSchema (+2 more)
 
 ### Community 113 - "SettlementsService"
-Cohesion: 0.06
-Nodes (27): SettlementReconciliationStatus, DISPUTED, MATCHED, PENDING, SettlementStatus, APPROVED, CANCELLED, PAID (+19 more)
+Cohesion: 0.12
+Nodes (9): @nestjs/schedule@^6.1.3, @nestjs/schedule, SettlementScheduler, businessDate(), isDuplicateKeyError(), parseBusinessDate(), previousBusinessDate(), SettlementsService (+1 more)
 
 ### Community 115 - "nest-cli.json"
 Cohesion: 0.29
@@ -538,13 +544,13 @@ Nodes (5): mongoose, Service, SERVICES_DATA, ServiceSchema, SubCategorySchema
 Cohesion: 0.33
 Nodes (4): Appliance, applianceSchema, godrejACs, mongoose
 
-### Community 121 - "technicians.service.ts"
-Cohesion: 0.16
-Nodes (7): LIVE_JOB_STATUSES, Notification, NotificationDocument, NotificationSchema, VerificationDocument, VerificationDocumentDocument, EMPLOYMENT_TYPES
+### Community 121 - "erp.service.ts"
+Cohesion: 0.15
+Nodes (8): CASE_PROMISE_STATUSES, CASE_PROMISE_TYPES, CasePromise, CasePromiseDocument, CasePromiseSchema, istDayRange(), LIVE_JOB_STATUSES, serviceDayKey()
 
 ### Community 122 - ".assignTechnician"
-Cohesion: 0.16
-Nodes (7): isTechOccupyingStatus(), describeSlotClash(), formatServiceTime(), SlotCheck, slotCheckHasClash(), SlotEligibility, SlotShift
+Cohesion: 0.15
+Nodes (5): isTechOccupyingStatus(), describeSlotClash(), SlotCheck, slotCheckHasClash(), SlotEligibility
 
 ### Community 127 - "AddCartItemDto"
 Cohesion: 0.27
@@ -558,21 +564,25 @@ Nodes (8): changed(), check_commits(), check_format(), check_secrets(), check_te
 Cohesion: 0.36
 Nodes (9): EarningDoc, main(), parseBusinessDate(), randEl(), randInt(), runCleanup(), runSeed(), TechDoc (+1 more)
 
+### Community 144 - "TechnicianVerificationService"
+Cohesion: 0.14
+Nodes (3): TechnicianAdminService, TechnicianVerificationController, TechnicianVerificationService
+
 ### Community 159 - "CreateCheckoutDto"
 Cohesion: 0.29
 Nodes (3): CheckoutQuoteDto, CreateCheckoutDto, InstallationOptionsQueryDto
 
 ### Community 170 - "ops-settings.service.ts"
-Cohesion: 0.39
-Nodes (4): DEFAULT_OPS_THRESHOLDS, OPS_SETTINGS_KEY, OpsSettings, OpsSettingsDocument
+Cohesion: 0.27
+Nodes (6): OpsModule, DEFAULT_OPS_THRESHOLDS, OPS_SETTINGS_KEY, OpsSettings, OpsSettingsDocument, OpsSettingsSchema
 
 ### Community 171 - "search.module.ts"
 Cohesion: 0.33
 Nodes (4): @nestjs/elasticsearch@^11.1.0, @nestjs/elasticsearch, SearchModule, PARTS_INDEX
 
 ### Community 173 - "part-orders.service.ts"
-Cohesion: 0.20
-Nodes (8): plainText(), sanitizeContact(), GstSupplyType, CreatePartOrderDto, computeInvoiceTotals(), CreatePartOrderOptions, CUSTOMER_CANCELLABLE, USER_PUBLIC_POPULATE
+Cohesion: 0.29
+Nodes (7): plainText(), sanitizeContact(), GstSupplyType, computeInvoiceTotals(), CreatePartOrderOptions, CUSTOMER_CANCELLABLE, USER_PUBLIC_POPULATE
 
 ### Community 181 - "image-urls.ts"
 Cohesion: 0.60
@@ -586,33 +596,53 @@ Nodes (3): bcrypt, mongoose, UserSchema
 Cohesion: 0.50
 Nodes (4): overrides, mongodb, multer, proxy-addr
 
+### Community 185 - "constants.ts"
+Cohesion: 0.16
+Nodes (11): ASSIGNMENT_STATUSES, AssignmentStatus, AVAILABILITY_STATUSES, JOB_SHEET_EDITABLE_STATUSES, JOB_STATUS_FLOW, JobSheetEditableStatus, INVENTORY_PART_COMMISSION_RATE, JOINING_FEE_AMOUNT (+3 more)
+
 ### Community 199 - "FeedbackController"
 Cohesion: 0.05
 Nodes (5): FeedbackFollowUpQueryDto, SubmitFeedbackDto, UpdateFeedbackFollowUpDto, FeedbackController, FeedbackService
 
 ### Community 200 - "bookings.controller.ts"
-Cohesion: 0.43
+Cohesion: 0.47
 Nodes (3): BookingAddressDto, BookingProductDetailsDto, CreateBookingDto
 
+### Community 201 - "service-performance-summary.schema.ts"
+Cohesion: 0.21
+Nodes (10): PerformanceSummaryGenerationStatus, COMPLETED, FAILED, PREPARING, ServicePerformanceBreakdown, ServicePerformanceBreakdownSchema, ServicePerformanceMetricBreakdown, ServicePerformanceMetricBreakdownSchema (+2 more)
+
+### Community 202 - ".claimJob"
+Cohesion: 0.29
+Nodes (3): categoriesForServiceSlug(), SERVICE_SLUG_TO_CATEGORIES, technicianOffersCategories()
+
+### Community 233 - "SettlementStatus"
+Cohesion: 0.20
+Nodes (10): SettlementStatus, APPROVED, CANCELLED, PAID, PAYABLE, PREPARATION_FAILED, PREPARED, PREPARING (+2 more)
+
+### Community 236 - "SettlementPaymentStatus"
+Cohesion: 0.40
+Nodes (5): SettlementPaymentStatus, FAILED, NOT_INITIATED, PENDING, SUCCESS
+
 ## Knowledge Gaps
-- **34 isolated node(s):** `FIXXER_LOCKED`, `FAILED`, `NOT_INITIATED`, `PENDING`, `SUCCESS` (+29 more)
-  These have ≤1 connection - possible missing edges. (Counts symbols only; 1129 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **135 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **34 isolated node(s):** `DISPUTED`, `MATCHED`, `PENDING`, `APPROVED`, `CANCELLED` (+29 more)
+  These have ≤1 connection - possible missing edges. (Counts symbols only; 1132 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **140 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `@nestjs/common` connect `@nestjs/common` to `bookings.service.ts`, `technician-onboarding.service.ts`, `people.module.ts`, `spare-parts.service.ts`, `package.json`, `shop.spec.ts`, `appliance.dto.ts`, `assertValidCalendarDate`, `technician-schedule.ts`, `auth.module.ts`, `leads.service.ts`, `technician-jobs.controller.ts`, `technician-engine.ts`, `@nestjs/swagger`, `admin.controller.ts`, `visits.service.ts`, `dependencies`, `bill-email.service.ts`, `ops-queue.service.ts`, `GstBreakdownDto`, `ops-settings.service.ts`, `admin.module.ts`, `search.module.ts`, `part-orders.service.ts`, `technician-jobs.controller.ts`, `case-promise.controller.ts`, `PerformanceSummaryController`, `appliance.schema.ts`, `wishlist.dto.ts`, `performance-summary.service.ts`, `shop.module.ts`, `bookings.controller.ts`, `gst.service.ts`, `TechnicianEngineService`, `Prop`, `app.controller.ts`, `auth.controller.ts`, `admin.service.ts`, `TechnicianPartRequestOperationDto`, `home-data.integration.spec.ts`, `AppliancesService`, `SettlementsService`, `technicians.service.ts`?**
-  _High betweenness centrality (0.152) - this node is a cross-community bridge._
-- **What connects `FIXXER_LOCKED`, `FAILED`, `NOT_INITIATED` to the rest of the system?**
+- **Why does `mongoose` connect `bookings.service.ts` to `technician-platform.module.ts`, `people.module.ts`, `spare-parts.service.ts`, `package.json`, `app.module.ts`, `shop.spec.ts`, `settlement.ts`, `auth.module.ts`, `leads.service.ts`, `class-validator`, `visits.service.ts`, `dependencies`, `UsersService`, `bill-email.service.ts`, `ops-queue.service.ts`, `ops-settings.service.ts`, `admin.module.ts`, `part-orders.service.ts`, `seed-appliances.ts`, `checkout.service.ts`, `seed-admin.js`, `Query`, `appliance.schema.ts`, `seed-allowed-pincodes.ts`, `seed-5000-parts.js`, `performance-summary.service.ts`, `shop.module.ts`, `dotenv`, `seed-spare-parts-v2.js`, `service-performance-summary.schema.ts`, `booking.schema.ts`, `TechnicianJobsService`, `seed-spare-parts.js`, `Prop`, `seed.js`, `OffersService`, `booking-change-history.ts`, `AppliancesService`, `fix-spare-part-unit-prices.js`, `TechnicianProfileController`, `part-order.schema.ts`, `seed-services.js`, `seed-appliances.js`, `erp.service.ts`?**
+  _High betweenness centrality (0.150) - this node is a cross-community bridge._
+- **What connects `DISPUTED`, `MATCHED`, `PENDING` to the rest of the system?**
   _34 weakly-connected nodes found - possible missing edges._
 - **Should `AdminController` be split into smaller, more focused modules?**
-  _Cohesion score 0.12857142857142856 - nodes in this community are weakly interconnected._
-- **Why does `mongoose` connect `spare-parts.service.ts` to `bookings.service.ts`, `technician-onboarding.service.ts`, `people.module.ts`, `package.json`, `@nestjs/common`, `shop.spec.ts`, `settlement.ts`, `technician-schedule.ts`, `leads.service.ts`, `visits.service.ts`, `dependencies`, `bill-email.service.ts`, `ops-queue.service.ts`, `ops-settings.service.ts`, `admin.module.ts`, `part-orders.service.ts`, `seed-appliances.ts`, `checkout.service.ts`, `seed-admin.js`, `TechniciansService`, `case-promise.controller.ts`, `appliance.schema.ts`, `seed-allowed-pincodes.ts`, `seed-5000-parts.js`, `performance-summary.service.ts`, `shop.module.ts`, `dotenv`, `seed-spare-parts-v2.js`, `TechnicianEngineService`, `seed-spare-parts.js`, `Prop`, `seed.js`, `home-data.integration.spec.ts`, `booking-change-history.ts`, `AppliancesService`, `fix-spare-part-unit-prices.js`, `part-order.schema.ts`, `seed-services.js`, `seed-appliances.js`, `technicians.service.ts`?**
-  _High betweenness centrality (0.129) - this node is a cross-community bridge._
+  _Cohesion score 0.12105263157894737 - nodes in this community are weakly interconnected._
+- **Why does `@nestjs/common` connect `@nestjs/swagger` to `bookings.service.ts`, `technician-platform.module.ts`, `people.module.ts`, `spare-parts.service.ts`, `package.json`, `app.module.ts`, `shop.spec.ts`, `assertValidCalendarDate`, `auth.module.ts`, `leads.service.ts`, `technician-jobs.controller.ts`, `technician-engine.ts`, `class-validator`, `admin.controller.ts`, `visits.service.ts`, `dependencies`, `UsersService`, `bill-email.service.ts`, `ops-queue.service.ts`, `ops-settings.service.ts`, `admin.module.ts`, `search.module.ts`, `part-orders.service.ts`, `AuthService`, `checkout.service.ts`, `technician-jobs.controller.ts`, `Query`, `PerformanceSummaryController`, `wishlist.dto.ts`, `performance-summary.service.ts`, `shop.module.ts`, `booking.schema.ts`, `TechnicianJobsService`, `Prop`, `email.service.ts`, `settlements.controller.ts`, `app.controller.ts`, `auth.controller.ts`, `OffersService`, `AppliancesService`, `TechnicianProfileController`, `SettlementsService`, `erp.service.ts`?**
+  _High betweenness centrality (0.146) - this node is a cross-community bridge._
 - **Should `bookings.service.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.057547956630525435 - nodes in this community are weakly interconnected._
-- **Why does `@nestjs/mongoose` connect `admin.module.ts` to `bookings.service.ts`, `technician-onboarding.service.ts`, `people.module.ts`, `spare-parts.service.ts`, `package.json`, `@nestjs/common`, `shop.spec.ts`, `technician-schedule.ts`, `leads.service.ts`, `visits.service.ts`, `dependencies`, `bill-email.service.ts`, `ops-queue.service.ts`, `ops-settings.service.ts`, `part-orders.service.ts`, `checkout.service.ts`, `case-promise.controller.ts`, `appliance.schema.ts`, `performance-summary.service.ts`, `shop.module.ts`, `Prop`, `home-data.integration.spec.ts`, `AppliancesService`, `part-order.schema.ts`, `technicians.service.ts`?**
-  _High betweenness centrality (0.081) - this node is a cross-community bridge._
-- **Should `technician-onboarding.service.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.09523809523809523 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.09588014981273409 - nodes in this community are weakly interconnected._
+- **Why does `@nestjs/mongoose` connect `spare-parts.service.ts` to `bookings.service.ts`, `technician-platform.module.ts`, `people.module.ts`, `package.json`, `app.module.ts`, `shop.spec.ts`, `auth.module.ts`, `leads.service.ts`, `class-validator`, `@nestjs/swagger`, `visits.service.ts`, `dependencies`, `UsersService`, `bill-email.service.ts`, `ops-queue.service.ts`, `ops-settings.service.ts`, `admin.module.ts`, `part-orders.service.ts`, `checkout.service.ts`, `appliance.schema.ts`, `performance-summary.service.ts`, `shop.module.ts`, `service-performance-summary.schema.ts`, `booking.schema.ts`, `Prop`, `OffersService`, `AppliancesService`, `part-order.schema.ts`, `erp.service.ts`?**
+  _High betweenness centrality (0.079) - this node is a cross-community bridge._
+- **Should `technician-platform.module.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.037037037037037035 - nodes in this community are weakly interconnected._

@@ -198,9 +198,9 @@
     "semantic_hash": "264645ee24a066d6e45683bf9d6a3c98"
   },
   "src/app.module.ts": {
-    "mtime": 1797586071.2218437,
-    "seen": 1797586650.9247072,
-    "ast_hash": "930a29415f6ab78f97dac794082a75ab",
+    "mtime": 1797593670.0173879,
+    "seen": 1797593688.310863,
+    "ast_hash": "4b17599660b99bb1215e61de3348d2da",
     "semantic_hash": ""
   },
   "src/app.service.ts": {
@@ -2002,9 +2002,9 @@
     "semantic_hash": ""
   },
   "docs/CODEBASE_MAP.md": {
-    "mtime": 1797593408.5410173,
-    "seen": 1797593430.176828,
-    "ast_hash": "e175ea6a00be76dd7a178977405b625b",
+    "mtime": 1797593673.0609164,
+    "seen": 1797593688.311161,
+    "ast_hash": "c04f70c278270ce5ddb285c85a56afa3",
     "semantic_hash": ""
   },
   "docs/aws-ses-email.md": {
@@ -2122,9 +2122,9 @@
     "semantic_hash": ""
   },
   "src/visits/technician-part-requests.service.ts": {
-    "mtime": 1797593361.1111083,
-    "seen": 1797593430.176814,
-    "ast_hash": "42c32e5ee8339aa5a8f37ff54074a21d",
+    "mtime": 1797593523.2097733,
+    "seen": 1797593688.3111439,
+    "ast_hash": "a6629d1484a51d62bf6b3e6744ad1ef4",
     "semantic_hash": ""
   },
   "docs/p2-09-customer-appliance-timeline-testing-guide.md": {
@@ -2266,9 +2266,9 @@
     "semantic_hash": ""
   },
   "src/erp/erp.controller.ts": {
-    "mtime": 1797592935.6622982,
-    "seen": 1797592968.9848058,
-    "ast_hash": "eb2b2ae12eb2cae61110193ec2550855",
+    "mtime": 1797593523.2106018,
+    "seen": 1797593688.3109288,
+    "ast_hash": "3d1dd9a209afed923bf549255de322ea",
     "semantic_hash": ""
   },
   "src/erp/erp.module.ts": {
@@ -2278,9 +2278,9 @@
     "semantic_hash": ""
   },
   "src/erp/erp.service.ts": {
-    "mtime": 1797592935.1143203,
-    "seen": 1797592968.984808,
-    "ast_hash": "f5076cde51bda3b5a38dcf34c49eb476",
+    "mtime": 1797593523.2106197,
+    "seen": 1797593688.310931,
+    "ast_hash": "90b982a735456935c1aa0a861531539e",
     "semantic_hash": ""
   },
   "src/scripts/backfill-pilot-branch.ts": {
@@ -2332,15 +2332,63 @@
     "semantic_hash": ""
   },
   "src/erp/erp-close.spec.ts": {
-    "mtime": 1797592817.9480593,
-    "seen": 1797592847.85555,
-    "ast_hash": "970b6098ac09959deb2a5b34356ca408",
+    "mtime": 1797593535.7682176,
+    "seen": 1797593688.3109272,
+    "ast_hash": "6b5a065c59ea0cebd0bd2cad5ae22394",
     "semantic_hash": ""
   },
   "src/erp/erp-readiness.spec.ts": {
-    "mtime": 1797592943.3081992,
-    "seen": 1797592968.9848042,
-    "ast_hash": "82d456daf9579aafe3109598ec607a79",
+    "mtime": 1797593523.2099435,
+    "seen": 1797593688.3109279,
+    "ast_hash": "459713cd5911b966ee1752989e2ac4d4",
+    "semantic_hash": ""
+  },
+  "src/people/people.controller.ts": {
+    "mtime": 1797593662.2436526,
+    "seen": 1797593688.310974,
+    "ast_hash": "3fe7a1248d33e3310c9535d63ebe60f8",
+    "semantic_hash": ""
+  },
+  "src/people/people.module.ts": {
+    "mtime": 1797593664.107226,
+    "seen": 1797593688.310975,
+    "ast_hash": "6480a1f8b6769c8ee0960151fe304d28",
+    "semantic_hash": ""
+  },
+  "src/people/people.service.spec.ts": {
+    "mtime": 1797593665.9397683,
+    "seen": 1797593688.310976,
+    "ast_hash": "765a770210eca279a3047a59fdf842ee",
+    "semantic_hash": ""
+  },
+  "src/people/people.service.ts": {
+    "mtime": 1797593661.0872788,
+    "seen": 1797593688.310977,
+    "ast_hash": "9c3147117f00c366ab3dfd4241d59e37",
+    "semantic_hash": ""
+  },
+  "src/people/schemas/availability.schema.ts": {
+    "mtime": 1797593645.2553213,
+    "seen": 1797593688.310977,
+    "ast_hash": "f094b42d2adf1e32f2e4b516c6d0711f",
+    "semantic_hash": ""
+  },
+  "src/people/schemas/clock-event.schema.ts": {
+    "mtime": 1797593648.3125048,
+    "seen": 1797593688.310978,
+    "ast_hash": "c29d62e0b2ca6b568ad25e2345f7baf2",
+    "semantic_hash": ""
+  },
+  "src/people/schemas/shift.schema.ts": {
+    "mtime": 1797593636.4669297,
+    "seen": 1797593688.3109791,
+    "ast_hash": "b965bdf5e6258de8988ba16213afaf06",
+    "semantic_hash": ""
+  },
+  "src/people/schemas/timesheet.schema.ts": {
+    "mtime": 1797593651.1951735,
+    "seen": 1797593688.3109791,
+    "ast_hash": "6f593e8c1e0ad3f94821f392ba58ad49",
     "semantic_hash": ""
   },
   "package-lock.json": {

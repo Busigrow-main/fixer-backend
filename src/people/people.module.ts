@@ -9,10 +9,14 @@ import {
 } from './schemas/availability.schema';
 import { ClockEvent, ClockEventSchema } from './schemas/clock-event.schema';
 import { Timesheet, TimesheetSchema } from './schemas/timesheet.schema';
+import {
+  Earning,
+  EarningSchema,
+} from '../technician-platform/schemas/earning.schema';
 
 /**
- * S13 shadow PeopleModule. Collections exist; attendance writes and pay-run
- * reports (S17) come in Gate 2. Must not import BookingsModule.
+ * S13 shadow PeopleModule + S17 read-only pay-run report.
+ * No attendance writes, no disbursement. Must not import BookingsModule.
  */
 @Module({
   imports: [
@@ -21,6 +25,7 @@ import { Timesheet, TimesheetSchema } from './schemas/timesheet.schema';
       { name: Availability.name, schema: AvailabilitySchema },
       { name: ClockEvent.name, schema: ClockEventSchema },
       { name: Timesheet.name, schema: TimesheetSchema },
+      { name: Earning.name, schema: EarningSchema },
     ]),
   ],
   controllers: [PeopleController],
