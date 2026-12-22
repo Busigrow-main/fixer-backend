@@ -514,6 +514,16 @@ describe('ERP pilot job (e2e)', () => {
     });
     expect((await report()).totals.contributionPaise).toBe(33000);
 
+    const story = await call(
+      'support',
+      'get',
+      `erp/case-timeline?bookingId=${job}`,
+    );
+    expect(story.booking.serviceId.name).toBe('AC repair');
+    expect(story.booking.technicianId.name).toBe('Imran');
+    // Support sees the case, not what the technician earned.
+    expect(JSON.stringify(story.events)).not.toContain('₹480');
+
     // Only the open callback is left. The day can be signed with a reason.
     const close = await call('finance', 'get', `erp/close?date=${today}`);
     expect(close.counts).toEqual({

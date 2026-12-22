@@ -129,6 +129,8 @@ export class ErpService {
     // The booking itself must be in the caller's branch, not only its promises.
     const booking = await this.bookingModel
       .findOne({ _id: bookingId, ...scope })
+      .populate('serviceId', 'name')
+      .populate('technicianId', 'name')
       .lean()
       .exec();
     if (!booking) {
