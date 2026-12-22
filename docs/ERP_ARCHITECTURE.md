@@ -13,6 +13,16 @@ lint and graph refreshes) and `fixer-frontend` HEAD `d9f829a`.
 
 ---
 
+## 0. Status on 22 Dec 2026 (branch `feat/erp-gate2`, not released)
+
+All three gates are built. Sections 1 to 9 below are the original plan and describe the code as it was then; `docs/CODEBASE_MAP.md` 2.5b to 2.5g describes what exists now.
+
+- **Proof:** `test/erp-pilot-replay.e2e-spec.ts` runs the handoff's pilot job through the real API: ₹1,350 net, ₹450 contribution, ₹330 after the ₹120 revisit.
+- **On hold by decision:** SMS / OTP outbox (no MSG91 yet), online payment provider (payments are recorded by hand).
+- **Before go-live:** count opening stock with its cost, enter opening balances, add staff logins, set pay types.
+
+---
+
 ## 1. Doc findings vs current code
 
 Every finding in section 02 of the handoff still reproduces at HEAD. Fix these before building any Gate 1 feature on top of them.

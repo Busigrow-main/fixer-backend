@@ -104,25 +104,58 @@ Leaf modules (no feature imports): `Users`, `Gst`, `Leads`, `Offers`, `Services`
 | Web consumer | `app/admin/schedule/page.tsx`, `app/admin/components/StaffSlotModal.tsx`, `app/lib/admin-schedule.ts` |
 | Docs | `docs/mongodb-replica-set.md` |
 
-### 2.5b ERP read aggregator (`ErpModule`)
+### 2.5b ERP desk, daily close and profit (`ErpModule`)
 | | |
 |---|---|
-| Routes | `GET /api/v1/erp/worklist`, `GET /erp/case-timeline?bookingId=`, `GET /erp/readiness` (branch) + `?bookingId=` (per case), `GET /erp/change-preview?bookingId&newStart&newEnd`, `GET /erp/close?date=` |
-| Files | `erp/erp.module.ts`, `erp/erp.controller.ts`, `erp/erp.service.ts` |
-| Depends on | Booking + CasePromise + TechnicianPartRequest + Earning + SettlementItem models; `TechnicianEngineModule` (schedule reads only — never `BookingsService`) |
-| Related | `case-promise/*` (promises CRUD under `/api/v1/case-promises`) |
-| Tests | `erp/erp-scope.spec.ts`, `erp/erp-change-preview.spec.ts`, `erp/erp-close.spec.ts`, `erp/erp-readiness.spec.ts` |
-| Web consumer | `app/admin/erp/page.tsx` |
-| Note | Change-preview is a dry run of `rescheduleSlot` / `applyShifts`; it never writes. Daily close (S16) Gate 0 slice: open stock, pending promises, day earnings with no CLAIMED/FINALIZED settlement item; cash/bank/payout arrays are empty stubs until Gate 2. |
+| Routes | `GET /api/v1/erp/{todo,search?q=,worklist,case-timeline?bookingId=,readiness[?bookingId=],change-preview,close?date=,report?from&to}`, `POST /erp/close/sign` |
+| Files | `erp/erp.controller.ts`, `erp/erp.service.ts` (worklist, readiness, preview, close), `erp/case-desk.service.ts` (to-do, search, timeline), `erp/branch-report.service.ts` (profit, sign-off), `erp/schemas/` |
+| Depends on | Read-only models of bookings, promises, stock, money, people and pay; `TechnicianEngineModule` (never `BookingsService`) |
+| Related | `case-promise/*` (`/api/v1/case-promises`, plus `/:id/contacts`) |
+| Tests | `erp/*.spec.ts`, `test/erp-pilot-replay.e2e-spec.ts` |
+| Web consumer | `app/admin/erp`, `app/admin/reports` |
+| Note | Change-preview never writes. Ids in Mongo can be text or ObjectId (schema ids are untyped), so reads that join on `bookingId` / `visitId` must match both forms. |
 
-### 2.5c People module (S13 shadow + S17 pay-run report)
+### 2.5c Attendance and shifts (`PeopleModule`)
 | | |
 |---|---|
-| Routes | `GET /api/v1/admin/people/shadow-status`, `GET /api/v1/admin/people/pay-run-shadow?date=` |
-| Files | `people/people.module.ts`, `people/people.service.ts`, `people/people.controller.ts`, `people/schemas/{shift,availability,clock-event,timesheet}.schema.ts` |
+| Routes | `/api/v1/admin/people/{attendance,clock-events[/:id/reject],shifts,timesheets/:id/{correct,approve,lock},shadow-status,pay-run-shadow}` |
+| Files | `people/people.{controller,service,dto}.ts`, `people/schemas/*` |
 | Tests | `people/people.service.spec.ts` |
-| Web | `/admin/erp` (shadow pay-run panel) |
-| Note | Shadow only — no attendance writes, no disbursement/rate card. S17 report compares IST-day timesheets to existing earnings. ClockEvent from booking arrival is Gate 2. |
+| Web | `app/admin/people` |
+
+### 2.5d Money (`MoneyModule`)
+| | |
+|---|---|
+| Routes | `/api/v1/admin/bookings/:id/{receipts,refunds}`, `/admin/cash-handovers[/:id/{count,accept}]`, `/admin/bank-lines[/import\|/:id/{match,unmatch,ignore}]` |
+| Files | `money/money.{controller,service,dto}.ts`, `money/schemas/*`; `POST receipts` is in `technician-platform/job-completion/job-payment-admin.controller.ts` |
+| Tests | `money/money.service.spec.ts` |
+| Web | `app/admin/money`, `app/admin/components/BookingMoney.tsx` |
+| Note | Stored in paise; request bodies in rupees. |
+
+### 2.5e Technician pay (`PayModule`)
+| | |
+|---|---|
+| Routes | `/api/v1/admin/pay/*` (rate cards, pay types, pay requests, monthly pay, statement) |
+| Files | `pay/pay.{controller,service,dto}.ts`, `pay/pay-terms.service.ts`, `pay/schemas/*` |
+| Tests | `pay/pay.service.spec.ts` |
+| Web | `app/admin/pay` |
+| Note | Rupees. Rates and pay types start in the future and need a second person to approve. No rate card = `LEGACY_V1`. |
+
+### 2.5f Stock and purchasing (`StockModule`)
+| | |
+|---|---|
+| Routes | `/api/v1/admin/stock/{levels,entries,suppliers,orders[/:id/{approve,cancel,close,receive}],counts[/:id/decide],quarantine,credits[/:id/settle],consumables,expenses[/:id/decide]}` |
+| Files | `stock/stock.{controller,service,dto}.ts`, `stock/schemas/*` |
+| Tests | `stock/stock.service.spec.ts` |
+| Web | `app/admin/stock`, `app/admin/components/BookingMoney.tsx` |
+
+### 2.5g Staff logins and branches (`StaffModule`)
+| | |
+|---|---|
+| Routes | `/api/v1/admin/staff[/branches\|/technicians\|/:id...]` |
+| Files | `staff/staff.{controller,service,dto}.ts`, `staff/branch.schema.ts`, `auth/staff-roles.ts`, `auth/guards/{roles,branch-scope,record-scope}.guard.ts` |
+| Tests | `staff/staff.spec.ts` |
+| Web | `app/admin/staff` |
 
 ### 2.6 Technician assignment engine & dispatch
 | | |
@@ -137,7 +170,7 @@ Leaf modules (no feature imports): `Users`, `Gst`, `Leads`, `Offers`, `Services`
 ### 2.7 Visits & spare-part usage (job sheet parts)
 | | |
 |---|---|
-| Admin routes | `POST /api/v1/admin/visits`, `GET visits/booking/:bookingId`, `PUT visits/:id/status`, `POST visits/:id/parts` |
+| Admin routes | `POST /api/v1/admin/visits`, `GET visits/booking/:bookingId`, `PUT visits/:id/status`, `POST visits/:id/parts`. DISPATCH can create a visit and set its status, all staff can read, adding a part directly is admin only |
 | Files | `visits/visits.controller.ts`, `visits/visits.service.ts`, `visits/schemas/{visit,spare-part-usage,part-inventory-transaction}.schema.ts` |
 | Depends on | SpareParts (stock), Warranties (part warranty) |
 | Tests | `visits/visits.service.spec.ts` |
@@ -360,7 +393,11 @@ Money ──Earning (tech-platform) ──SettlementScheduler 21:00 IST──►
 | CustomerAppliance | `customer-appliances/schemas/customer-appliance.schema.ts` | CustomerAppliances, CustomerServiceHistory |
 | Offer / Lead / ServiceablePincode / EmailOtpSession | own module `schemas/` | own module only |
 | Earning, Settlement, SettlementItem, ServicePerformanceSummary | `technician-platform/**/schemas/` | Earnings, Settlements, Performance, Dashboard |
-| Receipt | `money/schemas/` | MoneyModule (leaf), used by TechnicianPlatform |
+| Receipt, CashHandover, BankLine, PayoutAttempt | `money/schemas/` | MoneyModule (leaf), TechnicianPlatform, Erp |
+| Shift, Availability, ClockEvent, Timesheet | `people/schemas/` | People, Pay, Erp |
+| RateCard, PayTerms, PayRequest | `pay/schemas/` | Pay |
+| Supplier, PurchaseOrder, StockCount, StockEntry, SupplierCredit, JobExpense | `stock/schemas/` | Stock, Erp |
+| CasePromise, DaySignoff, Branch | `case-promise/schemas/`, `erp/schemas/`, `staff/branch.schema.ts` | CasePromise, Erp, Staff |
 | Notification, OtpSession, RefreshToken, VerificationDocument, AllowedPincode, PaymentOrder, OnboardingEvent, OnboardingCall | `technician-platform/schemas/` | TechPlatform services (VerificationDocument also Technicians) |
 
 ---
