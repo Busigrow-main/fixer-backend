@@ -37,6 +37,22 @@ export class AuthService {
     return digits;
   }
 
+  /**
+   * Admin and ERP staff accounts. Customer shortcuts (phone only, the shared
+   * default password, linking an email by phone) must never open these.
+   */
+  private isPrivileged(user: { role?: string; staffRoles?: string[] }) {
+    return user.role === 'ADMIN' || !!user.staffRoles?.length;
+  }
+
+  private refuseShortcutLogin(user: { role?: string; staffRoles?: string[] }) {
+    if (this.isPrivileged(user)) {
+      throw new UnauthorizedException(
+        'Staff accounts must sign in with their password',
+      );
+    }
+  }
+
   private async findUserByPhone(raw: string) {
     const normalized = this.normalizePhone(raw);
     if (!normalized || normalized.length < 10) return null;
@@ -53,7 +69,8 @@ export class AuthService {
 
     const defaultPass = this.defaultCustomerPassword();
     const ok =
-      (await bcrypt.compare(pass, user.passwordHash)) || pass === defaultPass;
+      (await bcrypt.compare(pass, user.passwordHash)) ||
+      (pass === defaultPass && !this.isPrivileged(user));
     if (!ok) return null;
 
     const { passwordHash, ...result } = user.toObject();
@@ -109,9 +126,12 @@ export class AuthService {
         passwordHash,
         fullName: fullName?.trim() || undefined,
       });
-    } else if (fullName?.trim() && !user.fullName) {
-      user.fullName = fullName.trim();
-      await user.save();
+    } else {
+      this.refuseShortcutLogin(user);
+      if (fullName?.trim() && !user.fullName) {
+        user.fullName = fullName.trim();
+        await user.save();
+      }
     }
 
     return this.login(user);
@@ -162,6 +182,8 @@ export class AuthService {
 
       const existingPhone = await this.findUserByPhone(phone);
       if (existingPhone) {
+        // Typing someone's phone number does not prove it is theirs.
+        this.refuseShortcutLogin(existingPhone);
         existingPhone.email = normalized;
         if (options?.fullName?.trim() && !existingPhone.fullName) {
           existingPhone.fullName = options.fullName.trim();

@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
@@ -94,5 +94,48 @@ describe('AuthService', () => {
     await expect(service.quickLogin('123')).rejects.toBeInstanceOf(
       BadRequestException,
     );
+  });
+
+  describe.each([
+    ['admin', { role: 'ADMIN' }],
+    ['ERP staff', { role: 'STAFF', staffRoles: ['FINANCE'] }],
+  ])('customer shortcuts never open an %s account', (_name, access) => {
+    const account = async (password: string) =>
+      ({
+        _id: 'staff1',
+        phone: '9876543210',
+        passwordHash: await bcrypt.hash(password, 4),
+        ...access,
+        save: jest.fn(),
+        toObject: () => ({ _id: 'staff1', ...access }),
+      }) as any;
+
+    it('refuses phone-only sign-in', async () => {
+      usersService.findOneByPhone.mockResolvedValue(await account('own-pass'));
+      await expect(service.quickLogin('9876543210')).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+    });
+
+    it('refuses the shared default password but accepts their own', async () => {
+      usersService.findOneByPhone.mockResolvedValue(await account('own-pass'));
+      expect(await service.validateUser('9876543210', 'fixxer123')).toBeNull();
+      expect(
+        await service.validateUser('9876543210', 'own-pass'),
+      ).not.toBeNull();
+    });
+
+    it('refuses to link a stranger email by phone number', async () => {
+      const existing = await account('own-pass');
+      usersService.findOneByPhone.mockResolvedValue(existing);
+      (usersService as any).findOneByEmail = jest.fn().mockResolvedValue(null);
+      (service as any).emailOtpService.verifyOtp.mockResolvedValue(true);
+      await expect(
+        service.verifyEmailOtp('x@example.com', '123456', {
+          phone: '9876543210',
+        }),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(existing.save).not.toHaveBeenCalled();
+    });
   });
 });
