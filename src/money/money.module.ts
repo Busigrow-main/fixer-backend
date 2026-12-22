@@ -27,6 +27,6 @@ import { Receipt, ReceiptSchema } from './schemas/receipt.schema';
   ],
   controllers: [MoneyController],
   providers: [MoneyService],
-  exports: [MoneyService],
+  exports: [MoneyService, MongooseModule],
 })
 export class MoneyModule {}

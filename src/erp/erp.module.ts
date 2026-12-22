@@ -1,6 +1,28 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { MoneyModule } from '../money/money.module';
+import { AuthModule } from '../auth/auth.module';
+import {
+  FeedbackFollowUp,
+  FeedbackFollowUpSchema,
+} from '../feedback/schemas/feedback-follow-up.schema';
+import { OpsModule } from '../ops/ops.module';
+import {
+  PayRequest,
+  PayRequestSchema,
+} from '../pay/schemas/pay-request.schema';
+import { PeopleModule } from '../people/people.module';
+import {
+  Settlement,
+  SettlementSchema,
+} from '../technician-platform/settlements/schemas/settlement.schema';
+import { User, UserSchema } from '../users/schemas/user.schema';
+import {
+  PartInventoryTransaction,
+  PartInventoryTransactionSchema,
+} from '../visits/schemas/part-inventory-transaction.schema';
+import { Visit, VisitSchema } from '../visits/schemas/visit.schema';
+import { CaseDeskService } from './case-desk.service';
 import { ErpController } from './erp.controller';
 import { ErpService } from './erp.service';
 import { Booking, BookingSchema } from '../bookings/schemas/booking.schema';
@@ -28,7 +50,10 @@ import { TechnicianEngineModule } from '../technician-engine/technician-engine.m
 
 @Module({
   imports: [
+    AuthModule,
     MoneyModule,
+    OpsModule,
+    PeopleModule,
     TechnicianEngineModule,
     MongooseModule.forFeature([
       { name: Booking.name, schema: BookingSchema },
@@ -37,10 +62,19 @@ import { TechnicianEngineModule } from '../technician-engine/technician-engine.m
       { name: TechnicianPartRequest.name, schema: TechnicianPartRequestSchema },
       { name: Earning.name, schema: EarningSchema },
       { name: SettlementItem.name, schema: SettlementItemSchema },
+      { name: Settlement.name, schema: SettlementSchema },
+      { name: FeedbackFollowUp.name, schema: FeedbackFollowUpSchema },
+      { name: PayRequest.name, schema: PayRequestSchema },
+      { name: Visit.name, schema: VisitSchema },
+      { name: User.name, schema: UserSchema },
+      {
+        name: PartInventoryTransaction.name,
+        schema: PartInventoryTransactionSchema,
+      },
     ]),
   ],
   controllers: [ErpController],
-  providers: [ErpService],
+  providers: [ErpService, CaseDeskService],
   exports: [ErpService],
 })
 export class ErpModule {}

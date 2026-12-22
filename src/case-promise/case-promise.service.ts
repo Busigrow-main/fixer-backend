@@ -1,6 +1,7 @@
 import { branchFilter } from '../auth/guards/branch-scope.guard';
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -19,6 +20,7 @@ import {
   CreateCasePromiseDto,
   UpdateCasePromiseDto,
   CasePromiseQueryDto,
+  LogContactDto,
 } from './dtos/case-promise.dto';
 
 @Injectable()
@@ -55,6 +57,8 @@ export class CasePromiseService {
       createdBy: new Types.ObjectId(userId),
       branchId: (booking as any).branchId,
       description: dto.description?.trim(),
+      ownerRole: dto.ownerRole,
+      dueAt: dto.dueAt ? new Date(dto.dueAt) : undefined,
     });
 
     return casePromise;
@@ -134,6 +138,9 @@ export class CasePromiseService {
       updateFields.resolution = dto.resolution.trim() || undefined;
     }
 
+    if (dto.ownerRole) updateFields.ownerRole = dto.ownerRole;
+    if (dto.dueAt) updateFields.dueAt = new Date(dto.dueAt);
+
     const updated = await this.casePromiseModel
       .findByIdAndUpdate(
         id,
@@ -149,15 +156,51 @@ export class CasePromiseService {
     return updated;
   }
 
+  /** Log an attempt to reach the customer. Does not close the promise. */
+  async logContact(
+    id: string,
+    userId: string,
+    dto: LogContactDto,
+    branchIds?: unknown[],
+  ) {
+    await this.getById(id, branchIds);
+    return this.casePromiseModel
+      .findByIdAndUpdate(
+        id,
+        {
+          $push: {
+            contacts: {
+              at: new Date(),
+              by: new Types.ObjectId(userId),
+              channel: dto.channel,
+              outcome: dto.outcome,
+              note: dto.note?.trim() || undefined,
+            },
+          },
+        },
+        { returnDocument: 'after', runValidators: true },
+      )
+      .exec();
+  }
+
+  /** Only for a promise entered by mistake; one that was worked on is history. */
   async delete(id: string, branchIds?: unknown[]) {
     if (!Types.ObjectId.isValid(id)) {
       throw new NotFoundException('Case promise not found');
     }
     const result = await this.casePromiseModel
-      .findOneAndDelete({ _id: id, ...branchFilter(branchIds) })
+      .findOneAndDelete({
+        _id: id,
+        status: 'PENDING',
+        'contacts.0': { $exists: false },
+        ...branchFilter(branchIds),
+      })
       .exec();
     if (!result) {
-      throw new NotFoundException('Case promise not found');
+      await this.getById(id, branchIds);
+      throw new ConflictException(
+        'This promise has history. Resolve it instead of deleting it.',
+      );
     }
     return { deleted: true };
   }

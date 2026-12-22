@@ -8,6 +8,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { isValidCalendarDate } from '../common/calendar-date';
 import { MoneyService } from '../money/money.service';
 import { Model, Types } from 'mongoose';
+import { stripFixxerCodeSecrets } from '../bookings/fixxer-code';
 import { Booking, BookingDocument } from '../bookings/schemas/booking.schema';
 import {
   CasePromise,
@@ -146,7 +147,7 @@ export class ErpService {
       .lean()
       .exec();
 
-    return { booking, promises };
+    return { booking: stripFixxerCodeSecrets(booking), promises };
   }
 
   /**
