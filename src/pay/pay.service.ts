@@ -31,6 +31,8 @@ import {
   Technician,
   TechnicianDocument,
 } from '../technicians/schemas/technician.schema';
+import { serviceDayKey } from '../technician-engine/technician-schedule';
+import { PayTermsService } from './pay-terms.service';
 import type { CreatePayRequestDto, CreateRateCardDto } from './pay.dto';
 import { PayRequest, PayRequestDocument } from './schemas/pay-request.schema';
 import { RateCard, RateCardDocument } from './schemas/rate-card.schema';
@@ -60,6 +62,7 @@ export class PayService {
     private readonly timesheets: Model<TimesheetDocument>,
     @InjectModel(Technician.name)
     private readonly technicians: Model<TechnicianDocument>,
+    private readonly terms: PayTermsService,
   ) {}
 
   /** The rates for a job paid at `at`, and which rule they came from. */
@@ -71,6 +74,15 @@ export class PayService {
     const tech = Types.ObjectId.isValid(id)
       ? await this.technicians.findById(id, { employmentType: 1 }).lean().exec()
       : null;
+    const terms = tech
+      ? await this.terms.inForce(tech._id, serviceDayKey(at))
+      : null;
+    // Paid by month or hour: the job itself pays nothing (own parts still do).
+    if (terms?.mode === 'MONTHLY' || terms?.mode === 'HOURLY')
+      return {
+        rates: { labour: 0, parts: 0 },
+        ref: { kind: 'PAY_TERMS', id: terms._id },
+      };
     const card = tech
       ? await this.cards
           .findOne({
@@ -280,7 +292,8 @@ export class PayService {
                 technicianId: request.technicianId,
                 bookingId: request.bookingId,
                 amount: request.amount,
-                type: 'ADJUSTMENT',
+                type: request.forMonth ? 'SALARY' : 'ADJUSTMENT',
+                forMonth: request.forMonth,
                 paymentMethod: 'ONLINE',
                 description: request.reason,
                 earnedAt: now,

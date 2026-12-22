@@ -11,7 +11,9 @@ import {
   MaxLength,
   Min,
   NotEquals,
+  ValidateIf,
 } from 'class-validator';
+import { PAY_MODES, type PayMode } from './schemas/pay-terms.schema';
 
 export class CreateRateCardDto {
   @IsIn(['ALL', 'PARTNER', 'FIXXER_STAFF'])
@@ -34,6 +36,34 @@ export class CreateRateCardDto {
   @IsString()
   @MaxLength(500)
   note?: string;
+}
+
+export class PayTermsDto {
+  @IsMongoId()
+  technicianId: string;
+
+  @IsIn(PAY_MODES)
+  mode: PayMode;
+
+  @ValidateIf((o: PayTermsDto) => String(o.mode).startsWith('MONTHLY'))
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(1)
+  @Max(100000)
+  monthlyAmount?: number;
+
+  @ValidateIf((o: PayTermsDto) => o.mode === 'HOURLY')
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(1)
+  @Max(10000)
+  hourlyRate?: number;
+
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  effectiveFrom: string;
+}
+
+export class PayMonthDto {
+  @Matches(/^\d{4}-(0[1-9]|1[0-2])$/, { message: 'month must be YYYY-MM' })
+  month: string;
 }
 
 export class DecideDto {

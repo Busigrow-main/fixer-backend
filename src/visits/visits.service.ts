@@ -298,7 +298,9 @@ export class VisitsService {
 
     let inventorySpare: SparePartDocument | null = null;
     if (!payload.isThirdParty && payload.sparePartId) {
-      const spareQuery = this.sparePartModel.findById(payload.sparePartId);
+      const spareQuery = this.sparePartModel
+        .findById(payload.sparePartId)
+        .select('+averageCostPaise');
       if (options.session) spareQuery.session(options.session);
       inventorySpare = await spareQuery.exec();
       if (!inventorySpare || inventorySpare.isActive === false) {
@@ -404,6 +406,16 @@ export class VisitsService {
     await usage.save(
       options.session ? { session: options.session } : undefined,
     );
+    if (inventorySpare?.averageCostPaise !== undefined) {
+      // Written apart from the saved document, which goes back to technicians.
+      await this.sparePartUsageModel
+        .updateOne(
+          { _id: usage._id },
+          { $set: { unitCostPaise: inventorySpare.averageCostPaise } },
+          options.session ? { session: options.session } : undefined,
+        )
+        .exec();
+    }
 
     await this.visitModel.findByIdAndUpdate(
       visitId,

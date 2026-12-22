@@ -222,6 +222,7 @@ export function earningDisplayLabel(earning: {
     return 'Parts';
   }
   if (type === 'BONUS') return 'Bonus';
+  if (type === 'SALARY') return 'Monthly or hourly pay';
   if (type === 'ADJUSTMENT') return 'Pay adjustment';
   if (type === 'JOINING_FEE_REFUND') return 'Joining fee refund';
   return type.replace(/_/g, ' ');

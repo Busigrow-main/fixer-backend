@@ -1,3 +1,10 @@
+import { StockModule } from '../stock/stock.module';
+import { BranchReportService } from './branch-report.service';
+import { DaySignoff, DaySignoffSchema } from './schemas/day-signoff.schema';
+import {
+  SparePartUsage,
+  SparePartUsageSchema,
+} from '../visits/schemas/spare-part-usage.schema';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { MoneyModule } from '../money/money.module';
@@ -54,6 +61,7 @@ import { TechnicianEngineModule } from '../technician-engine/technician-engine.m
     MoneyModule,
     OpsModule,
     PeopleModule,
+    StockModule,
     TechnicianEngineModule,
     MongooseModule.forFeature([
       { name: Booking.name, schema: BookingSchema },
@@ -67,6 +75,8 @@ import { TechnicianEngineModule } from '../technician-engine/technician-engine.m
       { name: PayRequest.name, schema: PayRequestSchema },
       { name: Visit.name, schema: VisitSchema },
       { name: User.name, schema: UserSchema },
+      { name: SparePartUsage.name, schema: SparePartUsageSchema },
+      { name: DaySignoff.name, schema: DaySignoffSchema },
       {
         name: PartInventoryTransaction.name,
         schema: PartInventoryTransactionSchema,
@@ -74,7 +84,7 @@ import { TechnicianEngineModule } from '../technician-engine/technician-engine.m
     ]),
   ],
   controllers: [ErpController],
-  providers: [ErpService, CaseDeskService],
+  providers: [ErpService, CaseDeskService, BranchReportService],
   exports: [ErpService],
 })
 export class ErpModule {}

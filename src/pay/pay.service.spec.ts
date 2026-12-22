@@ -6,6 +6,7 @@ import { computeTechnicianSettlement } from '../technician-platform/settlement';
 import { SettlementsModule } from '../technician-platform/settlements/settlements.module';
 import { SettlementsService } from '../technician-platform/settlements/settlements.service';
 import { PayModule } from './pay.module';
+import { PayTermsService } from './pay-terms.service';
 import { PayService } from './pay.service';
 
 jest.setTimeout(60_000);
@@ -193,5 +194,136 @@ describe('PayService', () => {
     await expect(
       pay.statement(String(tech), '2026-02-30', today),
     ).rejects.toThrow('real days');
+  });
+
+  describe('pay types', () => {
+    const terms = (extra: object) =>
+      db.collection('pay_terms').insertOne({
+        technicianId: tech,
+        status: 'ACTIVE',
+        decidedAt: new Date(0),
+        ...extra,
+      });
+    const requests = () => pay.listRequests({ technicianId: String(tech) });
+
+    it('monthly staff earn nothing per job, but keep money for their own parts', async () => {
+      await terms({
+        mode: 'MONTHLY',
+        monthlyAmount: 18000,
+        effectiveFrom: '2026-01-01',
+      });
+      const { rates, ref } = await pay.ratesFor(tech);
+      expect(ref.kind).toBe('PAY_TERMS');
+      expect(
+        computeTechnicianSettlement({
+          rates,
+          serviceTotal: 1180,
+          parts: [
+            { cost: 500, quantity: 1 },
+            { cost: 300, quantity: 1, isThirdParty: true },
+          ],
+        }),
+      ).toMatchObject({
+        labour: 0,
+        inventoryCommission: 0,
+        technicianNet: 200,
+        fixxerNet: 1600,
+      });
+    });
+
+    it('monthly plus per job keeps the job rates', async () => {
+      await terms({
+        mode: 'MONTHLY_PLUS_JOB',
+        monthlyAmount: 9000,
+        effectiveFrom: '2026-01-01',
+      });
+      expect((await pay.ratesFor(tech)).ref.kind).toBe('LEGACY_V1');
+    });
+
+    it('pays part of a month, once, after a second person approves', async () => {
+      const payTerms = app.get(PayTermsService);
+      // 1-10 June per job, then 20 of 30 days at 18000 = 12000.
+      await terms({
+        mode: 'MONTHLY',
+        monthlyAmount: 18000,
+        effectiveFrom: '2026-06-11',
+      });
+      const [first, second] = await Promise.all([
+        payTerms.proposeMonth('2026-06', writer),
+        payTerms.proposeMonth('2026-06', writer),
+      ]);
+      expect([...first.proposed, ...second.proposed]).toEqual([
+        { technicianId: String(tech), amount: 12000 },
+      ]);
+      const [row] = await requests();
+      const id = String(row._id);
+      await expect(
+        pay.decideRequest(id, true, undefined, writer),
+      ).rejects.toThrow('Someone other');
+      await pay.decideRequest(id, true, undefined, approver);
+      expect(
+        await db.collection('earnings').find({ technicianId: tech }).toArray(),
+      ).toMatchObject([{ type: 'SALARY', amount: 12000, forMonth: '2026-06' }]);
+      expect(
+        (await payTerms.proposeMonth('2026-06', writer)).skipped[0].reason,
+      ).toBe('Already proposed');
+    });
+
+    it('hourly pay waits until every day is approved', async () => {
+      const payTerms = app.get(PayTermsService);
+      await terms({
+        mode: 'HOURLY',
+        hourlyRate: 90,
+        effectiveFrom: '2026-01-01',
+      });
+      const sheet = (localDate: string, status: string) => ({
+        technicianId: tech,
+        localDate,
+        status,
+        minutesWorked: 450,
+        corrections: [{ deltaMinutes: 30 }],
+      });
+      await db
+        .model('Timesheet')
+        .collection.insertMany([
+          sheet('2026-06-01', 'APPROVED'),
+          sheet('2026-06-02', 'DRAFT'),
+        ]);
+      const blocked = await payTerms.proposeMonth('2026-06', writer);
+      expect(blocked.skipped[0].reason).toContain('1 day(s)');
+      await db
+        .model('Timesheet')
+        .collection.updateMany({}, { $set: { status: 'APPROVED' } });
+      const run = await payTerms.proposeMonth('2026-06', writer);
+      expect(run.proposed[0].amount).toBe(1440);
+    });
+
+    it('anti case: no unfinished month, own approval or back-dating', async () => {
+      const payTerms = app.get(PayTermsService);
+      await expect(payTerms.proposeMonth('2999-01', writer)).rejects.toThrow(
+        'not over',
+      );
+      const add = (effectiveFrom: string) =>
+        payTerms.create(
+          {
+            technicianId: String(tech),
+            mode: 'MONTHLY',
+            monthlyAmount: 1,
+            effectiveFrom,
+          },
+          writer,
+        );
+      const later = String((await add('2999-01-01'))._id);
+      await expect(payTerms.decide(later, true, writer)).rejects.toThrow(
+        'Someone other',
+      );
+      expect((await payTerms.decide(later, true, approver)).status).toBe(
+        'ACTIVE',
+      );
+      const old = String((await add('2026-01-01'))._id);
+      await expect(payTerms.decide(old, true, approver)).rejects.toThrow(
+        'has passed',
+      );
+    });
   });
 });

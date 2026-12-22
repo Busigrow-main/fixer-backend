@@ -1,4 +1,14 @@
-import { Controller, Get, Query, Request, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Post,
+  Query,
+  Request,
+  UseGuards,
+  ValidationPipe,
+} from '@nestjs/common';
+import { IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -8,7 +18,18 @@ import { BranchScopeGuard } from '../auth/guards/branch-scope.guard';
 import type { BranchScopedRequest } from '../auth/guards/branch-scope.guard';
 import { JWT_AUTH } from '../common/swagger';
 import { CaseDeskService } from './case-desk.service';
+import { BranchReportService } from './branch-report.service';
 import { ErpService } from './erp.service';
+
+class SignDayDto {
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  date: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  note?: string;
+}
 
 @ApiTags('ERP')
 @ApiBearerAuth(JWT_AUTH)
@@ -19,6 +40,7 @@ export class ErpController {
   constructor(
     private readonly erpService: ErpService,
     private readonly desk: CaseDeskService,
+    private readonly reports: BranchReportService,
   ) {}
 
   private caller(req: BranchScopedRequest) {
@@ -81,8 +103,41 @@ export class ErpController {
     );
   }
 
+  /** Pay and cash are in here, so support, stores and dispatch do not get it. */
   @Get('close')
-  close(@Request() req: BranchScopedRequest, @Query('date') date?: string) {
-    return this.erpService.getDailyClose(date, req.branchScope?.branchIds);
+  @Roles('ADMIN', 'FINANCE', 'SUPERVISOR', 'BRANCH_OWNER')
+  async close(
+    @Request() req: BranchScopedRequest,
+    @Query('date') date?: string,
+  ) {
+    const branchIds = req.branchScope?.branchIds;
+    const report = await this.erpService.getDailyClose(date, branchIds);
+    const signed = await this.reports.signoff(report.date, branchIds);
+    return { ...report, signed };
+  }
+
+  @Post('close/sign')
+  @Roles('ADMIN', 'FINANCE', 'BRANCH_OWNER')
+  sign(
+    @Request() req: BranchScopedRequest & { user: { userId: string } },
+    @Body(new ValidationPipe({ whitelist: true })) body: SignDayDto,
+  ) {
+    return this.reports.sign(
+      body.date,
+      body.note,
+      req.user.userId,
+      req.branchScope?.branchIds,
+    );
+  }
+
+  /** Profit after direct costs, and the outcome numbers. */
+  @Get('report')
+  @Roles('ADMIN', 'FINANCE', 'BRANCH_OWNER')
+  report(
+    @Request() req: BranchScopedRequest,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    return this.reports.report(from, to, req.branchScope?.branchIds);
   }
 }

@@ -95,6 +95,10 @@ export class SparePart {
   @Prop({ default: 0, min: 0, validate: Number.isInteger })
   quarantinedStock: number;
 
+  /** Average landed purchase cost. Never selected by default: shop pages return this document. */
+  @Prop({ min: 0, select: false })
+  averageCostPaise?: number;
+
   @Prop({ default: true, index: true })
   isInStock: boolean;
 

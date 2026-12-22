@@ -21,8 +21,11 @@ import {
   CreatePayRequestDto,
   CreateRateCardDto,
   DecideDto,
+  PayMonthDto,
+  PayTermsDto,
   ProposeAmountDto,
 } from './pay.dto';
+import { PayTermsService } from './pay-terms.service';
 import { PayService } from './pay.service';
 
 type AdminRequest = { user: { userId: string } };
@@ -40,7 +43,40 @@ type AdminRequest = { user: { userId: string } };
 )
 @Controller('api/v1/admin/pay')
 export class PayController {
-  constructor(private readonly pay: PayService) {}
+  constructor(
+    private readonly pay: PayService,
+    private readonly payTerms: PayTermsService,
+  ) {}
+
+  @Get('terms')
+  terms() {
+    return this.payTerms.list();
+  }
+
+  @Post('terms')
+  createTerms(@Body() body: PayTermsDto, @Request() req: AdminRequest) {
+    return this.payTerms.create(body, req.user.userId);
+  }
+
+  @Put('terms/:id/decide')
+  @Roles('ADMIN')
+  decideTerms(
+    @Param('id') id: string,
+    @Body() body: DecideDto,
+    @Request() req: AdminRequest,
+  ) {
+    return this.payTerms.decide(
+      id,
+      body.decision === 'APPROVE',
+      req.user.userId,
+    );
+  }
+
+  /** Propose monthly and hourly pay for a finished month. */
+  @Post('month')
+  month(@Body() body: PayMonthDto, @Request() req: AdminRequest) {
+    return this.payTerms.proposeMonth(body.month, req.user.userId);
+  }
 
   @Get('rate-cards')
   cards() {

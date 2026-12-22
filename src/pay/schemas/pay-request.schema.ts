@@ -28,6 +28,10 @@ export class PayRequest {
   @Prop({ type: Types.ObjectId, ref: 'Booking' })
   bookingId?: Types.ObjectId;
 
+  /** Monthly or hourly pay for this month (YYYY-MM); unset on corrections. */
+  @Prop({ index: true })
+  forMonth?: string;
+
   /** Rupees, signed. Unset while a dispute has no agreed amount. */
   @Prop()
   amount?: number;

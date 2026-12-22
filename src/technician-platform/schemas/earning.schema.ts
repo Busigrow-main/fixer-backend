@@ -6,8 +6,12 @@ export type EarningDocument = Earning & Document;
 /** The pay rule that produced a line. */
 @Schema({ _id: false })
 export class RateRef {
-  @Prop({ type: String, enum: ['LEGACY_V1', 'RATE_CARD'], required: true })
-  kind: 'LEGACY_V1' | 'RATE_CARD';
+  @Prop({
+    type: String,
+    enum: ['LEGACY_V1', 'RATE_CARD', 'PAY_TERMS'],
+    required: true,
+  })
+  kind: 'LEGACY_V1' | 'RATE_CARD' | 'PAY_TERMS';
 
   @Prop({ type: Types.ObjectId })
   id?: Types.ObjectId;
@@ -42,6 +46,7 @@ export class Earning {
       'JOINING_FEE_REFUND',
       'SELF_PART_FEE',
       'ADJUSTMENT',
+      'SALARY',
     ],
   })
   type: string;
@@ -65,6 +70,10 @@ export class Earning {
 
   @Prop({ type: RateRefSchema })
   rateRef?: RateRef;
+
+  /** On a SALARY line: the month it pays for, YYYY-MM. */
+  @Prop()
+  forMonth?: string;
 
   /** On an ADJUSTMENT: the line it corrects. That line is never edited. */
   @Prop({ type: Types.ObjectId, ref: 'Earning' })

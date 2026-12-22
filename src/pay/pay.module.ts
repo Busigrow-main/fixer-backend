@@ -1,3 +1,5 @@
+import { PayTermsService } from './pay-terms.service';
+import { PayTerms, PayTermsSchema } from './schemas/pay-terms.schema';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Timesheet, TimesheetSchema } from '../people/schemas/timesheet.schema';
@@ -28,6 +30,7 @@ import { RateCard, RateCardSchema } from './schemas/rate-card.schema';
     MongooseModule.forFeature([
       { name: RateCard.name, schema: RateCardSchema },
       { name: PayRequest.name, schema: PayRequestSchema },
+      { name: PayTerms.name, schema: PayTermsSchema },
       { name: Earning.name, schema: EarningSchema },
       { name: Settlement.name, schema: SettlementSchema },
       { name: SettlementItem.name, schema: SettlementItemSchema },
@@ -36,7 +39,7 @@ import { RateCard, RateCardSchema } from './schemas/rate-card.schema';
     ]),
   ],
   controllers: [PayController],
-  providers: [PayService],
+  providers: [PayTermsService, PayService],
   exports: [PayService, MongooseModule],
 })
 export class PayModule {}

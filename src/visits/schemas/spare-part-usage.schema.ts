@@ -21,6 +21,10 @@ export class SparePartUsage {
   @Prop()
   quantity?: number;
 
+  /** Landed cost of one unit when it was used. Not shown to customers or technicians. */
+  @Prop({ min: 0, select: false })
+  unitCostPaise?: number;
+
   /** Set once catalog stock has been reduced by `quantity`. Prevents a second deduction. */
   @Prop({ default: false })
   stockDeducted?: boolean;
