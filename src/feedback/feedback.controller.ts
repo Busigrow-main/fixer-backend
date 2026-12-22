@@ -55,11 +55,19 @@ export class FeedbackController {
     return this.feedbackService.getForBooking(id, req.user.userId);
   }
 
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SUPPORT')
+  @UseGuards(RecordScopeGuard)
   @Get('admin/feedback')
   @ApiOperation({ summary: 'List all customer feedback' })
-  listFeedback(@Query() query: FeedbackFollowUpQueryDto) {
-    return this.feedbackService.listFeedback(query.page, query.limit);
+  listFeedback(
+    @Query() query: FeedbackFollowUpQueryDto,
+    @Request() req: BranchScopedRequest,
+  ) {
+    return this.feedbackService.listFeedback(
+      query.page,
+      query.limit,
+      req.branchScope?.branchIds,
+    );
   }
 
   @Roles('ADMIN', 'SUPPORT')

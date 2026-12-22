@@ -84,6 +84,45 @@ describe('ERP desk', () => {
     expect(overdue).toBe(1);
   });
 
+  it('lists finished jobs with no payment, and everything waiting for approval', async () => {
+    const done = {
+      status: 'COMPLETED',
+      technicianId: oid(),
+      invoiceData: { totalAmount: 590 },
+    };
+    const id = await booking(done);
+    await booking({ ...done, paymentStatus: 'PAID_CASH' });
+    await booking({ ...done, paymentStatus: 'WARRANTY_SERVICE' });
+    await booking({ ...done, createdAt: new Date(Date.now() - 800 * HOUR) });
+    const waiting = { createdAt: new Date(), technicianId: oid() };
+    const add = (name: string, row: object) =>
+      db.collection(name).insertOne({ ...waiting, ...row });
+    await add('job_expenses', { bookingId: id, status: 'PROPOSED' });
+    await add('stock_counts', { difference: -2, status: 'PROPOSED' });
+    await add('stock_counts', { difference: 0, status: 'MATCHED' });
+    await add('purchase_orders', { number: 'PO-1', status: 'DRAFT' });
+    await add('pay_terms', { effectiveFrom: '2030-01-01', status: 'DRAFT' });
+    await add('pay_rate_cards', { version: 1, status: 'DRAFT' });
+
+    const kinds = async (caller: object) =>
+      (await desk.todo(caller)).data.map((i) => i.kind).sort();
+    const finance = ['JOB_COST', 'PURCHASE_ORDER', 'STOCK_COUNT', 'UNPAID'];
+    expect(await kinds(admin)).toEqual(
+      [...finance, 'PAY_TYPE', 'RATE_CARD'].sort(),
+    );
+    const staff = (role: string, branch = here) => ({
+      role: 'STAFF',
+      staffRoles: [role],
+      branchIds: [String(branch)],
+    });
+    expect(await kinds(staff('FINANCE'))).toEqual(finance);
+    expect(await kinds(staff('SUPPORT'))).toEqual([]);
+    expect(await kinds(staff('FINANCE', elsewhere))).toEqual([
+      'PURCHASE_ORDER',
+      'STOCK_COUNT',
+    ]);
+  });
+
   it('shows each team only its own work, and a branch owner all of it', async () => {
     const id = await booking();
     await partRequest(id);

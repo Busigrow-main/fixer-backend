@@ -30,6 +30,20 @@ import {
   Timesheet,
   TimesheetDocument,
 } from '../people/schemas/timesheet.schema';
+import { PayTerms, PayTermsDocument } from '../pay/schemas/pay-terms.schema';
+import { RateCard, RateCardDocument } from '../pay/schemas/rate-card.schema';
+import {
+  JobExpense,
+  JobExpenseDocument,
+} from '../stock/schemas/job-expense.schema';
+import {
+  PurchaseOrder,
+  PurchaseOrderDocument,
+} from '../stock/schemas/purchase-order.schema';
+import {
+  StockCount,
+  StockCountDocument,
+} from '../stock/schemas/stock-entry.schema';
 import { serviceDayKey } from '../technician-engine/technician-schedule';
 import {
   Earning,
@@ -101,6 +115,47 @@ const SETTLEMENT_STEP: Partial<Record<SettlementStatus, string>> = {
 };
 
 const SEARCH_LIMIT = 20;
+// shortcut: older unpaid jobs are left off so the first day is not flooded;
+// raise it once the backlog from before the ERP is cleared.
+const UNPAID_DAYS = 30;
+const DAY_MS = 86_400_000;
+
+/** NO_ANSWER → No answer; UPI stays as it is. */
+const plain = (code: string) =>
+  code === 'UPI' || code === 'SMS'
+    ? code
+    : (code.charAt(0) + code.slice(1).toLowerCase()).replace(/_/g, ' ');
+
+const FIELD_NAMES: Record<string, string> = {
+  technicianId: 'Technician',
+  status: 'Status',
+  priority: 'Priority',
+  'invoice.serviceTotal': 'Service amount',
+  'invoice.additionalCharges': 'Extra charges',
+  estimatedAmount: 'Estimate',
+  parts: 'Parts',
+  warrantyExpiry: 'Warranty end date',
+  paymentStatus: 'Payment',
+  serviceType: 'Service type',
+  reviewStatus: 'Quality review',
+  schedule: 'Visit time',
+  arrivedAt: 'Arrival',
+};
+/** A saved value a person can read, or null for ids, dates and lists. */
+const readable = (value: unknown) => {
+  if (typeof value === 'number') return value.toLocaleString('en-IN');
+  return typeof value === 'string' && /^[A-Z_]+$/.test(value)
+    ? plain(value)
+    : null;
+};
+
+/** 2026-12-21 → 21 Dec */
+const dayLabel = (localDate: string) =>
+  new Date(`${localDate}T00:00:00Z`).toLocaleDateString('en-IN', {
+    timeZone: 'UTC',
+    day: 'numeric',
+    month: 'short',
+  });
 
 /** The ERP desk: one to-do list, case search, and everything that happened on a case. */
 @Injectable()
@@ -136,6 +191,16 @@ export class CaseDeskService {
     private readonly technicians: Model<TechnicianDocument>,
     @InjectModel(User.name)
     private readonly users: Model<UserDocument>,
+    @InjectModel(StockCount.name)
+    private readonly counts: Model<StockCountDocument>,
+    @InjectModel(PurchaseOrder.name)
+    private readonly orders: Model<PurchaseOrderDocument>,
+    @InjectModel(JobExpense.name)
+    private readonly expenses: Model<JobExpenseDocument>,
+    @InjectModel(PayTerms.name)
+    private readonly payTerms: Model<PayTermsDocument>,
+    @InjectModel(RateCard.name)
+    private readonly rateCards: Model<RateCardDocument>,
     private readonly ops: OpsQueueService,
   ) {}
 
@@ -166,6 +231,12 @@ export class CaseDeskService {
       disputes,
       handovers,
       settlements,
+      unpaid,
+      expenses,
+      counts,
+      orders,
+      terms,
+      cards,
     ] = await Promise.all([
       this.ops.listOverdue(),
       this.promises
@@ -209,6 +280,38 @@ export class CaseDeskService {
         })
         .lean<(Settlement & Stamped & { _id: Types.ObjectId })[]>()
         .exec(),
+      this.bookings
+        .find({
+          status: 'COMPLETED',
+          paymentStatus: { $in: ['UNPAID', null] },
+          'invoiceData.totalAmount': { $gt: 0 },
+          technicianId: { $ne: null },
+          createdAt: { $gte: new Date(now.getTime() - UNPAID_DAYS * DAY_MS) },
+          ...scope,
+        })
+        .select('technicianId scheduledEnd createdAt')
+        .lean<(Booking & Stamped & { _id: Types.ObjectId })[]>()
+        .exec(),
+      this.expenses
+        .find({ status: 'PROPOSED' })
+        .lean<(JobExpense & Stamped & { _id: Types.ObjectId })[]>()
+        .exec(),
+      this.counts
+        .find({ status: 'PROPOSED' })
+        .lean<(StockCount & Stamped & { _id: Types.ObjectId })[]>()
+        .exec(),
+      this.orders
+        .find({ status: 'DRAFT' })
+        .lean<(PurchaseOrder & Stamped & { _id: Types.ObjectId })[]>()
+        .exec(),
+      this.payTerms
+        .find({ status: 'DRAFT' })
+        .lean<(PayTerms & Stamped & { _id: Types.ObjectId })[]>()
+        .exec(),
+      this.rateCards
+        .find({ status: 'DRAFT' })
+        .lean<(RateCard & Stamped & { _id: Types.ObjectId })[]>()
+        .exec(),
     ]);
 
     const items: Omit<TodoItem, 'overdue'>[] = [];
@@ -243,9 +346,9 @@ export class CaseDeskService {
       push({
         id: `promise:${String(row._id)}`,
         kind: 'PROMISE',
-        title: row.description || `Promise: ${row.type}`,
+        title: row.description || plain(row.type),
         detail: row.contacts?.length
-          ? `${row.contacts.length} contact attempt(s), last ${row.contacts[row.contacts.length - 1].outcome}`
+          ? `${row.contacts.length} contact attempt(s), last: ${plain(row.contacts[row.contacts.length - 1].outcome).toLowerCase()}`
           : null,
         ownerRole: row.ownerRole || 'SUPPORT',
         bookingId,
@@ -298,7 +401,7 @@ export class CaseDeskService {
       push({
         id: `timesheet:${String(row._id)}`,
         kind: 'TIMESHEET',
-        title: `Approve hours for ${row.localDate}`,
+        title: `Approve hours for ${dayLabel(row.localDate)}`,
         ownerRole: 'SUPERVISOR',
         technicianId: String(row.technicianId),
         since: new Date(`${row.localDate}T00:00:00.000+05:30`),
@@ -339,6 +442,79 @@ export class CaseDeskService {
         since: row.createdAt ?? null,
         href: '/admin/settlements',
       });
+    }
+
+    for (const row of unpaid) {
+      push({
+        id: `unpaid:${String(row._id)}`,
+        kind: 'UNPAID',
+        title: 'Record the payment for this finished job',
+        ownerRole: 'FINANCE',
+        bookingId: String(row._id),
+        technicianId: String(row.technicianId),
+        since: row.scheduledEnd ?? row.createdAt ?? null,
+        href: `${bookingHref(String(row._id))}#payment`,
+      });
+    }
+    for (const row of expenses) {
+      push({
+        id: `expense:${String(row._id)}`,
+        kind: 'JOB_COST',
+        title: 'Approve or reject a job cost',
+        detail: row.reason,
+        ownerRole: 'FINANCE',
+        bookingId: String(row.bookingId),
+        since: row.createdAt ?? null,
+        href: '/admin/stock?tab=costs',
+      });
+    }
+    // Stock, purchasing and rates belong to the whole company, not one branch.
+    for (const row of counts) {
+      push({
+        id: `count:${String(row._id)}`,
+        kind: 'STOCK_COUNT',
+        title: 'Approve or reject a stock count',
+        detail: `${row.difference > 0 ? '+' : ''}${row.difference} unit(s)${row.reason ? `: ${row.reason}` : ''}`,
+        ownerRole: 'FINANCE',
+        since: row.createdAt ?? null,
+        href: '/admin/stock?tab=counts',
+      });
+    }
+    for (const row of orders) {
+      push({
+        id: `order:${String(row._id)}`,
+        kind: 'PURCHASE_ORDER',
+        title: `Approve purchase order ${row.number}`,
+        detail: row.note ?? null,
+        ownerRole: 'FINANCE',
+        since: row.createdAt ?? null,
+        href: '/admin/stock?tab=orders',
+      });
+    }
+    // Only a full admin can decide these.
+    if (caller.role === 'ADMIN') {
+      for (const row of terms) {
+        push({
+          id: `terms:${String(row._id)}`,
+          kind: 'PAY_TYPE',
+          title: 'Approve or reject a new pay type',
+          detail: `Starts ${dayLabel(row.effectiveFrom)}`,
+          ownerRole: 'FINANCE',
+          technicianId: String(row.technicianId),
+          since: row.createdAt ?? null,
+          href: '/admin/pay?tab=terms',
+        });
+      }
+      for (const row of cards) {
+        push({
+          id: `rates:${String(row._id)}`,
+          kind: 'RATE_CARD',
+          title: `Approve or reject job rates, version ${row.version}`,
+          ownerRole: 'FINANCE',
+          since: row.createdAt ?? null,
+          href: '/admin/pay?tab=rates',
+        });
+      }
     }
 
     let visible = items.filter((item) => this.canSee(caller, item.ownerRole));
@@ -486,15 +662,20 @@ export class CaseDeskService {
 
     add(booking.createdAt, 'BOOKING', 'Booking created');
     for (const row of booking.changeHistory ?? []) {
-      const next =
-        row.next === null || typeof row.next === 'object'
-          ? null
-          : `now ${String(row.next)}`;
+      const next = readable(row.next);
+      const name = FIELD_NAMES[row.field] ?? row.field;
       add(
         row.at,
         'CHANGE',
-        `${row.field} changed by ${row.actorRole.toLowerCase()}`,
-        [next, row.reason].filter(Boolean).join('. '),
+        next ? `${name} set to ${next.toLowerCase()}` : `${name} changed`,
+        [
+          `By ${row.actorRole.toLowerCase()}`,
+          row.reason === 'lock-service-warranty'
+            ? 'Warranty set at completion'
+            : row.reason,
+        ]
+          .filter(Boolean)
+          .join('. '),
       );
     }
     for (const row of visits) {
@@ -521,16 +702,21 @@ export class CaseDeskService {
       add(
         row.createdAt,
         'PROMISE',
-        `Promise made: ${row.type}`,
+        `Promise made: ${plain(row.type).toLowerCase()}`,
         row.description,
       );
       for (const c of row.contacts ?? []) {
-        add(c.at, 'CONTACT', `${c.channel}: ${c.outcome}`, c.note);
+        add(
+          c.at,
+          'CONTACT',
+          `${plain(c.channel)}: ${plain(c.outcome).toLowerCase()}`,
+          c.note,
+        );
       }
       add(
         row.resolvedAt,
         'PROMISE',
-        `Promise ${row.status.toLowerCase()}: ${row.type}`,
+        `Promise ${row.status === 'RESOLVED' ? 'kept' : row.status.toLowerCase()}: ${plain(row.type).toLowerCase()}`,
         row.resolution,
       );
     }
@@ -538,7 +724,7 @@ export class CaseDeskService {
       add(
         row.recordedAt ?? row.createdAt,
         'MONEY',
-        `${row.kind === 'REFUND' ? 'Refunded' : 'Collected'} ${rupees(Math.abs(row.amount))} by ${row.method}`,
+        `${row.kind === 'REFUND' ? 'Refunded' : 'Collected'} ${rupees(Math.abs(row.amount))} by ${row.method === 'UPI' ? 'UPI' : row.method.toLowerCase()}`,
         row.reason ?? row.reference,
       );
     }
@@ -546,8 +732,9 @@ export class CaseDeskService {
       add(
         row.earnedAt,
         'PAY',
-        `Technician pay ₹${row.amount} (${row.type})`,
-        row.description,
+        `Technician pay ₹${row.amount} (${plain(row.type).toLowerCase()})`,
+        // Older rows carry the raw booking id in their text.
+        row.description?.replace(/\b[0-9a-f]{24}\b/g, 'this job'),
       );
     }
     for (const row of arrivals) {

@@ -215,7 +215,7 @@ Leaf modules (no feature imports): `Users`, `Gst`, `Leads`, `Offers`, `Services`
 ### 2.11 Feedback & recovery queue
 | | |
 |---|---|
-| Routes | customer `POST/GET /api/v1/user/bookings/:id/feedback`; admin `GET /api/v1/admin/feedback`, `GET admin/feedback-follow-ups`, `PATCH admin/feedback-follow-ups/:id` |
+| Routes | customer `POST/GET /api/v1/user/bookings/:id/feedback`; admin `GET /api/v1/admin/feedback` (also SUPPORT, own branch only), `GET admin/feedback-follow-ups`, `PATCH admin/feedback-follow-ups/:id` |
 | Files | `feedback/feedback.controller.ts`, `feedback/feedback.service.ts`, `feedback/schemas/{feedback,feedback-follow-up}.schema.ts`, `feedback/dtos/*` |
 | Rule | rating ≤2 or unresolved → FeedbackFollowUp (owner, due, resolution) |
 | Tests | `feedback/feedback.service.spec.ts` |
@@ -224,7 +224,7 @@ Leaf modules (no feature imports): `Users`, `Gst`, `Leads`, `Offers`, `Services`
 ### 2.12 Ops pending / overdue queue
 | | |
 |---|---|
-| Routes | `GET /api/v1/admin/ops/overdue`, `GET/PUT admin/ops/settings`, `PUT admin/ops/bookings/:id/pending-work` (parts wait = `opsPartsWait`) |
+| Routes | `GET /api/v1/admin/ops/overdue` (also DISPATCH, STORES, SUPPORT, own branch only), `GET/PUT admin/ops/settings`, `PUT admin/ops/bookings/:id/pending-work` (parts wait = `opsPartsWait`) |
 | Files | `ops/ops.controller.ts`, `ops/ops-queue.service.ts`, `ops/ops-settings.service.ts`, `ops/schemas/ops-settings.schema.ts`, `ops/dtos/*` |
 | Cron | `ops/ops-queue.scheduler.ts` (every 5 min) |
 | Used by | `admin/admin.service.ts` (dashboard counts) |

@@ -18,6 +18,20 @@ import {
   PayRequest,
   PayRequestSchema,
 } from '../pay/schemas/pay-request.schema';
+import { PayTerms, PayTermsSchema } from '../pay/schemas/pay-terms.schema';
+import { RateCard, RateCardSchema } from '../pay/schemas/rate-card.schema';
+import {
+  JobExpense,
+  JobExpenseSchema,
+} from '../stock/schemas/job-expense.schema';
+import {
+  PurchaseOrder,
+  PurchaseOrderSchema,
+} from '../stock/schemas/purchase-order.schema';
+import {
+  StockCount,
+  StockCountSchema,
+} from '../stock/schemas/stock-entry.schema';
 import { PeopleModule } from '../people/people.module';
 import {
   Settlement,
@@ -73,6 +87,11 @@ import { TechnicianEngineModule } from '../technician-engine/technician-engine.m
       { name: Settlement.name, schema: SettlementSchema },
       { name: FeedbackFollowUp.name, schema: FeedbackFollowUpSchema },
       { name: PayRequest.name, schema: PayRequestSchema },
+      { name: PayTerms.name, schema: PayTermsSchema },
+      { name: RateCard.name, schema: RateCardSchema },
+      { name: JobExpense.name, schema: JobExpenseSchema },
+      { name: PurchaseOrder.name, schema: PurchaseOrderSchema },
+      { name: StockCount.name, schema: StockCountSchema },
       { name: Visit.name, schema: VisitSchema },
       { name: User.name, schema: UserSchema },
       { name: SparePartUsage.name, schema: SparePartUsageSchema },

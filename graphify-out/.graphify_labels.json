@@ -1,6 +1,5 @@
 {
   "8": "package.json",
-  "15": "technician-schedule.ts",
   "19": "technician-engine.ts",
   "23": "@nestjs/swagger",
   "24": "admin.controller.ts",

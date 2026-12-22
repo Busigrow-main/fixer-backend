@@ -6,12 +6,14 @@ import {
   Put,
   Query,
   Req,
+  Request,
   UseGuards,
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import type { BranchScopedRequest } from '../auth/guards/branch-scope.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { RecordScopeGuard } from '../auth/guards/record-scope.guard';
@@ -39,10 +41,14 @@ export class OpsController {
     private readonly opsSettings: OpsSettingsService,
   ) {}
 
+  @Roles('ADMIN', 'DISPATCH', 'STORES', 'SUPPORT')
   @Get('overdue')
   @ApiOperation({ summary: 'List overdue / pending ops queue rows' })
-  listOverdue(@Query('reason') reason?: string) {
-    return this.opsQueue.listOverdue(reason);
+  listOverdue(
+    @Request() req: BranchScopedRequest,
+    @Query('reason') reason?: string,
+  ) {
+    return this.opsQueue.listOverdue(reason, req.branchScope?.branchIds);
   }
 
   @Get('settings')

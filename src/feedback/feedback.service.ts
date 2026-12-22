@@ -94,12 +94,7 @@ export class FeedbackService {
   ) {
     const filter: Record<string, unknown> = {};
     if (status) filter.status = status;
-    if (branchIds?.length)
-      filter.bookingId = {
-        $in: await this.bookingModel
-          .distinct('_id', branchFilter(branchIds))
-          .exec(),
-      };
+    Object.assign(filter, await this.inBranches(branchIds));
     const skip = (page - 1) * limit;
 
     const [data, total] = await Promise.all([
@@ -126,14 +121,23 @@ export class FeedbackService {
     return { data, total, page, limit };
   }
 
-  async listFeedback(page = 1, limit = 20) {
+  private async inBranches(branchIds?: unknown[]) {
+    if (!branchIds?.length) return {};
+    const ids = await this.bookingModel
+      .distinct('_id', branchFilter(branchIds))
+      .exec();
+    return { bookingId: { $in: ids } };
+  }
+
+  async listFeedback(page = 1, limit = 20, branchIds?: unknown[]) {
+    const filter = await this.inBranches(branchIds);
     const safePage = Math.max(1, page);
     const safeLimit = Math.min(100, Math.max(1, limit));
     const skip = (safePage - 1) * safeLimit;
 
     const [data, total] = await Promise.all([
       this.feedbackModel
-        .find()
+        .find(filter)
         .populate({ path: 'userId', select: 'fullName phone' })
         .populate({
           path: 'bookingId',
@@ -144,7 +148,7 @@ export class FeedbackService {
         .limit(safeLimit)
         .lean()
         .exec(),
-      this.feedbackModel.countDocuments().exec(),
+      this.feedbackModel.countDocuments(filter).exec(),
     ]);
 
     return { data, total, page: safePage, limit: safeLimit };

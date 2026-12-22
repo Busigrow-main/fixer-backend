@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
+import { branchFilter } from '../auth/guards/branch-scope.guard';
 import {
   Booking,
   BookingDocument,
@@ -61,13 +62,28 @@ export class OpsQueueService {
     private readonly opsSettings: OpsSettingsService,
   ) {}
 
-  async listOverdue(reason?: string): Promise<{
+  async listOverdue(
+    reason?: string,
+    branchIds?: unknown[],
+  ): Promise<{
     data: OpsOverdueRow[];
     total: number;
     thresholds: OpsThresholds;
   }> {
     const thresholds = await this.opsSettings.getThresholds();
-    const rows = await this.collectOverdueRows(thresholds);
+    let rows = await this.collectOverdueRows(thresholds);
+    if (branchIds?.length) {
+      const mine = await this.bookingModel
+        .distinct('_id', {
+          $and: [
+            { _id: { $in: rows.map((row) => row.bookingId) } },
+            branchFilter(branchIds),
+          ],
+        })
+        .exec();
+      const allowed = new Set(mine.map(String));
+      rows = rows.filter((row) => allowed.has(row.bookingId));
+    }
     const filtered =
       reason && reason !== 'ALL'
         ? rows.filter((row) => row.reason === reason)

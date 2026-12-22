@@ -163,6 +163,9 @@ describe('FeedbackService', () => {
     });
     const listed = await service.listFollowUps(1, 20, 'OPEN');
     expect(listed.total).toBe(1);
+    const elsewhere = [String(new Types.ObjectId())];
+    expect((await service.listFeedback(1, 20)).total).toBe(1);
+    expect((await service.listFeedback(1, 20, elsewhere)).total).toBe(0);
     const followUpId = String(listed.data[0]._id);
     const ownerId = new Types.ObjectId();
     const userModel = module.get<Model<any>>(getModelToken(User.name));

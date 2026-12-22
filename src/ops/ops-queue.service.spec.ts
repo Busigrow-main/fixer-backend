@@ -143,6 +143,19 @@ describe('OpsQueueService', () => {
       listed.data.find((row) => row.bookingId === String(unassigned._id))
         ?.ageMs,
     ).toBeGreaterThan(0);
+
+    // Office staff see only the jobs of their own branch.
+    const branchId = new Types.ObjectId();
+    await bookingModel.updateOne({ _id: visitBooking._id }, { branchId });
+    await bookingModel.updateOne(
+      { _id: unassigned._id },
+      { branchId: new Types.ObjectId() },
+    );
+    const mine = (
+      await service.listOverdue(undefined, [String(branchId)])
+    ).data.map((row) => row.bookingId);
+    expect(mine).toContain(String(visitBooking._id));
+    expect(mine).not.toContain(String(unassigned._id));
   });
 
   it('does not reset total job age when pending reason changes', async () => {
