@@ -116,6 +116,13 @@ export class CountDto {
   @IsString()
   @MaxLength(500)
   reason?: string;
+
+  /** Opening stock: what one unit cost. Only for a part with no known cost yet. */
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0.01)
+  @Max(MAX_RUPEES)
+  unitCost?: number;
 }
 
 export class ApproveDto {

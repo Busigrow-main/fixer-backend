@@ -73,6 +73,10 @@ export class StockCount {
   @Prop({ trim: true, maxlength: 500 })
   reason?: string;
 
+  /** Opening cost of one unit, for a part that had none. */
+  @Prop()
+  unitCostPaise?: number;
+
   @Prop({
     type: String,
     enum: ['MATCHED', 'PROPOSED', 'APPROVED', 'REJECTED'],

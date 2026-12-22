@@ -139,6 +139,22 @@ describe('stock and purchasing', () => {
     ).rejects.toThrow('already decided');
   });
 
+  it('an opening count gives a part its first cost, without a profit', async () => {
+    const id = await part({ stock: 2 });
+    const dto = {
+      sparePartId: id,
+      counted: 3,
+      reason: 'opening',
+      unitCost: 90,
+    };
+    const count = await stock.count(dto, ravi);
+    await stock.decideCount(String(count._id), true, meera);
+    expect(await read(id)).toMatchObject({ stock: 3, averageCostPaise: 9000 });
+    const [entry] = await stock.listEntries(id);
+    expect(entry.valuePaise).toBeUndefined();
+    await expect(stock.count(dto, ravi)).rejects.toThrow('already has');
+  });
+
   it('returns a faulty part to the supplier and gets a replacement', async () => {
     const id = await part({ quarantinedStock: 1, averageCostPaise: 42000 });
     const move = {

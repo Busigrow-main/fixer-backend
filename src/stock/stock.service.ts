@@ -419,8 +419,16 @@ export class StockService {
   }
 
   async count(dto: CountDto, userId: string) {
-    const part = await this.parts.findById(dto.sparePartId).lean().exec();
+    const part = await this.parts
+      .findById(dto.sparePartId)
+      .select('+averageCostPaise')
+      .lean()
+      .exec();
     if (!part) throw new NotFoundException('Spare part not found');
+    if (dto.unitCost && part.averageCostPaise !== undefined)
+      throw new BadRequestException(
+        'This part already has a purchase cost. Only a purchase can change it.',
+      );
     const expected = (Number(part.stock) || 0) + (part.reservedStock || 0);
     const difference = dto.counted - expected;
     if (difference && !dto.reason?.trim())
@@ -433,7 +441,8 @@ export class StockService {
       counted: dto.counted,
       difference,
       reason: dto.reason?.trim() || undefined,
-      status: difference ? 'PROPOSED' : 'MATCHED',
+      unitCostPaise: dto.unitCost ? paise(dto.unitCost) : undefined,
+      status: difference || dto.unitCost ? 'PROPOSED' : 'MATCHED',
       countedBy: new Types.ObjectId(userId),
     });
   }
@@ -454,17 +463,27 @@ export class StockService {
           throw new ForbiddenException(
             'Someone other than the person who counted must approve it',
           );
-        await this.move(
-          {
-            key: `COUNT:${id}`,
-            kind: 'COUNT',
-            sparePartId: count.sparePartId,
-            stockChange: count.difference,
-            reason: count.reason,
-            by,
-          },
-          session,
-        );
+        if (count.difference)
+          await this.move(
+            {
+              key: `COUNT:${id}`,
+              kind: 'COUNT',
+              sparePartId: count.sparePartId,
+              stockChange: count.difference,
+              reason: count.reason,
+              by,
+            },
+            session,
+          );
+        // After the move, so opening stock is never counted as profit.
+        if (count.unitCostPaise)
+          await this.parts
+            .updateOne(
+              { _id: count.sparePartId, averageCostPaise: { $exists: false } },
+              { $set: { averageCostPaise: count.unitCostPaise } },
+              { session },
+            )
+            .exec();
       }
       count.status = approve ? 'APPROVED' : 'REJECTED';
       count.decidedBy = by;
