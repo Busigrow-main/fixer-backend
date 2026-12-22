@@ -1,3 +1,4 @@
+import { offRota } from './technician-schedule.service';
 import {
   TechnicianEngineError,
   availabilityForJobEvent,
@@ -433,5 +434,31 @@ describe('technician schedule (pure)', () => {
         }),
       ).toMatch(/outside working hours/);
     });
+  });
+});
+
+describe('offRota', () => {
+  const at = (hm: string) => new Date(`2026-12-23T${hm}:00.000+05:30`);
+  const slot = (from: string, to: string) => ({ start: at(from), end: at(to) });
+  const work = {
+    kind: 'WORK' as const,
+    ...slot('09:00', '18:00'),
+    breaks: [slot('13:00', '14:00')],
+  };
+
+  it.each([
+    ['nothing published', null, slot('07:00', '08:00'), null],
+    ['inside the shift', work, slot('09:00', '13:00'), null],
+    ['right after the break', work, slot('14:00', '15:00'), null],
+    ['over the break', work, slot('12:30', '13:30'), 'ON_BREAK'],
+    ['past the end', work, slot('17:30', '18:30'), 'OUTSIDE_SHIFT'],
+    [
+      'on leave',
+      { ...work, kind: 'LEAVE' as const },
+      slot('10:00', '11:00'),
+      'LEAVE',
+    ],
+  ])('%s', (_name, shift, window, expected) => {
+    expect(offRota(shift, window)).toBe(expected);
   });
 });

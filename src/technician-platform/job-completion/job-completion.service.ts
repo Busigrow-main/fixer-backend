@@ -1,3 +1,4 @@
+import { PayService } from '../../pay/pay.service';
 import {
   BadRequestException,
   Injectable,
@@ -52,6 +53,7 @@ export class JobCompletionService {
     @InjectModel(Booking.name) private bookingModel: Model<BookingDocument>,
     @InjectModel(SparePartUsage.name)
     private sparePartUsageModel: Model<SparePartUsageDocument>,
+    private readonly pay: PayService,
   ) {}
 
   async generateOtp(jobId: string, technicianId: string) {
@@ -236,7 +238,14 @@ export class JobCompletionService {
       );
     }
     const visits = await this.visitsService.findByBooking(jobId);
+    const earnedAt = new Date();
+    // A retry keeps the rates of the first payment.
+    const pay = await this.pay.ratesFor(
+      technicianId,
+      booking.paidAt || earnedAt,
+    );
     const settlement = computeTechnicianSettlement({
+      rates: pay.rates,
       serviceTotal: invoice?.serviceTotal || 0,
       // The service line is first on the invoice whenever there is a service charge.
       serviceTaxPercent: invoice?.serviceTotal
@@ -249,7 +258,6 @@ export class JobCompletionService {
     // Payment status and every ledger line commit together or not at all.
     // Lines are keyed by sourceKey, so a retry after a crash adds only what
     // is missing and never pays a line twice.
-    const earnedAt = new Date();
     // Assigned inside the transaction callback (the cast stops TS narrowing it to null).
     let updated = null as BookingDocument | null;
     const session = await this.bookingModel.db.startSession();
@@ -288,6 +296,7 @@ export class JobCompletionService {
               bookingId: jobId,
               paymentMethod: method,
               earnedAt,
+              rateRef: pay.ref,
               lines: buildTechnicianPayoutLines(settlement, jobId).map(
                 (line) => ({
                   ...line,

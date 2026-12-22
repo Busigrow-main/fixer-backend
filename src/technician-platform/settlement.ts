@@ -14,6 +14,9 @@ export type SettlementPart = {
   warrantyCovered?: boolean;
 };
 
+/** Technician's share from a rate card, as fractions. */
+export type PayRates = { labour: number; parts: number };
+
 export type TechnicianSettlement = {
   customerTotal: number;
   /** Labour paid to the technician, before GST. */
@@ -61,6 +64,8 @@ export function collectPartsFromVisits(
  * - Service (+ additional) charges: 100% technician, before GST (GST is remitted)
  * - Fixxer inventory parts: 10% technician commission, 90% Fixxer
  * - Self-sourced parts: 100% technician (they supplied them), minus ₹100/line to Fixxer
+ *
+ * `rates` replaces the 100% and 10% when an approved rate card applies.
  */
 export function computeTechnicianSettlement(opts: {
   serviceTotal?: number;
@@ -68,7 +73,9 @@ export function computeTechnicianSettlement(opts: {
   parts?: SettlementPart[] | null;
   /** GST rate inside the service price; defaults to the Fixxer service rate. */
   serviceTaxPercent?: number | null;
+  rates?: PayRates;
 }): TechnicianSettlement {
+  const partsRate = opts.rates?.parts ?? INVENTORY_PART_COMMISSION_RATE;
   const serviceRate =
     Number.isFinite(Number(opts.serviceTaxPercent)) &&
     opts.serviceTaxPercent != null
@@ -113,17 +120,20 @@ export function computeTechnicianSettlement(opts: {
   selfPartsTotal = roundMoney(selfPartsTotal);
   selfPartFee = roundMoney(selfPartFee);
 
-  const inventoryCommission = roundMoney(
-    inventoryPartsTotal * INVENTORY_PART_COMMISSION_RATE,
-  );
+  const inventoryCommission = roundMoney(inventoryPartsTotal * partsRate);
   const inventoryToFixxer = roundMoney(
     inventoryPartsTotal - inventoryCommission,
   );
-  const technicianLabour = roundMoney(labour + additionalTotal - labourGst);
+  const labourBeforeGst = roundMoney(labour + additionalTotal - labourGst);
+  const technicianLabour = roundMoney(
+    labourBeforeGst * (opts.rates?.labour ?? 1),
+  );
   const technicianNet = roundMoney(
     technicianLabour + inventoryCommission + selfPartsTotal - selfPartFee,
   );
-  const fixxerNet = roundMoney(inventoryToFixxer + selfPartFee);
+  const fixxerNet = roundMoney(
+    inventoryToFixxer + selfPartFee + labourBeforeGst - technicianLabour,
+  );
   const customerTotal = roundMoney(
     labour + additionalTotal + inventoryPartsTotal + selfPartsTotal,
   );
@@ -135,7 +145,7 @@ export function computeTechnicianSettlement(opts: {
     additionalTotal,
     inventoryPartsTotal,
     inventoryCommission,
-    inventoryCommissionRate: INVENTORY_PART_COMMISSION_RATE,
+    inventoryCommissionRate: partsRate,
     inventoryToFixxer,
     selfPartsTotal,
     selfPartCount,
@@ -173,7 +183,7 @@ export function buildTechnicianPayoutLines(
       amount: settlement.inventoryCommission,
       type: 'PARTS',
       line: 'inv',
-      description: `10% inventory parts commission for ${bookingId}`,
+      description: `${roundMoney(settlement.inventoryCommissionRate * 100)}% inventory parts commission for ${bookingId}`,
     });
   }
   if (settlement.selfPartsTotal > 0) {
@@ -204,11 +214,15 @@ export function earningDisplayLabel(earning: {
   if (type === 'LABOUR') return 'Service charges';
   if (type === 'SELF_PART_FEE') return 'Outside-parts fee';
   if (type === 'PARTS') {
-    if (desc.includes('commission')) return 'Inventory commission (10%)';
+    if (desc.includes('commission')) {
+      const percent = desc.match(/^[\d.]+%/)?.[0] ?? '10%';
+      return `Inventory commission (${percent})`;
+    }
     if (desc.includes('self')) return 'Self-sourced parts';
     return 'Parts';
   }
   if (type === 'BONUS') return 'Bonus';
+  if (type === 'ADJUSTMENT') return 'Pay adjustment';
   if (type === 'JOINING_FEE_REFUND') return 'Joining fee refund';
   return type.replace(/_/g, ' ');
 }

@@ -67,6 +67,12 @@ export class ClockEvent {
     index: true,
   })
   review: 'NONE' | 'PENDING' | 'APPROVED' | 'REJECTED';
+
+  @Prop({ type: Types.ObjectId, ref: 'User' })
+  reviewedBy?: Types.ObjectId;
+
+  @Prop({ trim: true, maxlength: 500 })
+  reviewNote?: string;
 }
 
 export const ClockEventSchema = SchemaFactory.createForClass(ClockEvent);

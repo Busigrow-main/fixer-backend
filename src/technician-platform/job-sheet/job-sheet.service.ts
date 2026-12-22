@@ -1,3 +1,4 @@
+import { PayService } from '../../pay/pay.service';
 import {
   BadRequestException,
   ConflictException,
@@ -64,6 +65,7 @@ export class JobSheetService {
     private sparePartsService: SparePartsService,
     private warrantiesService: WarrantiesService,
     private customerAppliancesService: CustomerAppliancesService,
+    private readonly pay: PayService,
   ) {}
 
   async getJobSheet(jobId: string, technicianId: string) {
@@ -705,6 +707,7 @@ export class JobSheetService {
   }
 
   private async toSheetDto(booking: BookingDocument, visits: any[]) {
+    const pay = await this.pay.ratesFor(booking.technicianId, booking.paidAt);
     const chargeableSelf = visits.flatMap((v) =>
       (v.partsUsed || []).filter(
         (p: any) =>
@@ -740,6 +743,7 @@ export class JobSheetService {
         totalFee: chargeableSelf.length * SELF_PART_PLATFORM_FEE,
       },
       technicianSettlement: computeTechnicianSettlement({
+        rates: pay.rates,
         serviceTotal: booking.invoiceData?.serviceTotal || 0,
         additionalCharges: booking.invoiceData?.additionalCharges || [],
         parts: collectPartsFromVisits(visits),

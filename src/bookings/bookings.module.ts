@@ -1,3 +1,4 @@
+import { PayModule } from '../pay/pay.module';
 import { Module, forwardRef } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { BookingsController } from './bookings.controller';
@@ -36,6 +37,7 @@ import { BookingSlotShiftScheduler } from './booking-slot-shift.scheduler';
       { name: CasePromise.name, schema: CasePromiseSchema },
     ]),
     PeopleModule,
+    PayModule,
     WarrantiesModule,
     DispatchModule,
     forwardRef(() => VisitsModule),

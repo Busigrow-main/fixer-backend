@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { ClientSession, Model, Types } from 'mongoose';
 import { Booking, BookingDocument } from '../bookings/schemas/booking.schema';
@@ -6,6 +6,7 @@ import {
   Technician,
   TechnicianDocument,
 } from '../technicians/schemas/technician.schema';
+import { Shift, ShiftDocument } from '../people/schemas/shift.schema';
 import { TERMINAL_BOOKING_STATUSES } from './technician-engine';
 import {
   SLOT_HOLDING_STATUSES,
@@ -42,12 +43,31 @@ export interface SlotEligibility {
 
 export interface SlotCheck {
   conflicts: ScheduledJob[];
-  /** Technician is switched off (UNAVAILABLE) — treated as a clash the admin may override. */
+  /** Switched off (UNAVAILABLE), on leave, or outside the published shift — treated as a clash the admin may override. */
   technicianUnavailable: boolean;
+  offRota?: OffRota;
   /** Outside 8 AM – 9 PM — a soft limit, treated as a clash the admin may override. */
   outsideWorkingHours: boolean;
   nextFreeStart: Date | null;
   freeTechnicians: { _id: string; name: string }[];
+}
+
+export type OffRota = 'LEAVE' | 'OUTSIDE_SHIFT' | 'ON_BREAK' | null;
+
+/** Why a published day plan does not cover this slot; null when it does. */
+export function offRota(
+  shift: Pick<Shift, 'kind' | 'start' | 'end' | 'breaks'> | null | undefined,
+  window: SlotWindow,
+): OffRota {
+  if (!shift) return null; // nothing published, so nothing to go against
+  if (shift.kind === 'LEAVE') return 'LEAVE';
+  if (window.start < shift.start || window.end > shift.end)
+    return 'OUTSIDE_SHIFT';
+  return (shift.breaks ?? []).some(
+    (b) => window.start < b.end && window.end > b.start,
+  )
+    ? 'ON_BREAK'
+    : null;
 }
 
 /**
@@ -63,7 +83,31 @@ export class TechnicianScheduleService {
     private readonly bookingModel: Model<BookingDocument>,
     @InjectModel(Technician.name)
     private readonly technicianModel: Model<TechnicianDocument>,
+    @Optional()
+    @InjectModel(Shift.name)
+    private readonly shiftModel?: Model<ShiftDocument>,
   ) {}
+
+  /** Published plans for the IST day of `at`, by technician id. */
+  private async shiftsOn(
+    at: Date,
+    technicianIds: string[],
+    session?: ClientSession,
+  ) {
+    const rows = this.shiftModel
+      ? await this.shiftModel
+          .find({
+            localDate: serviceDayKey(at),
+            technicianId: {
+              $in: technicianIds.map((id) => new Types.ObjectId(id)),
+            },
+          })
+          .session(session ?? null)
+          .lean()
+          .exec()
+      : [];
+    return new Map(rows.map((row) => [String(row.technicianId), row]));
+  }
 
   private toJob(b: any): ScheduledJob {
     return {
@@ -150,13 +194,19 @@ export class TechnicianScheduleService {
       .map((t) => String(t._id))
       .filter((id) => id !== excludeTechnicianId);
     const busy = await this.holdingJobs(ids, window.start, window.end);
+    const shifts = await this.shiftsOn(window.start, ids);
     const busyIds = new Set(
       busy
         .filter((b) => String(b._id) !== excludeBookingId)
         .map((b) => String(b.technicianId)),
     );
     return staff
-      .filter((t) => ids.includes(String(t._id)) && !busyIds.has(String(t._id)))
+      .filter(
+        (t) =>
+          ids.includes(String(t._id)) &&
+          !busyIds.has(String(t._id)) &&
+          !offRota(shifts.get(String(t._id)), window),
+      )
       .map((t) => ({ _id: String(t._id), name: t.name }));
   }
 
@@ -180,7 +230,10 @@ export class TechnicianScheduleService {
       session,
     );
     const conflicts = slotConflicts(window, jobs, excludeBookingId);
-    const technicianUnavailable = tech?.availabilityStatus === 'UNAVAILABLE';
+    const shifts = await this.shiftsOn(window.start, [technicianId], session);
+    const rota = offRota(shifts.get(technicianId), window);
+    const technicianUnavailable =
+      tech?.availabilityStatus === 'UNAVAILABLE' || !!rota;
     const outsideWorkingHours = !isWithinWorkingHours(window);
     const clash = conflicts.length > 0 || technicianUnavailable;
     const nextAvailable =
@@ -190,6 +243,7 @@ export class TechnicianScheduleService {
     return {
       conflicts,
       technicianUnavailable,
+      offRota: rota,
       outsideWorkingHours,
       nextFreeStart: nextAvailable?.window.start ?? null,
       freeTechnicians: clash
@@ -311,6 +365,7 @@ export class TechnicianScheduleService {
     ]);
 
     const now = new Date();
+    const shifts = await this.shiftsOn(day, staffIds.map(String));
     const technicians = staff.map((t) => {
       const rows = scheduled.filter(
         (b) => String(b.technicianId) === String(t._id),
@@ -325,6 +380,7 @@ export class TechnicianScheduleService {
         name: t.name,
         phone: t.phone,
         availabilityStatus: t.availabilityStatus,
+        shift: shifts.get(String(t._id)) ?? null,
         bookings: rows.map((b) => ({
           ...b,
           overflow: overflowIds.has(String(b._id)),

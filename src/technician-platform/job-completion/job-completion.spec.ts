@@ -1,3 +1,4 @@
+import { PayModule } from '../../pay/pay.module';
 import { Test, TestingModule } from '@nestjs/testing';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { MongooseModule, getModelToken } from '@nestjs/mongoose';
@@ -99,6 +100,7 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
     module = await Test.createTestingModule({
       imports: [
         MongooseModule.forRoot(mongod.getUri()),
+        PayModule,
         MongooseModule.forFeature([
           { name: Booking.name, schema: BookingSchema },
           { name: Service.name, schema: ServiceSchema },

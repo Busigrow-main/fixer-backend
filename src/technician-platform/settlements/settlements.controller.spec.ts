@@ -1,3 +1,7 @@
+import {
+  PayRequest,
+  PayRequestSchema,
+} from '../../pay/schemas/pay-request.schema';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthGuard } from '@nestjs/passport';
@@ -50,6 +54,7 @@ describe('SettlementsController API', () => {
         MoneyModule,
         MongooseModule.forFeature([
           { name: Earning.name, schema: EarningSchema },
+          { name: PayRequest.name, schema: PayRequestSchema },
           { name: Settlement.name, schema: SettlementSchema },
           { name: SettlementItem.name, schema: SettlementItemSchema },
           { name: Technician.name, schema: TechnicianSchema },

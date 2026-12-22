@@ -76,6 +76,7 @@ import {
 import { LIVE_JOB_STATUSES } from '../technician-engine/technician-engine';
 import { assertValidCalendarDate } from '../common/calendar-date';
 import { GstService } from '../gst/gst.service';
+import { PayService } from '../pay/pay.service';
 import { PeopleService } from '../people/people.service';
 import {
   allocateGrossDiscount,
@@ -171,7 +172,14 @@ export class BookingsService {
     @InjectModel(CasePromise.name)
     private casePromiseModel?: Model<CasePromiseDocument>,
     @Optional() private people?: PeopleService,
+    @Optional() private pay?: PayService,
   ) {}
+
+  private async payRates(booking: { technicianId?: unknown; paidAt?: Date }) {
+    // technicianId may be populated.
+    const ref = booking.technicianId as { _id?: unknown } | undefined;
+    return (await this.pay?.ratesFor(ref?._id ?? ref, booking.paidAt))?.rates;
+  }
 
   /** Save the booking contact number on a Google account that has no phone yet. */
   private async attachBookingPhoneToUser(
@@ -511,6 +519,7 @@ export class BookingsService {
     );
 
     const technicianSettlement = computeTechnicianSettlement({
+      rates: await this.payRates(booking as any),
       serviceTotal: (booking as any).invoiceData?.serviceTotal || 0,
       additionalCharges: (booking as any).invoiceData?.additionalCharges || [],
       parts: collectPartsFromVisits(visitsPlain),
@@ -2072,6 +2081,7 @@ export class BookingsService {
       message: describeSlotClash(check),
       conflicts: check.conflicts,
       technicianUnavailable: check.technicianUnavailable,
+      offRota: check.offRota ?? null,
       outsideWorkingHours: check.outsideWorkingHours,
       nextFreeStart: check.nextFreeStart,
       freeTechnicians: check.freeTechnicians,
@@ -2878,6 +2888,7 @@ export class BookingsService {
     const totalAmount = gst.totalAmount;
 
     const settlement = computeTechnicianSettlement({
+      rates: await this.payRates(booking as any),
       serviceTotal,
       serviceTaxPercent: serviceRate,
       additionalCharges,

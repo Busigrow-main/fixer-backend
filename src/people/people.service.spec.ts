@@ -5,6 +5,8 @@ import { ShiftSchema } from './schemas/shift.schema';
 import { AvailabilitySchema } from './schemas/availability.schema';
 import { ClockEventSchema } from './schemas/clock-event.schema';
 import { TimesheetSchema } from './schemas/timesheet.schema';
+import { BookingSchema } from '../bookings/schemas/booking.schema';
+import { TechnicianSchema } from '../technicians/schemas/technician.schema';
 import { EarningSchema } from '../technician-platform/schemas/earning.schema';
 
 describe('PeopleService (shadow)', () => {
@@ -31,6 +33,8 @@ describe('PeopleService (shadow)', () => {
       conn.model('ClockEvent', ClockEventSchema) as any,
       timesheetModel as any,
       earningModel as any,
+      conn.model('Technician', TechnicianSchema) as any,
+      conn.model('Booking', BookingSchema) as any,
     );
   });
 
@@ -262,6 +266,102 @@ describe('PeopleService (shadow)', () => {
       expect(
         workedMinutes([row('BREAK_END', '09:00'), row('OUT', '10:00')]).minutes,
       ).toBe(0);
+    });
+  });
+
+  describe('shifts, leave and rejected punches', () => {
+    const admin = String(new Types.ObjectId());
+    const at = (hm: string) => new Date(`${day}T${hm}:00.000+05:30`);
+    const iso = (hm: string) => at(hm).toISOString();
+    let staff: Types.ObjectId;
+
+    beforeEach(async () => {
+      staff = new Types.ObjectId();
+      await conn.collection('technicians').insertOne({
+        _id: staff,
+        phone: String(staff),
+        employmentType: 'FIXXER_STAFF',
+      });
+    });
+
+    it('publishes a day, replaces it, and names the jobs leave would break', async () => {
+      await conn.collection('bookings').insertOne({
+        technicianId: staff,
+        status: 'ASSIGNED',
+        scheduledStart: at('11:00'),
+        scheduledEnd: at('12:00'),
+      });
+      const work = await service.publishShift(
+        {
+          technicianId: String(staff),
+          localDate: day,
+          kind: 'WORK',
+          start: iso('09:00'),
+          end: iso('18:00'),
+          breaks: [{ start: iso('13:00'), end: iso('14:00') }],
+        },
+        admin,
+      );
+      expect(work.jobsToMove).toHaveLength(0);
+      const leave = await service.publishShift(
+        { technicianId: String(staff), localDate: day, kind: 'LEAVE' },
+        admin,
+      );
+      expect(leave.jobsToMove).toHaveLength(1);
+      const saved = await service.shifts(day, day);
+      expect(saved.filter((s) => s.technicianId.equals(staff))).toHaveLength(1);
+    });
+
+    it.each([
+      ['ends before it starts', iso('18:00'), iso('09:00'), []],
+      ['runs into the next day', iso('09:00'), '2026-12-19T01:00:00+05:30', []],
+      [
+        'has a break outside the shift',
+        iso('09:00'),
+        iso('12:00'),
+        [{ start: iso('13:00'), end: iso('14:00') }],
+      ],
+    ])('anti case: refuses a shift that %s', async (_n, start, end, breaks) => {
+      await expect(
+        service.publishShift(
+          {
+            technicianId: String(staff),
+            localDate: day,
+            kind: 'WORK',
+            start,
+            end,
+            breaks,
+          },
+          admin,
+        ),
+      ).rejects.toThrow('Each time must end after it starts');
+    });
+
+    it('a rejected punch leaves the hours but stays on record', async () => {
+      const punch = (type: 'IN' | 'OUT', hm: string) =>
+        service.recordEvent({
+          eventId: `${String(staff)}:${type}:${hm}`,
+          technicianId: String(staff),
+          type,
+          capturedAt: at(hm),
+          source: 'ADMIN_FALLBACK',
+        });
+      await punch('IN', '09:00');
+      const wrong = await punch('OUT', '20:00');
+      await punch('OUT', '17:00');
+      await service.rejectPunch(String(wrong.event._id), 'Left at 5', admin);
+      const { timesheets, events } = await service.attendance(day);
+      const sheet = timesheets.find((t) => t.technicianId.equals(staff))!;
+      expect(sheet.totalMinutes).toBe(480);
+      expect(events.filter((e) => e.technicianId.equals(staff))).toHaveLength(
+        3,
+      );
+
+      await service.approveTimesheet(String(sheet._id));
+      await service.lockTimesheet(String(sheet._id));
+      await expect(
+        service.rejectPunch(String(wrong.event._id), 'Again', admin),
+      ).rejects.toThrow('locked');
     });
   });
 });

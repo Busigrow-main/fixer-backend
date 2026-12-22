@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { ClientSession, Model, Types } from 'mongoose';
-import { Earning, EarningDocument } from '../schemas/earning.schema';
+import { Earning, EarningDocument, RateRef } from '../schemas/earning.schema';
 import { earningDisplayLabel } from '../settlement';
 
 @Injectable()
@@ -58,6 +58,7 @@ export class EarningsService {
       bookingId: string;
       paymentMethod: string;
       earnedAt: Date;
+      rateRef?: RateRef;
       lines: Array<{
         sourceKey: string;
         amount: number;
@@ -82,6 +83,7 @@ export class EarningsService {
               paymentMethod: data.paymentMethod,
               description: line.description,
               earnedAt: data.earnedAt,
+              ...(data.rateRef ? { rateRef: data.rateRef } : {}),
             },
           },
           upsert: true,
@@ -105,13 +107,13 @@ export class EarningsService {
     else from.setHours(0, 0, 0, 0);
 
     const [totals, byType] = await Promise.all([
-      this.earningModel.aggregate([
+      this.earningModel.aggregate<{ total: number; count: number }>([
         { $match: { technicianId: techObjectId, earnedAt: { $gte: from } } },
         {
           $group: { _id: null, total: { $sum: '$amount' }, count: { $sum: 1 } },
         },
       ]),
-      this.earningModel.aggregate([
+      this.earningModel.aggregate<{ _id: string; total: number }>([
         { $match: { technicianId: techObjectId, earnedAt: { $gte: from } } },
         { $group: { _id: '$type', total: { $sum: '$amount' } } },
       ]),
@@ -119,7 +121,7 @@ export class EarningsService {
 
     const typeMap = Object.fromEntries(
       byType.map((row) => [row._id, row.total]),
-    );
+    ) as Partial<Record<string, number>>;
     return {
       period,
       total: totals[0]?.total || 0,
@@ -128,7 +130,10 @@ export class EarningsService {
         labour: typeMap.LABOUR || 0,
         parts: typeMap.PARTS || 0,
         fees: typeMap.SELF_PART_FEE || 0,
-        other: (typeMap.BONUS || 0) + (typeMap.JOINING_FEE_REFUND || 0),
+        other:
+          (typeMap.BONUS || 0) +
+          (typeMap.JOINING_FEE_REFUND || 0) +
+          (typeMap.ADJUSTMENT || 0),
       },
     };
   }

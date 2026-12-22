@@ -358,6 +358,16 @@ export class ErpService {
         }
         if (tech?.availabilityStatus === 'UNAVAILABLE') {
           blockers.push('Assigned technician is marked unavailable');
+        } else if (booking.scheduledStart && booking.scheduledEnd) {
+          const check = await this.schedule.checkSlot(
+            technicianId,
+            { start: booking.scheduledStart, end: booking.scheduledEnd },
+            bookingId,
+          );
+          if (check.offRota)
+            blockers.push(
+              'Assigned technician is unavailable: slot is outside their shift',
+            );
         }
       }
     }

@@ -1,5 +1,10 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { Booking, BookingSchema } from '../bookings/schemas/booking.schema';
+import {
+  Technician,
+  TechnicianSchema,
+} from '../technicians/schemas/technician.schema';
 import { PeopleController } from './people.controller';
 import { PeopleService } from './people.service';
 import { Shift, ShiftSchema } from './schemas/shift.schema';
@@ -26,6 +31,8 @@ import {
       { name: ClockEvent.name, schema: ClockEventSchema },
       { name: Timesheet.name, schema: TimesheetSchema },
       { name: Earning.name, schema: EarningSchema },
+      { name: Technician.name, schema: TechnicianSchema },
+      { name: Booking.name, schema: BookingSchema },
     ]),
   ],
   controllers: [PeopleController],

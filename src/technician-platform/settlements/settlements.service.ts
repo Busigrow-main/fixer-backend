@@ -1,4 +1,8 @@
 import {
+  PayRequest,
+  PayRequestDocument,
+} from '../../pay/schemas/pay-request.schema';
+import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
@@ -107,6 +111,8 @@ export class SettlementsService {
     @InjectModel(Earning.name)
     private readonly earningModel: Model<EarningDocument>,
     private readonly money: MoneyService,
+    @InjectModel(PayRequest.name)
+    private readonly payRequestModel: Model<PayRequestDocument>,
   ) {}
 
   async prepareAll(
@@ -128,7 +134,13 @@ export class SettlementsService {
     const window = windowForBusinessDate(settlementDate);
     const technicianIds = await this.earningModel
       .distinct('technicianId', {
-        earnedAt: { $gte: window.startAt, $lt: window.cutoffAt },
+        $or: [
+          { earnedAt: { $gte: window.startAt, $lt: window.cutoffAt } },
+          {
+            _id: { $in: await this.waitingEarningIds() },
+            earnedAt: { $lt: window.cutoffAt },
+          },
+        ],
       })
       .exec();
     const prepared = [];
@@ -165,6 +177,38 @@ export class SettlementsService {
       settlements: prepared,
       errors,
     };
+  }
+
+  /**
+   * Older lines still owed: released by a rejected batch, or freed by a decided
+   * dispute. Their technician gets a batch even on a day with no new work.
+   */
+  private async waitingEarningIds() {
+    const [released, decided, disputed] = await Promise.all([
+      this.settlementItemModel
+        .distinct('earningId', {
+          claimStatus: SettlementItemClaimStatus.RELEASED,
+        })
+        .exec(),
+      this.payRequestModel
+        .distinct('earningId', { status: { $ne: 'OPEN' } })
+        .exec(),
+      this.payRequestModel.distinct('earningId', { status: 'OPEN' }).exec(),
+    ]);
+    const candidates = [...released, ...decided];
+    const claimed = await this.settlementItemModel
+      .distinct('earningId', {
+        earningId: { $in: candidates },
+        claimStatus: {
+          $in: [
+            SettlementItemClaimStatus.CLAIMED,
+            SettlementItemClaimStatus.FINALIZED,
+          ],
+        },
+      })
+      .exec();
+    const skip = new Set([...claimed, ...disputed].map(String));
+    return candidates.filter((id) => id && !skip.has(String(id)));
   }
 
   async prepareTechnician(
@@ -412,10 +456,23 @@ export class SettlementsService {
         claimStatus: SettlementItemClaimStatus.RELEASED,
       })
       .exec();
+    // A disputed line waits for the decision, then joins the next batch.
+    const disputes = await this.payRequestModel
+      .find({ technicianId })
+      .select({ earningId: 1, status: 1 })
+      .lean()
+      .exec();
+    const open = disputes.filter((row) => row.status === 'OPEN');
+    const lineIds = (rows: typeof disputes) =>
+      rows.flatMap((row) => (row.earningId ? [row.earningId] : []));
+    const heldIds = lineIds(open);
+    const decidedIds = lineIds(disputes.filter((row) => row.status !== 'OPEN'));
     const earnings = await this.earningModel
       .find({
         technicianId,
+        _id: { $nin: heldIds },
         $or: [
+          { _id: { $in: decidedIds }, earnedAt: { $lt: cutoffAt } },
           { earnedAt: { $gte: startAt, $lt: cutoffAt } },
           { _id: { $in: releasedIds }, earnedAt: { $lt: cutoffAt } },
         ],

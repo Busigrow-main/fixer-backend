@@ -42,6 +42,10 @@ export class PayRequest {
   @Prop({ type: Types.ObjectId, required: true })
   raisedBy: Types.ObjectId;
 
+  /** Who set the amount; they cannot approve it. */
+  @Prop({ type: Types.ObjectId, ref: 'User' })
+  proposedBy?: Types.ObjectId;
+
   @Prop({
     type: String,
     enum: ['OPEN', 'APPROVED', 'REJECTED'],

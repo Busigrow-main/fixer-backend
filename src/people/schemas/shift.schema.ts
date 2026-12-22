@@ -14,8 +14,8 @@ export class ShiftBreak {
 export const ShiftBreakSchema = SchemaFactory.createForClass(ShiftBreak);
 
 /**
- * Shadow people model (S13): published work/leave windows for a technician day.
- * Not used for pay yet — Gate 2 wires timesheets to earnings.
+ * The published plan for one technician day: working hours with breaks, or leave.
+ * Slots outside it warn the dispatcher. Never used for pay.
  */
 @Schema({ timestamps: true, collection: 'people_shifts' })
 export class Shift {
@@ -54,5 +54,5 @@ export class Shift {
 }
 
 export const ShiftSchema = SchemaFactory.createForClass(Shift);
-ShiftSchema.index({ technicianId: 1, localDate: 1 });
+ShiftSchema.index({ technicianId: 1, localDate: 1 }, { unique: true });
 ShiftSchema.index({ branchId: 1, localDate: 1 });

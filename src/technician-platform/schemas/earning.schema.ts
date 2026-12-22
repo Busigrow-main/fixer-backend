@@ -3,6 +3,20 @@ import { Document, Types } from 'mongoose';
 
 export type EarningDocument = Earning & Document;
 
+/** The pay rule that produced a line. */
+@Schema({ _id: false })
+export class RateRef {
+  @Prop({ type: String, enum: ['LEGACY_V1', 'RATE_CARD'], required: true })
+  kind: 'LEGACY_V1' | 'RATE_CARD';
+
+  @Prop({ type: Types.ObjectId })
+  id?: Types.ObjectId;
+
+  @Prop()
+  version?: number;
+}
+export const RateRefSchema = SchemaFactory.createForClass(RateRef);
+
 @Schema({ timestamps: true })
 export class Earning {
   @Prop({
@@ -21,7 +35,14 @@ export class Earning {
 
   @Prop({
     required: true,
-    enum: ['LABOUR', 'PARTS', 'BONUS', 'JOINING_FEE_REFUND', 'SELF_PART_FEE'],
+    enum: [
+      'LABOUR',
+      'PARTS',
+      'BONUS',
+      'JOINING_FEE_REFUND',
+      'SELF_PART_FEE',
+      'ADJUSTMENT',
+    ],
   })
   type: string;
 
@@ -41,6 +62,13 @@ export class Earning {
    */
   @Prop()
   sourceKey?: string;
+
+  @Prop({ type: RateRefSchema })
+  rateRef?: RateRef;
+
+  /** On an ADJUSTMENT: the line it corrects. That line is never edited. */
+  @Prop({ type: Types.ObjectId, ref: 'Earning' })
+  correctsId?: Types.ObjectId;
 }
 
 export const EarningSchema = SchemaFactory.createForClass(Earning);

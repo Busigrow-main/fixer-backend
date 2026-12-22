@@ -8,6 +8,10 @@ import {
   SettlementItemSchema,
 } from './schemas/settlement-item.schema';
 
+import {
+  PayRequest,
+  PayRequestSchema,
+} from '../../pay/schemas/pay-request.schema';
 import { MoneyModule } from '../../money/money.module';
 import { Earning, EarningSchema } from '../schemas/earning.schema';
 import { SettlementsService } from './settlements.service';
@@ -18,6 +22,7 @@ import { SettlementScheduler } from './settlement.scheduler';
   imports: [
     MoneyModule,
     MongooseModule.forFeature([
+      { name: PayRequest.name, schema: PayRequestSchema },
       { name: Settlement.name, schema: SettlementSchema },
       { name: SettlementItem.name, schema: SettlementItemSchema },
       { name: Earning.name, schema: EarningSchema },

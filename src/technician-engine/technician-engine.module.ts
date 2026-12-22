@@ -6,6 +6,7 @@ import {
   Technician,
   TechnicianSchema,
 } from '../technicians/schemas/technician.schema';
+import { Shift, ShiftSchema } from '../people/schemas/shift.schema';
 import { TechnicianEngineService } from './technician-engine.service';
 import { TechnicianScheduleService } from './technician-schedule.service';
 
@@ -19,6 +20,7 @@ import { TechnicianScheduleService } from './technician-schedule.service';
     MongooseModule.forFeature([
       { name: Booking.name, schema: BookingSchema },
       { name: Technician.name, schema: TechnicianSchema },
+      { name: Shift.name, schema: ShiftSchema },
     ]),
   ],
   providers: [TechnicianEngineService, TechnicianScheduleService],

@@ -16,7 +16,12 @@ import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { JWT_AUTH } from '../common/swagger';
-import { AdminPunchDto, CorrectTimesheetDto } from './people.dto';
+import {
+  AdminPunchDto,
+  CorrectTimesheetDto,
+  PublishShiftDto,
+  RejectPunchDto,
+} from './people.dto';
 import { PeopleService } from './people.service';
 
 @ApiTags('People')
@@ -66,6 +71,32 @@ export class PeopleController {
       source: 'ADMIN_FALLBACK',
       recordedBy: req.user.userId,
     });
+  }
+
+  @Put('clock-events/:id/reject')
+  rejectPunch(
+    @Param('id') id: string,
+    @Body() body: RejectPunchDto,
+    @Request() req: { user: { userId: string } },
+  ) {
+    return this.peopleService.rejectPunch(
+      id,
+      body.reason.trim(),
+      req.user.userId,
+    );
+  }
+
+  @Get('shifts')
+  shifts(@Query('from') from: string, @Query('to') to: string) {
+    return this.peopleService.shifts(from, to);
+  }
+
+  @Put('shifts')
+  publishShift(
+    @Body() body: PublishShiftDto,
+    @Request() req: { user: { userId: string } },
+  ) {
+    return this.peopleService.publishShift(body, req.user.userId);
   }
 
   @Put('timesheets/:id/correct')

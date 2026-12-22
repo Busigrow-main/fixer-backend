@@ -16,6 +16,12 @@ import {
   ClockEventDocument,
   ClockEventType,
 } from './schemas/clock-event.schema';
+import { Booking, BookingDocument } from '../bookings/schemas/booking.schema';
+import { offRota } from '../technician-engine/technician-schedule.service';
+import {
+  Technician,
+  TechnicianDocument,
+} from '../technicians/schemas/technician.schema';
 import { isValidCalendarDate } from '../common/calendar-date';
 import { Timesheet, TimesheetDocument } from './schemas/timesheet.schema';
 import {
@@ -28,6 +34,8 @@ import {
 } from '../technician-engine/technician-schedule';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** A punch received later than this was made offline. */
+const OFFLINE_AFTER_MS = 10 * 60 * 1000;
 const PUNCHES: ClockEventType[] = ['IN', 'OUT', 'BREAK_START', 'BREAK_END'];
 
 /** IST calendar day; today when omitted, refused when it is not a real date. */
@@ -107,6 +115,10 @@ export class PeopleService {
     private readonly timesheetModel: Model<TimesheetDocument>,
     @InjectModel(Earning.name)
     private readonly earningModel: Model<EarningDocument>,
+    @InjectModel(Technician.name)
+    private readonly technicianModel: Model<TechnicianDocument>,
+    @InjectModel(Booking.name)
+    private readonly bookingModel: Model<BookingDocument>,
   ) {}
 
   /** Shadow status for ops: counts only, so admin can see the module is live. */
@@ -174,8 +186,12 @@ export class PeopleService {
               ? new Types.ObjectId(event.recordedBy)
               : undefined,
             receivedAt: new Date(),
-            // Typed in by an admin, so a supervisor confirms it with the timesheet.
-            review: event.source === 'ADMIN_FALLBACK' ? 'PENDING' : 'NONE',
+            // Typed in by an admin, or sent long after it happened: a supervisor checks it.
+            review:
+              event.source === 'ADMIN_FALLBACK' ||
+              Date.now() - event.capturedAt.getTime() > OFFLINE_AFTER_MS
+                ? 'PENDING'
+                : 'NONE',
           },
         },
         { upsert: true, returnDocument: 'after' },
@@ -201,6 +217,7 @@ export class PeopleService {
       .find({
         technicianId,
         type: { $in: PUNCHES },
+        review: { $ne: 'REJECTED' },
         capturedAt: { $gte: from, $lt: to },
       })
       .lean()
@@ -227,25 +244,188 @@ export class PeopleService {
     }
   }
 
+  /** Leave a wrong punch out of the hours. It stays on record. */
+  async rejectPunch(id: string, reason: string, adminId: string) {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new NotFoundException('Punch not found');
+    }
+    const punch = await this.clockEventModel.findById(id).exec();
+    if (!punch || !PUNCHES.includes(punch.type)) {
+      throw new NotFoundException('Punch not found');
+    }
+    const sheet = await this.timesheetModel
+      .findOne({
+        technicianId: punch.technicianId,
+        localDate: serviceDayKey(punch.capturedAt),
+      })
+      .exec();
+    if (sheet?.status === 'LOCKED') {
+      throw new ConflictException(
+        'That day is locked. Add a correction instead.',
+      );
+    }
+    punch.review = 'REJECTED';
+    punch.reviewedBy = new Types.ObjectId(adminId);
+    punch.reviewNote = reason;
+    await punch.save();
+    return this.refreshTimesheet(punch.technicianId, punch.capturedAt);
+  }
+
+  /** ISO windows inside one IST day, in order, none overlapping. */
+  private windows(
+    rows: { start: string; end: string }[],
+    from: Date,
+    to: Date,
+  ) {
+    const parsed = rows
+      .map((row) => ({ start: new Date(row.start), end: new Date(row.end) }))
+      .sort((a, b) => a.start.getTime() - b.start.getTime());
+    parsed.forEach((row, i) => {
+      if (
+        !(row.start < row.end) ||
+        row.start < from ||
+        row.end > to ||
+        (i > 0 && row.start < parsed[i - 1].end)
+      ) {
+        throw new BadRequestException(
+          'Each time must end after it starts, stay within the day and not overlap another',
+        );
+      }
+    });
+    return parsed;
+  }
+
+  /**
+   * Publish one technician day: working hours with breaks, or leave. Publishing
+   * again replaces that day. Jobs already booked are returned, never moved.
+   */
+  async publishShift(
+    dto: {
+      technicianId: string;
+      localDate: string;
+      kind: 'WORK' | 'LEAVE';
+      start?: string;
+      end?: string;
+      breaks?: { start: string; end: string }[];
+    },
+    adminId: string,
+  ) {
+    const { date, from, to } = istDayRange(dto.localDate);
+    const technicianId = new Types.ObjectId(dto.technicianId);
+    const technician = await this.technicianModel
+      .findById(technicianId, { employmentType: 1 })
+      .lean()
+      .exec();
+    if (technician?.employmentType !== 'FIXXER_STAFF') {
+      throw new BadRequestException('Shifts are for Fixxer staff');
+    }
+    const [hours] =
+      dto.kind === 'WORK'
+        ? this.windows([{ start: dto.start!, end: dto.end! }], from, to)
+        : [{ start: from, end: to }];
+    const breaks =
+      dto.kind === 'WORK'
+        ? this.windows(dto.breaks ?? [], hours.start, hours.end)
+        : [];
+    const shift = await this.shiftModel
+      .findOneAndUpdate(
+        { technicianId, localDate: date },
+        {
+          $set: {
+            kind: dto.kind,
+            ...hours,
+            breaks,
+            publishedAt: new Date(),
+            publishedBy: new Types.ObjectId(adminId),
+          },
+        },
+        { upsert: true, returnDocument: 'after', runValidators: true },
+      )
+      .lean()
+      .exec();
+    const jobs = await this.bookingModel
+      .find(
+        {
+          technicianId,
+          status: { $in: ['ASSIGNED', 'EN_ROUTE', 'IN_PROGRESS'] },
+          scheduledStart: { $lt: to },
+          scheduledEnd: { $gt: from },
+        },
+        { scheduledStart: 1, scheduledEnd: 1 },
+      )
+      .lean<{ _id: unknown; scheduledStart: Date; scheduledEnd: Date }[]>()
+      .exec();
+    return {
+      shift,
+      jobsToMove: jobs.filter((job) =>
+        offRota(shift, { start: job.scheduledStart, end: job.scheduledEnd }),
+      ),
+    };
+  }
+
+  /** Published days from one IST day to another, at most 31. */
+  async shifts(fromDate: string, toDate: string) {
+    const { from } = istDayRange(fromDate);
+    const { to } = istDayRange(toDate);
+    if (to <= from || to.getTime() - from.getTime() > 31 * DAY_MS) {
+      throw new BadRequestException('Choose between 1 and 31 days');
+    }
+    return this.shiftModel
+      .find({ localDate: { $gte: fromDate, $lte: toDate } })
+      .sort({ localDate: 1 })
+      .lean()
+      .exec();
+  }
+
+  /** A partner says when they are free. Declaring again replaces that day. */
+  async declareAvailability(
+    technicianId: string,
+    localDate: string,
+    windows: { start: string; end: string }[],
+  ) {
+    const { date, from, to } = istDayRange(localDate);
+    return this.availabilityModel
+      .findOneAndUpdate(
+        { technicianId: new Types.ObjectId(technicianId), localDate: date },
+        {
+          $set: {
+            windows: this.windows(windows, from, to),
+            declaredAt: new Date(),
+          },
+        },
+        { upsert: true, returnDocument: 'after' },
+      )
+      .lean()
+      .exec();
+  }
+
   /** Everyone's hours and punches for one IST day. */
   async attendance(dateParam?: string) {
     const { date, from, to } = istDayRange(dateParam);
-    const [timesheets, events] = await Promise.all([
+    const [timesheets, events, shifts, availability] = await Promise.all([
       this.timesheetModel.find({ localDate: date }).lean().exec(),
       this.clockEventModel
         .find({ capturedAt: { $gte: from, $lt: to } })
         .sort({ capturedAt: 1 })
         .lean()
         .exec(),
+      this.shiftModel.find({ localDate: date }).lean().exec(),
+      this.availabilityModel.find({ localDate: date }).lean().exec(),
     ]);
     return {
       date,
       events,
+      shifts,
+      availability,
       timesheets: timesheets.map((sheet) => ({
         ...sheet,
         totalMinutes: this.totalMinutes(sheet),
         open: workedMinutes(
-          events.filter((e) => e.technicianId.equals(sheet.technicianId)),
+          events.filter(
+            (e) =>
+              e.technicianId.equals(sheet.technicianId) &&
+              e.review !== 'REJECTED',
+          ),
         ).open,
       })),
     };
@@ -302,6 +482,7 @@ export class PeopleService {
     const { from, to } = istDayRange(sheet.localDate);
     const dayEvents = {
       technicianId: sheet.technicianId,
+      review: { $ne: 'REJECTED' },
       capturedAt: { $gte: from, $lt: to },
     };
     const events = await this.clockEventModel.find(dayEvents).lean().exec();

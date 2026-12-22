@@ -1,3 +1,7 @@
+import {
+  PayRequest,
+  PayRequestSchema,
+} from '../../pay/schemas/pay-request.schema';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Test, TestingModule } from '@nestjs/testing';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
@@ -61,6 +65,7 @@ describe('SettlementsService', () => {
         MongooseModule.forRoot(mongod.getUri()),
         MongooseModule.forFeature([
           { name: Earning.name, schema: EarningSchema },
+          { name: PayRequest.name, schema: PayRequestSchema },
           { name: Settlement.name, schema: SettlementSchema },
           { name: SettlementItem.name, schema: SettlementItemSchema },
           { name: Receipt.name, schema: ReceiptSchema },
