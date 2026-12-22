@@ -57,8 +57,12 @@ WarrantySchema.index(
   { serialNumber: 1 },
   {
     unique: true,
-    sparse: true,
-    partialFilterExpression: { type: 'PART', status: 'ACTIVE' },
+    // MongoDB refuses `sparse` with a partial filter, so the filter skips blanks.
+    partialFilterExpression: {
+      type: 'PART',
+      status: 'ACTIVE',
+      serialNumber: { $gt: '' },
+    },
     name: 'warranty_active_part_serial_unique',
   },
 );

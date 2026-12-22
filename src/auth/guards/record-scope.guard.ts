@@ -29,6 +29,17 @@ const RECORDS = [
     viaBooking: true,
   },
   {
+    path: /\/visits\/booking\/:bookingId(\/|$)/,
+    param: 'bookingId',
+    collection: 'bookings',
+  },
+  {
+    path: /\/visits\/:id(\/|$)/,
+    param: 'id',
+    collection: 'visits',
+    viaBooking: true,
+  },
+  {
     path: /\/feedback-follow-ups\/:id(\/|$)/,
     param: 'id',
     collection: 'feedbackfollowups',

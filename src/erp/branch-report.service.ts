@@ -74,6 +74,10 @@ type JobRow = {
 };
 
 /** What the jobs of a period earned after direct costs. All money in paise. */
+/** Ids are stored as given: panel-made visits hold text, app-made ones ObjectIds. */
+const eitherForm = (ids: Types.ObjectId[]) =>
+  ids.flatMap((id) => [id, String(id)]);
+
 @Injectable()
 export class BranchReportService {
   constructor(
@@ -135,7 +139,7 @@ export class BranchReportService {
       .lean()
       .exec();
     const ids = bookings.map((b) => b._id);
-    const byJob = { bookingId: { $in: ids } };
+    const byJob = { bookingId: { $in: eitherForm(ids) } };
     const [visits, earnings, refunds, expenses, consumables, followUps] =
       await Promise.all([
         this.visits.find(byJob).lean().exec(),
@@ -155,11 +159,13 @@ export class BranchReportService {
           .find({ ...byJob, kind: 'CONSUMABLE' })
           .lean()
           .exec(),
-        this.bookings.distinct('parentId', { parentId: { $in: ids } }).exec(),
+        this.bookings
+          .distinct('parentId', { parentId: { $in: eitherForm(ids) } })
+          .exec(),
       ]);
     const usages = await this.usages
       .find({
-        visitId: { $in: visits.map((v) => v._id) },
+        visitId: { $in: eitherForm(visits.map((v) => v._id)) },
         isThirdParty: { $ne: true },
       })
       .select('visitId quantity +unitCostPaise')
