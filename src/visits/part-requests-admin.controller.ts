@@ -15,6 +15,8 @@ import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import type { BranchScopedRequest } from '../auth/guards/branch-scope.guard';
+import { RecordScopeGuard } from '../auth/guards/record-scope.guard';
 import { JWT_AUTH } from '../common/swagger';
 import {
   AdminCreatePartRequestDto,
@@ -28,8 +30,8 @@ import { TechnicianPartRequestsService } from './technician-part-requests.servic
 @ApiTags('Admin technician part requests')
 @ApiBearerAuth(JWT_AUTH)
 @Controller('api/v1/admin/part-requests')
-@UseGuards(AuthGuard('jwt'), RolesGuard)
-@Roles('ADMIN')
+@UseGuards(AuthGuard('jwt'), RolesGuard, RecordScopeGuard)
+@Roles('ADMIN', 'STORES')
 @UsePipes(
   new ValidationPipe({
     whitelist: true,
@@ -44,6 +46,7 @@ export class AdminPartRequestsController {
 
   @Get()
   list(
+    @Req() request: BranchScopedRequest,
     @Query('status') status?: string,
     @Query('page') page = '1',
     @Query('limit') limit = '20',
@@ -52,6 +55,7 @@ export class AdminPartRequestsController {
       status,
       Number(page),
       Number(limit),
+      request.branchScope?.branchIds,
     );
   }
 

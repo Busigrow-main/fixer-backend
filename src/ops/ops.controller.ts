@@ -14,6 +14,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { RecordScopeGuard } from '../auth/guards/record-scope.guard';
 import { JWT_AUTH } from '../common/swagger';
 import { UpdateOpsPendingWorkDto } from './dtos/update-ops-pending-work.dto';
 import { UpdateOpsSettingsDto } from './dtos/update-ops-settings.dto';
@@ -22,7 +23,7 @@ import { OpsSettingsService } from './ops-settings.service';
 
 @ApiTags('Ops')
 @ApiBearerAuth(JWT_AUTH)
-@UseGuards(AuthGuard('jwt'), RolesGuard)
+@UseGuards(AuthGuard('jwt'), RolesGuard, RecordScopeGuard)
 @Roles('ADMIN')
 @UsePipes(
   new ValidationPipe({
@@ -59,6 +60,7 @@ export class OpsController {
     });
   }
 
+  @Roles('ADMIN', 'DISPATCH', 'STORES', 'SUPPORT')
   @Put('bookings/:id/pending-work')
   @ApiOperation({
     summary:

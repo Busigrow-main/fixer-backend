@@ -15,6 +15,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { RecordScopeGuard } from '../auth/guards/record-scope.guard';
 import { JWT_AUTH } from '../common/swagger';
 import {
   CreatePayRequestDto,
@@ -28,7 +29,7 @@ type AdminRequest = { user: { userId: string } };
 
 @ApiTags('Pay')
 @ApiBearerAuth(JWT_AUTH)
-@UseGuards(AuthGuard('jwt'), RolesGuard)
+@UseGuards(AuthGuard('jwt'), RolesGuard, RecordScopeGuard)
 @Roles('ADMIN', 'FINANCE')
 @UsePipes(
   new ValidationPipe({

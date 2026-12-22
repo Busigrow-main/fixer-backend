@@ -1,3 +1,4 @@
+import { branchFilter } from '../auth/guards/branch-scope.guard';
 import {
   BadRequestException,
   ConflictException,
@@ -172,7 +173,12 @@ export class TechnicianPartRequestsService {
     return { data, total, page, limit, totalPages: Math.ceil(total / limit) };
   }
 
-  async listForAdmin(status?: string, pageRaw = 1, limitRaw = 20) {
+  async listForAdmin(
+    status?: string,
+    pageRaw = 1,
+    limitRaw = 20,
+    branchIds?: unknown[],
+  ) {
     const { page, limit } = this.pagination(pageRaw, limitRaw);
     if (
       status &&
@@ -188,7 +194,18 @@ export class TechnicianPartRequestsService {
     ) {
       throw new BadRequestException('Invalid part request status');
     }
-    const filter = status ? { status } : {};
+    const filter = {
+      ...(status ? { status } : {}),
+      ...(branchIds?.length
+        ? {
+            bookingId: {
+              $in: await this.bookingModel
+                .distinct('_id', branchFilter(branchIds))
+                .exec(),
+            },
+          }
+        : {}),
+    };
     const [data, total] = await Promise.all([
       this.requestModel
         .find(filter)

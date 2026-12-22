@@ -34,6 +34,10 @@ export class UsersService {
     return this.userModel.findById(id).exec();
   }
 
+  async findByIdWithPassword(id: string): Promise<UserDocument | null> {
+    return this.userModel.findById(id).select('+passwordHash').exec();
+  }
+
   async create(userData: Partial<User>): Promise<UserDocument> {
     try {
       return await new this.userModel(userData).save();
@@ -90,7 +94,11 @@ export class UsersService {
     const user = await this.userModel
       .findByIdAndUpdate(
         id,
-        { role },
+        // Old sessions may predate a password, so a role change ends them.
+        {
+          role,
+          sessionsValidFrom: new Date(Math.floor(Date.now() / 1000) * 1000),
+        },
         { returnDocument: 'after', select: '-passwordHash' },
       )
       .exec();

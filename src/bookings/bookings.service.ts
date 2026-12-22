@@ -76,6 +76,7 @@ import {
 import { LIVE_JOB_STATUSES } from '../technician-engine/technician-engine';
 import { assertValidCalendarDate } from '../common/calendar-date';
 import { GstService } from '../gst/gst.service';
+import { branchFilter } from '../auth/guards/branch-scope.guard';
 import { PayService } from '../pay/pay.service';
 import { PeopleService } from '../people/people.service';
 import {
@@ -709,8 +710,9 @@ export class BookingsService {
     search?: string,
     fromDate?: string,
     toDate?: string,
+    branchIds?: unknown[],
   ): Promise<{ data: Booking[]; total: number }> {
-    const filter: any = {};
+    const filter: any = { ...branchFilter(branchIds) };
 
     if (status && status !== 'ALL') {
       if (status === 'NEEDS_ASSIGNMENT') {

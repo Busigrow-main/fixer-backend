@@ -1,3 +1,4 @@
+import { StaffModule } from './staff/staff.module';
 import { PayModule } from './pay/pay.module';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
@@ -60,6 +61,7 @@ import { PeopleModule } from './people/people.module';
     CasePromiseModule,
     PeopleModule,
     PayModule,
+    StaffModule,
   ],
   controllers: [AppController],
   providers: [AppService],

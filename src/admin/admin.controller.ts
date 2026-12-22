@@ -17,6 +17,9 @@ import { AuthGuard } from '@nestjs/passport';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { STAFF_ROLES } from '../auth/staff-roles';
+import type { BranchScopedRequest } from '../auth/guards/branch-scope.guard';
+import { RecordScopeGuard } from '../auth/guards/record-scope.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { AdminService } from './admin.service';
 import { SparePartsService } from '../spare-parts/spare-parts.service';
@@ -77,7 +80,7 @@ function excelCellValue(cell: ExcelJS.Cell): unknown {
 
 @ApiTags('Admin')
 @ApiBearerAuth(JWT_AUTH)
-@UseGuards(AuthGuard('jwt'), RolesGuard)
+@UseGuards(AuthGuard('jwt'), RolesGuard, RecordScopeGuard)
 @Roles('ADMIN')
 @Controller('api/v1/admin')
 export class AdminController {
@@ -196,6 +199,7 @@ export class AdminController {
   }
 
   // ─── Bookings (paginated) ─────────────────────────────────
+  @Roles('ADMIN', ...STAFF_ROLES)
   @Get('bookings')
   async getBookings(
     @Query('page') page = '1',
@@ -206,6 +210,7 @@ export class AdminController {
     @Query('search') search?: string,
     @Query('fromDate') fromDate?: string,
     @Query('toDate') toDate?: string,
+    @Req() req?: BranchScopedRequest,
   ) {
     return this.bookingsService.findAllForAdmin(
       parseInt(page),
@@ -216,32 +221,49 @@ export class AdminController {
       search,
       fromDate,
       toDate,
+      req?.branchScope?.branchIds,
     );
   }
 
   /** Unclaimed jobs escalated after 10 minutes — admin must assign. */
+  @Roles('ADMIN', ...STAFF_ROLES)
   @Get('bookings/needs-assignment')
   async getNeedsAssignment(
     @Query('page') page = '1',
     @Query('limit') limit = '20',
+    @Req() req?: BranchScopedRequest,
   ) {
     return this.bookingsService.findAllForAdmin(
       parseInt(page),
       parseInt(limit),
       'NEEDS_ASSIGNMENT',
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      req?.branchScope?.branchIds,
     );
   }
 
   /** Completed/paid jobs waiting on supervisor quality review. */
+  @Roles('ADMIN', 'SUPERVISOR')
   @Get('bookings/awaiting-review')
   async getAwaitingReview(
     @Query('page') page = '1',
     @Query('limit') limit = '20',
+    @Req() req?: BranchScopedRequest,
   ) {
     return this.bookingsService.findAllForAdmin(
       parseInt(page),
       parseInt(limit),
       'AWAITING_REVIEW',
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      req?.branchScope?.branchIds,
     );
   }
 
@@ -283,11 +305,13 @@ export class AdminController {
     res.send(csvRows.join('\n'));
   }
 
+  @Roles('ADMIN', ...STAFF_ROLES)
   @Get('bookings/:id')
   async getBooking(@Param('id') id: string) {
     return this.bookingsService.findOne(id);
   }
 
+  @Roles('ADMIN', 'DISPATCH')
   @Put('bookings/:id/status')
   @ApiOperation({ summary: 'Update booking status' })
   async updateBookingStatus(
@@ -308,6 +332,7 @@ export class AdminController {
     );
   }
 
+  @Roles('ADMIN', 'DISPATCH')
   @Put('bookings/:id/assign')
   @ApiOperation({ summary: 'Assign a technician to a booking' })
   async assignTechnician(
@@ -343,6 +368,7 @@ export class AdminController {
     );
   }
 
+  @Roles('ADMIN', 'DISPATCH')
   @Put('bookings/:id/slot')
   @ApiOperation({
     summary: 'Change the time slot of a not-started Fixxer-staff booking',
@@ -368,14 +394,22 @@ export class AdminController {
   }
 
   // ─── Fixxer staff schedule ────────────────────────────────
+  @Roles('ADMIN', 'DISPATCH')
   @Get('schedule')
   @ApiOperation({
     summary: 'Day board: staff technicians, their slots, unassigned bookings',
   })
-  async getDaySchedule(@Query('date') date?: string) {
-    return this.technicianSchedule.daySchedule(parseServiceDay(date));
+  async getDaySchedule(
+    @Req() req: BranchScopedRequest,
+    @Query('date') date?: string,
+  ) {
+    return this.technicianSchedule.daySchedule(
+      parseServiceDay(date),
+      req.branchScope?.branchIds,
+    );
   }
 
+  @Roles('ADMIN', 'DISPATCH')
   @Get('schedule/free-technicians')
   @ApiOperation({
     summary: 'Fixxer staff free for the whole window [start, end)',
@@ -397,6 +431,7 @@ export class AdminController {
     );
   }
 
+  @Roles('ADMIN', 'DISPATCH')
   @Get('schedule/check')
   @ApiOperation({
     summary: 'Clash check for one technician + window (no write)',
@@ -421,6 +456,7 @@ export class AdminController {
     );
   }
 
+  @Roles('ADMIN', 'DISPATCH')
   @Get('schedule/technicians/:id/free-slots')
   @ApiOperation({
     summary: 'Free gaps (8 AM–9 PM IST) that fit `duration` minutes',
@@ -443,6 +479,7 @@ export class AdminController {
     );
   }
 
+  @Roles('ADMIN', 'DISPATCH')
   @Post('bookings/:id/arrival')
   @ApiOperation({
     summary: 'Record when the staff technician reached the site',
@@ -458,6 +495,7 @@ export class AdminController {
     });
   }
 
+  @Roles('ADMIN', 'DISPATCH')
   @Put('bookings/:id/unassign')
   @ApiOperation({
     summary: 'Remove the technician from a booking without a replacement',
@@ -469,6 +507,7 @@ export class AdminController {
     });
   }
 
+  @Roles('ADMIN', ...STAFF_ROLES)
   @Get('bookings/:id/change-history')
   @ApiOperation({
     summary: 'List append-only change history for a booking (admin only)',
@@ -477,6 +516,7 @@ export class AdminController {
     return this.bookingsService.getChangeHistory(id);
   }
 
+  @Roles('ADMIN', ...STAFF_ROLES)
   @Post('bookings/:id/notes')
   @ApiOperation({ summary: 'Add an admin note to a booking' })
   async addBookingNote(@Param('id') id: string, @Body() body: NoteDto) {
@@ -531,6 +571,7 @@ export class AdminController {
     });
   }
 
+  @Roles('ADMIN', 'SUPERVISOR')
   @Put('bookings/:id/quality-review')
   @ApiOperation({
     summary:
@@ -549,6 +590,7 @@ export class AdminController {
     );
   }
 
+  @Roles('ADMIN', 'SUPERVISOR')
   @Post('bookings/:id/corrective')
   @ApiOperation({
     summary:
@@ -558,6 +600,7 @@ export class AdminController {
     return this.bookingsService.createCorrectiveBooking(id);
   }
 
+  @Roles('ADMIN', ...STAFF_ROLES)
   @Get('bookings/:id/warranties')
   async getBookingWarranties(@Param('id') id: string) {
     return this.warrantiesService.findByBooking(id);

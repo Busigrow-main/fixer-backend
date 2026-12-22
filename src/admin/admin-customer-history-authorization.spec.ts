@@ -1,6 +1,7 @@
 import { ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AdminController } from './admin.controller';
+import { RecordScopeGuard } from '../auth/guards/record-scope.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { ROLES_KEY } from '../auth/decorators/roles.decorator';
 
@@ -10,7 +11,8 @@ describe('admin customer history authorization', () => {
       '__guards__',
       AdminController,
     ) as Function[];
-    expect(guards).toHaveLength(2);
+    expect(guards).toHaveLength(3);
+    expect(guards).toContain(RecordScopeGuard);
     expect(guards).toContain(RolesGuard);
     expect(Reflect.getMetadata(ROLES_KEY, AdminController)).toEqual(['ADMIN']);
   });

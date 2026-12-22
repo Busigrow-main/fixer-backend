@@ -406,9 +406,9 @@ export class MoneyService {
     );
   }
 
-  listHandovers() {
+  listHandovers(scope: Record<string, unknown> = {}) {
     return this.handoverModel
-      .find()
+      .find(scope)
       .sort({ createdAt: -1 })
       .limit(LIST_LIMIT)
       .populate('technicianId', 'name phone')

@@ -25,7 +25,10 @@ export class User {
   @Prop({ type: [{ label: String, zip: String, text: String }], default: [] })
   savedAddresses: Record<string, any>[];
 
-  @Prop({ default: 'CUSTOMER', enum: ['CUSTOMER', 'ADMIN', 'TECHNICIAN'] })
+  @Prop({
+    default: 'CUSTOMER',
+    enum: ['CUSTOMER', 'ADMIN', 'TECHNICIAN', 'STAFF'],
+  })
   role: string;
 
   /** ERP staff roles (Gate 0 branch scope). ADMIN with no branches stays super-admin. */
@@ -35,6 +38,10 @@ export class User {
   /** Branches this user is scoped to (Gate 0 branch scope). Empty = all branches for super-admin. */
   @Prop({ type: [Types.ObjectId], default: [], index: true })
   branchIds: Types.ObjectId[];
+
+  /** Tokens issued before this are refused. Set when access or password changes. */
+  @Prop()
+  sessionsValidFrom?: Date;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);

@@ -72,9 +72,30 @@ export class AuthService {
       (await bcrypt.compare(pass, user.passwordHash)) ||
       (pass === defaultPass && !this.isPrivileged(user));
     if (!ok) return null;
+    // Accounts given access since 22 Dec 2026 need a password of their own. Older
+    // admins on the default can still get in to change it.
+    if (
+      pass === defaultPass &&
+      this.isPrivileged(user) &&
+      user.sessionsValidFrom
+    )
+      return null;
 
     const { passwordHash, ...result } = user.toObject();
     return result;
+  }
+
+  /** Change your own password. Signs out every other session. */
+  async changePassword(userId: string, current: string, next: string) {
+    const user = await this.usersService.findByIdWithPassword(userId);
+    if (!user || !(await bcrypt.compare(current, user.passwordHash)))
+      throw new BadRequestException('Current password is wrong');
+    if (next === current || next === this.defaultCustomerPassword())
+      throw new BadRequestException('Choose a different password');
+    user.passwordHash = await bcrypt.hash(next, 10);
+    user.sessionsValidFrom = new Date(Math.floor(Date.now() / 1000) * 1000);
+    await user.save();
+    return this.login(user);
   }
 
   async login(user: any) {

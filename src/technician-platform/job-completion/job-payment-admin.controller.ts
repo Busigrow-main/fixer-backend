@@ -19,6 +19,7 @@ import {
 } from 'class-validator';
 import { Roles } from '../../auth/decorators/roles.decorator';
 import { RolesGuard } from '../../auth/guards/roles.guard';
+import { RecordScopeGuard } from '../../auth/guards/record-scope.guard';
 import { JWT_AUTH } from '../../common/swagger';
 import { PaymentDto } from '../../money/money.dto';
 import { JobCompletionService } from './job-completion.service';
@@ -42,8 +43,8 @@ export class RecordPaymentDto extends PaymentDto {
 @ApiTags('Admin receipts')
 @ApiBearerAuth(JWT_AUTH)
 @Controller('api/v1/admin/bookings')
-@UseGuards(AuthGuard('jwt'), RolesGuard)
-@Roles('ADMIN')
+@UseGuards(AuthGuard('jwt'), RolesGuard, RecordScopeGuard)
+@Roles('ADMIN', 'FINANCE')
 @UsePipes(
   new ValidationPipe({
     whitelist: true,

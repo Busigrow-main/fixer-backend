@@ -14,11 +14,16 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: { sub?: string; phone?: string; role?: string }) {
+  async validate(payload: { sub?: string; iat?: number }) {
     const id = payload?.sub ? String(payload.sub) : '';
     if (!id) throw new UnauthorizedException();
     const user = await this.usersService.findById(id);
     if (!user) throw new UnauthorizedException();
+    if (
+      user.sessionsValidFrom &&
+      (payload.iat ?? 0) * 1000 < user.sessionsValidFrom.getTime()
+    )
+      throw new UnauthorizedException('Sign in again');
     return {
       userId: String(user._id),
       phone: user.phone,

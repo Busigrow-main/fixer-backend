@@ -14,7 +14,9 @@ import {
 import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../auth/decorators/roles.decorator';
+import type { BranchScopedRequest } from '../auth/guards/branch-scope.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { RecordScopeGuard } from '../auth/guards/record-scope.guard';
 import { JWT_AUTH } from '../common/swagger';
 import { FeedbackFollowUpQueryDto } from './dtos/feedback-follow-up-query.dto';
 import { SubmitFeedbackDto } from './dtos/submit-feedback.dto';
@@ -60,18 +62,24 @@ export class FeedbackController {
     return this.feedbackService.listFeedback(query.page, query.limit);
   }
 
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SUPPORT')
+  @UseGuards(RecordScopeGuard)
   @Get('admin/feedback-follow-ups')
   @ApiOperation({ summary: 'List unhappy-customer recovery follow-ups' })
-  listFollowUps(@Query() query: FeedbackFollowUpQueryDto) {
+  listFollowUps(
+    @Query() query: FeedbackFollowUpQueryDto,
+    @Request() req: BranchScopedRequest,
+  ) {
     return this.feedbackService.listFollowUps(
       query.page,
       query.limit,
       query.status,
+      req.branchScope?.branchIds,
     );
   }
 
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SUPPORT')
+  @UseGuards(RecordScopeGuard)
   @Patch('admin/feedback-follow-ups/:id')
   @ApiOperation({
     summary: 'Assign owner, due date, or resolve a feedback follow-up',

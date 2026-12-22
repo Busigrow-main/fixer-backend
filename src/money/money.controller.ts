@@ -15,6 +15,12 @@ import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { STAFF_ROLES } from '../auth/staff-roles';
+import {
+  branchFilter,
+  type BranchScopedRequest,
+} from '../auth/guards/branch-scope.guard';
+import { RecordScopeGuard } from '../auth/guards/record-scope.guard';
 import { JWT_AUTH } from '../common/swagger';
 import {
   AcceptHandoverDto,
@@ -33,8 +39,8 @@ const toPaise = (rupees: number) => Math.round(rupees * 100);
 @ApiTags('Admin money')
 @ApiBearerAuth(JWT_AUTH)
 @Controller('api/v1/admin')
-@UseGuards(AuthGuard('jwt'), RolesGuard)
-@Roles('ADMIN')
+@UseGuards(AuthGuard('jwt'), RolesGuard, RecordScopeGuard)
+@Roles('ADMIN', 'FINANCE')
 @UsePipes(
   new ValidationPipe({
     whitelist: true,
@@ -45,6 +51,7 @@ const toPaise = (rupees: number) => Math.round(rupees * 100);
 export class MoneyController {
   constructor(private readonly money: MoneyService) {}
 
+  @Roles('ADMIN', ...STAFF_ROLES)
   @Get('bookings/:id/receipts')
   receipts(@Param('id') id: string) {
     return this.money.listForBooking(id);
@@ -64,11 +71,13 @@ export class MoneyController {
     );
   }
 
+  @Roles('ADMIN', 'BRANCH_OWNER', 'FINANCE')
   @Get('cash-handovers')
-  async handovers() {
+  async handovers(@Request() req: BranchScopedRequest) {
+    const scope = branchFilter(req.branchScope?.branchIds);
     const [cashInHand, handovers] = await Promise.all([
-      this.money.cashInHand(),
-      this.money.listHandovers(),
+      this.money.cashInHand(scope),
+      this.money.listHandovers(scope),
     ]);
     return { cashInHand, handovers };
   }

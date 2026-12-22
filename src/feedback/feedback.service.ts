@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { branchFilter } from '../auth/guards/branch-scope.guard';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Booking, BookingDocument } from '../bookings/schemas/booking.schema';
@@ -85,9 +86,20 @@ export class FeedbackService {
     return feedback;
   }
 
-  async listFollowUps(page = 1, limit = 20, status?: string) {
+  async listFollowUps(
+    page = 1,
+    limit = 20,
+    status?: string,
+    branchIds?: unknown[],
+  ) {
     const filter: Record<string, unknown> = {};
     if (status) filter.status = status;
+    if (branchIds?.length)
+      filter.bookingId = {
+        $in: await this.bookingModel
+          .distinct('_id', branchFilter(branchIds))
+          .exec(),
+      };
     const skip = (page - 1) * limit;
 
     const [data, total] = await Promise.all([

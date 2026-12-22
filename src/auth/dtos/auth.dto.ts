@@ -1,3 +1,4 @@
+import { IsString, MaxLength, MinLength } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class RegisterDto {
@@ -60,4 +61,17 @@ export class GoogleLoginDto {
 export class AuthTokenResponseDto {
   @ApiProperty()
   access_token: string;
+}
+
+export class ChangePasswordDto {
+  @ApiProperty()
+  @IsString()
+  currentPassword: string;
+
+  // bcrypt ignores everything past 72 bytes.
+  @ApiProperty()
+  @IsString()
+  @MinLength(10)
+  @MaxLength(72)
+  newPassword: string;
 }

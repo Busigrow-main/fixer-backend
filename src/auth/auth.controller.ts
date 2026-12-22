@@ -5,6 +5,7 @@ import {
   UseGuards,
   Body,
   Get,
+  ValidationPipe,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { QuickLoginRateLimitGuard } from './guards/quick-login-rate-limit.guard';
@@ -20,6 +21,7 @@ import { UsersService } from '../users/users.service';
 import { JWT_AUTH } from '../common/swagger';
 import {
   AuthTokenResponseDto,
+  ChangePasswordDto,
   GoogleLoginDto,
   LoginDto,
   QuickLoginDto,
@@ -93,6 +95,22 @@ export class AuthController {
   @ApiOkResponse({ type: AuthTokenResponseDto })
   async login(@Request() req: any) {
     return this.authService.login(req.user);
+  }
+
+  @UseGuards(AuthGuard('jwt'))
+  @Post('change-password')
+  @ApiBearerAuth(JWT_AUTH)
+  @ApiOperation({ summary: 'Change your own password and get a new JWT' })
+  @ApiOkResponse({ type: AuthTokenResponseDto })
+  changePassword(
+    @Request() req: { user: { userId: string } },
+    @Body(new ValidationPipe({ whitelist: true })) body: ChangePasswordDto,
+  ) {
+    return this.authService.changePassword(
+      req.user.userId,
+      body.currentPassword,
+      body.newPassword,
+    );
   }
 
   @UseGuards(AuthGuard('jwt'))

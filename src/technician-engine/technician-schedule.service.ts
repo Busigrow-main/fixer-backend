@@ -1,6 +1,7 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { ClientSession, Model, Types } from 'mongoose';
+import { branchFilter } from '../auth/guards/branch-scope.guard';
 import { Booking, BookingDocument } from '../bookings/schemas/booking.schema';
 import {
   Technician,
@@ -295,7 +296,8 @@ export class TechnicianScheduleService {
    * overrun rule would leave past 9 PM, and the day's unassigned bookings (by the
    * customer's preferred date).
    */
-  async daySchedule(day: Date) {
+  async daySchedule(day: Date, branchIds?: unknown[]) {
+    const branch = branchFilter(branchIds);
     const dayKey = serviceDayKey(day);
     const { from, to } = this.dayRange(day);
     const staff = await this.technicianModel
@@ -314,6 +316,7 @@ export class TechnicianScheduleService {
     const todayKey = serviceDayKey(new Date());
     const isToday = dayKey === todayKey;
     const unassignedFilter: Record<string, unknown> = {
+      ...branch,
       technicianId: null,
       status: { $nin: [...TERMINAL_BOOKING_STATUSES] },
       // Today also shows the backlog: no preferred day, or a preferred day already past.
@@ -332,6 +335,7 @@ export class TechnicianScheduleService {
     const [scheduled, unassigned, needsTime] = await Promise.all([
       this.bookingModel
         .find({
+          ...branch,
           technicianId: { $in: staffIds },
           scheduledStart: { $lt: to },
           scheduledEnd: { $gt: from },
@@ -352,6 +356,7 @@ export class TechnicianScheduleService {
       // Staff jobs with no slot (e.g. assigned before scheduling existed): any date.
       this.bookingModel
         .find({
+          ...branch,
           technicianId: { $in: staffIds },
           status: { $in: [...SLOT_HOLDING_STATUSES] },
           scheduledStart: null,

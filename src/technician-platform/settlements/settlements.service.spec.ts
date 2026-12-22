@@ -740,9 +740,10 @@ describe('SettlementsService', () => {
     });
   });
 
-  it('restricts settlement operations to administrators', () => {
+  it('restricts settlement operations to administrators and finance', () => {
     expect(Reflect.getMetadata(ROLES_KEY, SettlementsController)).toEqual([
       'ADMIN',
+      'FINANCE',
     ]);
   });
 });

@@ -15,6 +15,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { RecordScopeGuard } from '../auth/guards/record-scope.guard';
 import { JWT_AUTH } from '../common/swagger';
 import {
   AdminPunchDto,
@@ -26,8 +27,8 @@ import { PeopleService } from './people.service';
 
 @ApiTags('People')
 @ApiBearerAuth(JWT_AUTH)
-@UseGuards(AuthGuard('jwt'), RolesGuard)
-@Roles('ADMIN')
+@UseGuards(AuthGuard('jwt'), RolesGuard, RecordScopeGuard)
+@Roles('ADMIN', 'SUPERVISOR')
 @UsePipes(
   new ValidationPipe({
     whitelist: true,
@@ -45,12 +46,14 @@ export class PeopleController {
   }
 
   /** S17: timesheets vs earnings for one IST day. Read-only. */
+  @Roles('ADMIN', 'BRANCH_OWNER', 'SUPERVISOR', 'FINANCE')
   @Get('pay-run-shadow')
   @ApiQuery({ name: 'date', required: false, description: 'IST YYYY-MM-DD' })
   shadowPayRun(@Query('date') date?: string) {
     return this.peopleService.shadowPayRun(date);
   }
 
+  @Roles('ADMIN', 'BRANCH_OWNER', 'SUPERVISOR', 'DISPATCH')
   @Get('attendance')
   @ApiQuery({ name: 'date', required: false, description: 'IST YYYY-MM-DD' })
   attendance(@Query('date') date?: string) {
@@ -86,6 +89,7 @@ export class PeopleController {
     );
   }
 
+  @Roles('ADMIN', 'BRANCH_OWNER', 'SUPERVISOR', 'DISPATCH')
   @Get('shifts')
   shifts(@Query('from') from: string, @Query('to') to: string) {
     return this.peopleService.shifts(from, to);
