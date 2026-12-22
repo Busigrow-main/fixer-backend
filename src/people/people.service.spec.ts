@@ -1,30 +1,49 @@
 import { MongoMemoryServer } from 'mongodb-memory-server';
-import mongoose from 'mongoose';
+import mongoose, { Types } from 'mongoose';
 import { PeopleService } from './people.service';
 import { ShiftSchema } from './schemas/shift.schema';
 import { AvailabilitySchema } from './schemas/availability.schema';
 import { ClockEventSchema } from './schemas/clock-event.schema';
 import { TimesheetSchema } from './schemas/timesheet.schema';
+import { EarningSchema } from '../technician-platform/schemas/earning.schema';
 
 describe('PeopleService (shadow)', () => {
   let mongod: MongoMemoryServer;
   let conn: mongoose.Connection;
   let service: PeopleService;
+  let timesheetModel: mongoose.Model<any>;
+  let earningModel: mongoose.Model<any>;
+
+  const techA = new Types.ObjectId();
+  const techB = new Types.ObjectId();
+  const day = '2026-12-18';
+  const dayStart = new Date(`${day}T00:00:00.000+05:30`);
+  const dayMid = new Date(`${day}T12:00:00.000+05:30`);
 
   beforeAll(async () => {
     mongod = await MongoMemoryServer.create();
     conn = await mongoose.createConnection(mongod.getUri()).asPromise();
+    timesheetModel = conn.model('Timesheet', TimesheetSchema);
+    earningModel = conn.model('Earning', EarningSchema);
     service = new PeopleService(
       conn.model('Shift', ShiftSchema) as any,
       conn.model('Availability', AvailabilitySchema) as any,
       conn.model('ClockEvent', ClockEventSchema) as any,
-      conn.model('Timesheet', TimesheetSchema) as any,
+      timesheetModel as any,
+      earningModel as any,
     );
   });
 
   afterAll(async () => {
-    await conn.close();
-    await mongod.stop();
+    if (conn) await conn.close();
+    if (mongod) await mongod.stop();
+  });
+
+  beforeEach(async () => {
+    await Promise.all([
+      timesheetModel.deleteMany({}),
+      earningModel.deleteMany({}),
+    ]);
   });
 
   it('reports empty shadow collections', async () => {
@@ -36,5 +55,112 @@ describe('PeopleService (shadow)', () => {
       clockEvents: 0,
       timesheets: 0,
     });
+  });
+
+  it('compares timesheets to earnings for one IST day (S17)', async () => {
+    await timesheetModel.create({
+      technicianId: techA,
+      localDate: day,
+      minutesWorked: 480,
+      status: 'APPROVED',
+    });
+    await earningModel.create([
+      {
+        technicianId: techA,
+        amount: 21102,
+        type: 'LABOUR',
+        paymentMethod: 'CASH',
+        earnedAt: dayMid,
+        sourceKey: `${String(techA)}:LABOUR:svc`,
+      },
+      {
+        technicianId: techA,
+        amount: 900,
+        type: 'PARTS',
+        paymentMethod: 'CASH',
+        earnedAt: dayMid,
+        sourceKey: `${String(techA)}:PARTS:p1`,
+      },
+      {
+        technicianId: techB,
+        amount: 5000,
+        type: 'BONUS',
+        paymentMethod: 'UPI',
+        earnedAt: dayMid,
+        sourceKey: `${String(techB)}:BONUS:b1`,
+      },
+    ]);
+
+    const report = await service.shadowPayRun(day);
+
+    expect(report.shadow).toBe(true);
+    expect(report.date).toBe(day);
+    expect(report.rows).toHaveLength(2);
+
+    const rowA = report.rows.find((r) => r.technicianId === String(techA));
+    const rowB = report.rows.find((r) => r.technicianId === String(techB));
+    expect(rowA?.timesheet).toEqual({
+      minutesWorked: 480,
+      status: 'APPROVED',
+      localDate: day,
+    });
+    expect(rowA?.earnings).toEqual({
+      labour: 21102,
+      parts: 900,
+      other: 0,
+      total: 22002,
+      count: 2,
+    });
+    expect(rowB?.timesheet).toBeNull();
+    expect(rowB?.earnings).toEqual({
+      labour: 0,
+      parts: 0,
+      other: 5000,
+      total: 5000,
+      count: 1,
+    });
+    expect(report.totals.minutesWorked).toBe(480);
+    expect(report.totals.total).toBe(27002);
+  });
+
+  it('excludes earnings outside the IST day', async () => {
+    await earningModel.create({
+      technicianId: techA,
+      amount: 999,
+      type: 'LABOUR',
+      paymentMethod: 'CASH',
+      earnedAt: new Date(dayStart.getTime() - 60_000),
+      sourceKey: `${String(techA)}:LABOUR:prev`,
+    });
+
+    const report = await service.shadowPayRun(day);
+    expect(report.rows).toHaveLength(0);
+  });
+
+  it('does not write timesheets or earnings (anti)', async () => {
+    await timesheetModel.create({
+      technicianId: techA,
+      localDate: day,
+      minutesWorked: 60,
+      status: 'DRAFT',
+    });
+    await earningModel.create({
+      technicianId: techA,
+      amount: 100,
+      type: 'LABOUR',
+      paymentMethod: 'CASH',
+      earnedAt: dayMid,
+      sourceKey: `${String(techA)}:LABOUR:anti`,
+    });
+
+    const beforeSheets = await timesheetModel.find().lean();
+    const beforeEarnings = await earningModel.find().lean();
+
+    await service.shadowPayRun(day);
+
+    const afterSheets = await timesheetModel.find().lean();
+    const afterEarnings = await earningModel.find().lean();
+    expect(afterSheets).toEqual(beforeSheets);
+    expect(afterEarnings).toEqual(beforeEarnings);
   });
 });
