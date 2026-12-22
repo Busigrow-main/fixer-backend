@@ -2002,8 +2002,8 @@
     "semantic_hash": ""
   },
   "docs/CODEBASE_MAP.md": {
-    "mtime": 1797934711.2017257,
-    "seen": 1797934713.632869,
+    "mtime": 1797938042.0910492,
+    "seen": 1797938044.320801,
     "ast_hash": "38db156c84d4ed9140927dc8d83ff518",
     "semantic_hash": ""
   },
@@ -2302,8 +2302,8 @@
     "semantic_hash": ""
   },
   "src/money/money.module.ts": {
-    "mtime": 1797930192.5097582,
-    "seen": 1797932771.5245771,
+    "mtime": 1797938020.7662244,
+    "seen": 1797938044.320609,
     "ast_hash": "026884c81275a1c673be73f9517e6429",
     "semantic_hash": ""
   },
@@ -2314,8 +2314,8 @@
     "semantic_hash": ""
   },
   "src/money/schemas/receipt.schema.ts": {
-    "mtime": 1797929258.8033907,
-    "seen": 1797932771.5245812,
+    "mtime": 1797938028.9913073,
+    "seen": 1797938044.3206131,
     "ast_hash": "3c537cfc4542f924b494a3b4c064e160",
     "semantic_hash": ""
   },
@@ -2380,9 +2380,9 @@
     "semantic_hash": ""
   },
   "src/people/schemas/shift.schema.ts": {
-    "mtime": 1797930367.2165508,
-    "seen": 1797932771.524605,
-    "ast_hash": "b7087d4a4fb5b9a69fe4e6dd96fe70ee",
+    "mtime": 1797938019.9705155,
+    "seen": 1797938044.32064,
+    "ast_hash": "d8f36ce8bb2b6febdac52a385b514746",
     "semantic_hash": ""
   },
   "src/people/schemas/timesheet.schema.ts": {
@@ -2458,8 +2458,8 @@
     "semantic_hash": ""
   },
   "src/money/schemas/cash-handover.schema.ts": {
-    "mtime": 1797929258.7462838,
-    "seen": 1797932771.524579,
+    "mtime": 1797938020.7663462,
+    "seen": 1797938044.3206122,
     "ast_hash": "86dbf7bd168778dfb433a6ba75b21f7d",
     "semantic_hash": ""
   },
