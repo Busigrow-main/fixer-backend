@@ -38,6 +38,10 @@ export class Receipt {
   })
   clearing: string;
 
+  /** Linked CashHandover for CASH receipts once pulled into a daily handover. */
+  @Prop({ type: Types.ObjectId, ref: 'CashHandover', index: true })
+  handoverId?: Types.ObjectId;
+
   /** User id of the admin or technician who confirmed the money. */
   @Prop({ required: true })
   recordedBy: string;
