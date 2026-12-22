@@ -1,0 +1,2400 @@
+{
+  "deploy/backup-mongo.sh": {
+    "mtime": 1794473559.4182982,
+    "seen": 1795686214.6194692,
+    "ast_hash": "2e9117c600f99282ee4b6ec4439c25aa",
+    "semantic_hash": "2e9117c600f99282ee4b6ec4439c25aa"
+  },
+  "deploy/deploy.sh": {
+    "mtime": 1794478170.1799726,
+    "seen": 1795686214.6195672,
+    "ast_hash": "e0736912a7cdf93aa859c4b0bf0a3163",
+    "semantic_hash": "e0736912a7cdf93aa859c4b0bf0a3163"
+  },
+  "deploy/docker-compose.prod.yml": {
+    "mtime": 1795689392.3559027,
+    "seen": 1795689554.5970519,
+    "ast_hash": "f181ef67cf20699ce041212013791622",
+    "semantic_hash": ""
+  },
+  "deploy/ecosystem.config.js": {
+    "mtime": 1794478169.712692,
+    "seen": 1795686214.6196108,
+    "ast_hash": "c506224812d3e01733dc45ceff9c1de7",
+    "semantic_hash": "c506224812d3e01733dc45ceff9c1de7"
+  },
+  "deploy/fixxer-autodeploy.sh": {
+    "mtime": 1794478167.8113704,
+    "seen": 1795686214.6196458,
+    "ast_hash": "b617f0d34630f9ea84060655657b2532",
+    "semantic_hash": "b617f0d34630f9ea84060655657b2532"
+  },
+  "deploy/fixxer-release.sh": {
+    "mtime": 1794478167.324561,
+    "seen": 1795686214.619672,
+    "ast_hash": "610abc8386c6ddcbc5c8762732de4ce3",
+    "semantic_hash": "610abc8386c6ddcbc5c8762732de4ce3"
+  },
+  "deploy/init-mongo-replica-set.js": {
+    "mtime": 1795081273.8181725,
+    "seen": 1795686214.619702,
+    "ast_hash": "567cddb2ed412aff0a4b54ae6f2a100d",
+    "semantic_hash": "567cddb2ed412aff0a4b54ae6f2a100d"
+  },
+  "deploy/install-autodeploy.sh": {
+    "mtime": 1794478168.2697546,
+    "seen": 1795686214.619722,
+    "ast_hash": "c41f1614dfaec695659ce24f4309a5a5",
+    "semantic_hash": "c41f1614dfaec695659ce24f4309a5a5"
+  },
+  "deploy/seed-fresh.sh": {
+    "mtime": 1794479544.746069,
+    "seen": 1795686214.619748,
+    "ast_hash": "e94579a0c8b6c0c12525d973f52320f8",
+    "semantic_hash": "e94579a0c8b6c0c12525d973f52320f8"
+  },
+  "deploy/setup-ec2.sh": {
+    "mtime": 1794473559.421475,
+    "seen": 1795686214.619766,
+    "ast_hash": "661e894d70e6f44212831c17c2d0d2f6",
+    "semantic_hash": "661e894d70e6f44212831c17c2d0d2f6"
+  },
+  "docker-compose.yml": {
+    "mtime": 1795081273.8187299,
+    "seen": 1795686214.619783,
+    "ast_hash": "43bb23a38d6eb5abec2580c3a414dc19",
+    "semantic_hash": "43bb23a38d6eb5abec2580c3a414dc19"
+  },
+  "docs/build-shop-api-docx.py": {
+    "mtime": 1792578044.1945512,
+    "seen": 1795686214.619798,
+    "ast_hash": "d1b89f3275e0c53a7fed0650ef331520",
+    "semantic_hash": "d1b89f3275e0c53a7fed0650ef331520"
+  },
+  "eslint.config.mjs": {
+    "mtime": 1797588467.5694444,
+    "seen": 1797588614.1488168,
+    "ast_hash": "fc1c0568262a0325a5fd5f1340ccd55d",
+    "semantic_hash": ""
+  },
+  "nest-cli.json": {
+    "mtime": 1792578550.7697234,
+    "seen": 1795686214.619832,
+    "ast_hash": "82bac69196a8bc50fd099280c0f52146",
+    "semantic_hash": "82bac69196a8bc50fd099280c0f52146"
+  },
+  "package.json": {
+    "mtime": 1796209011.1059682,
+    "seen": 1797436857.4269161,
+    "ast_hash": "2cbdae4980ad28e7b70795de09192897",
+    "semantic_hash": ""
+  },
+  "pincode.seed.js": {
+    "mtime": 1790428797.6230948,
+    "seen": 1795686214.619875,
+    "ast_hash": "0387f214de19866d8bbeb5eb3c0f7737",
+    "semantic_hash": "0387f214de19866d8bbeb5eb3c0f7737"
+  },
+  "scripts/fix-spare-part-unit-prices.js": {
+    "mtime": 1793616005.3288422,
+    "seen": 1795686214.61989,
+    "ast_hash": "0a4e0190dfe0310c52dae6c767627c66",
+    "semantic_hash": "0a4e0190dfe0310c52dae6c767627c66"
+  },
+  "seed-5000-parts.js": {
+    "mtime": 1793615986.8735557,
+    "seen": 1795686214.6199071,
+    "ast_hash": "42b64275acd09fea6e05d99d6aa1114b",
+    "semantic_hash": "42b64275acd09fea6e05d99d6aa1114b"
+  },
+  "seed-admin.js": {
+    "mtime": 1790428797.6233277,
+    "seen": 1795686214.619922,
+    "ast_hash": "a7470eb1c26a84f0ac48f9268c5d5628",
+    "semantic_hash": "a7470eb1c26a84f0ac48f9268c5d5628"
+  },
+  "seed-appliances.js": {
+    "mtime": 1793817474.5404007,
+    "seen": 1795686214.619937,
+    "ast_hash": "5f574d8da9a6a6f06a7ba47771b9bf02",
+    "semantic_hash": "5f574d8da9a6a6f06a7ba47771b9bf02"
+  },
+  "seed-services.js": {
+    "mtime": 1794034588.7388716,
+    "seen": 1795686214.619951,
+    "ast_hash": "805eb2c4039934d811a074305d41feb9",
+    "semantic_hash": "805eb2c4039934d811a074305d41feb9"
+  },
+  "seed-spare-parts-v2.js": {
+    "mtime": 1790428797.623559,
+    "seen": 1795686214.619966,
+    "ast_hash": "92f48d56849c99052225ad15213aa97b",
+    "semantic_hash": "92f48d56849c99052225ad15213aa97b"
+  },
+  "seed-spare-parts.js": {
+    "mtime": 1793817474.5408907,
+    "seen": 1795686214.619991,
+    "ast_hash": "f7709bbf73721d8206d5eec296b8ec6a",
+    "semantic_hash": "f7709bbf73721d8206d5eec296b8ec6a"
+  },
+  "seed-technicians.js": {
+    "mtime": 1793815424.498369,
+    "seen": 1795686214.6200058,
+    "ast_hash": "9121b0fd0d93a4cb579dd6d2ef1ad7ae",
+    "semantic_hash": "9121b0fd0d93a4cb579dd6d2ef1ad7ae"
+  },
+  "seed.js": {
+    "mtime": 1792849719.7075672,
+    "seen": 1795686214.620021,
+    "ast_hash": "89663ddebd7040718c9d25cd6018b2fe",
+    "semantic_hash": "89663ddebd7040718c9d25cd6018b2fe"
+  },
+  "src/admin/admin-customer-history-authorization.spec.ts": {
+    "mtime": 1795209773.33013,
+    "seen": 1795686214.6200361,
+    "ast_hash": "6e8e2060a2f8566b214374471c8f078d",
+    "semantic_hash": "6e8e2060a2f8566b214374471c8f078d"
+  },
+  "src/admin/admin.controller.ts": {
+    "mtime": 1797591467.9156532,
+    "seen": 1797591510.394588,
+    "ast_hash": "0cbfdc855a410e67fceca8c6b27a5b6d",
+    "semantic_hash": ""
+  },
+  "src/admin/admin.module.ts": {
+    "mtime": 1795687270.4733746,
+    "seen": 1795687505.2988648,
+    "ast_hash": "b9a72057c038a06289c17383a889b2f2",
+    "semantic_hash": ""
+  },
+  "src/admin/admin.service.ts": {
+    "mtime": 1797585616.3032112,
+    "seen": 1797586650.924703,
+    "ast_hash": "59f3fb9a846cd019ad74b4e6eaa19394",
+    "semantic_hash": ""
+  },
+  "src/admin/customer-service-history.service.spec.ts": {
+    "mtime": 1797585616.3033779,
+    "seen": 1797586650.924704,
+    "ast_hash": "1661320aa723506fa7913ad437052bb9",
+    "semantic_hash": ""
+  },
+  "src/admin/customer-service-history.service.ts": {
+    "mtime": 1797588325.7942824,
+    "seen": 1797588614.1488361,
+    "ast_hash": "443a98acdd397e5f11b891fb8172b2d5",
+    "semantic_hash": ""
+  },
+  "src/app.controller.spec.ts": {
+    "mtime": 1790428797.6241488,
+    "seen": 1795686214.620165,
+    "ast_hash": "4a1c0e1133dbda6f6e8f3e60d984eddf",
+    "semantic_hash": "4a1c0e1133dbda6f6e8f3e60d984eddf"
+  },
+  "src/app.controller.ts": {
+    "mtime": 1792578666.2338715,
+    "seen": 1795686214.620181,
+    "ast_hash": "264645ee24a066d6e45683bf9d6a3c98",
+    "semantic_hash": "264645ee24a066d6e45683bf9d6a3c98"
+  },
+  "src/app.module.ts": {
+    "mtime": 1797593670.0173879,
+    "seen": 1797593688.310863,
+    "ast_hash": "4b17599660b99bb1215e61de3348d2da",
+    "semantic_hash": ""
+  },
+  "src/app.service.ts": {
+    "mtime": 1790428797.6243198,
+    "seen": 1795686214.620218,
+    "ast_hash": "cd3fb7836f10de08a725ee1fd4ab36fe",
+    "semantic_hash": "cd3fb7836f10de08a725ee1fd4ab36fe"
+  },
+  "src/appliances/appliance-types.ts": {
+    "mtime": 1797588277.3283336,
+    "seen": 1797588614.148841,
+    "ast_hash": "2feed7787b46dea98c91a9497511b89a",
+    "semantic_hash": ""
+  },
+  "src/appliances/appliances.controller.ts": {
+    "mtime": 1797588277.3323712,
+    "seen": 1797588614.148842,
+    "ast_hash": "ba933c28df9efa061d24a5bc8f61f7ed",
+    "semantic_hash": ""
+  },
+  "src/appliances/appliances.module.ts": {
+    "mtime": 1790428797.624479,
+    "seen": 1795686214.6202838,
+    "ast_hash": "98e3c1f69385392b303d7d628c4550fc",
+    "semantic_hash": "98e3c1f69385392b303d7d628c4550fc"
+  },
+  "src/appliances/appliances.service.ts": {
+    "mtime": 1797588277.3470094,
+    "seen": 1797588614.148843,
+    "ast_hash": "987dd7c2e9be33019a0dfb274fbf17c8",
+    "semantic_hash": ""
+  },
+  "src/appliances/dtos/appliance.dto.ts": {
+    "mtime": 1797585616.3037162,
+    "seen": 1797586650.924711,
+    "ast_hash": "bab8b533ff4624e83d8515ce27449136",
+    "semantic_hash": ""
+  },
+  "src/appliances/schemas/appliance.schema.ts": {
+    "mtime": 1797436431.6762817,
+    "seen": 1797436857.426938,
+    "ast_hash": "ae154fda6b66046e83a0e35f203da878",
+    "semantic_hash": ""
+  },
+  "src/auth/auth.controller.spec.ts": {
+    "mtime": 1795081072.927409,
+    "seen": 1795686214.620362,
+    "ast_hash": "8ac4a4a2f1cf7e3396e84f8bc44641f6",
+    "semantic_hash": "8ac4a4a2f1cf7e3396e84f8bc44641f6"
+  },
+  "src/auth/auth.controller.ts": {
+    "mtime": 1797588277.3796046,
+    "seen": 1797588614.148847,
+    "ast_hash": "9a085dee7090ffc66bce154047243c9c",
+    "semantic_hash": ""
+  },
+  "src/auth/auth.module.ts": {
+    "mtime": 1797586517.0525534,
+    "seen": 1797586650.924714,
+    "ast_hash": "a923ffdb369b01d9efc1119e7af3a34b",
+    "semantic_hash": ""
+  },
+  "src/auth/auth.service.spec.ts": {
+    "mtime": 1797588277.386252,
+    "seen": 1797588614.148849,
+    "ast_hash": "d40665140a36101664b4c3cbe0bf3e71",
+    "semantic_hash": ""
+  },
+  "src/auth/auth.service.ts": {
+    "mtime": 1797588277.3969648,
+    "seen": 1797588614.14885,
+    "ast_hash": "ecaa46f500fe86f43e434cc707efde27",
+    "semantic_hash": ""
+  },
+  "src/auth/azure-email.service.ts": {
+    "mtime": 1797588277.4006624,
+    "seen": 1797588614.148851,
+    "ast_hash": "27ced245ad6b1272d49ab1d6c6fce1a5",
+    "semantic_hash": ""
+  },
+  "src/auth/decorators/roles.decorator.ts": {
+    "mtime": 1790428797.6252108,
+    "seen": 1795686214.620476,
+    "ast_hash": "155f61ea03e3ef7d3d5e2fee554f8428",
+    "semantic_hash": "155f61ea03e3ef7d3d5e2fee554f8428"
+  },
+  "src/auth/dtos/auth.dto.ts": {
+    "mtime": 1792578537.2292542,
+    "seen": 1795686214.620498,
+    "ast_hash": "d58af6b35e665746e4442bd7a7c217ff",
+    "semantic_hash": "d58af6b35e665746e4442bd7a7c217ff"
+  },
+  "src/auth/email-otp.service.ts": {
+    "mtime": 1797588277.408483,
+    "seen": 1797588614.148854,
+    "ast_hash": "2a77028dc99137a2b7d73d1c9bab8fa7",
+    "semantic_hash": ""
+  },
+  "src/auth/email.service.ts": {
+    "mtime": 1797588277.4157214,
+    "seen": 1797588614.148854,
+    "ast_hash": "bc0c65a213ff386af832371e11d3a8fd",
+    "semantic_hash": ""
+  },
+  "src/auth/guards/quick-login-rate-limit.guard.ts": {
+    "mtime": 1797586570.666328,
+    "seen": 1797586650.924721,
+    "ast_hash": "66199368be77f7c150769f4ebc38b087",
+    "semantic_hash": ""
+  },
+  "src/auth/guards/roles.guard.ts": {
+    "mtime": 1797586587.128017,
+    "seen": 1797586650.924722,
+    "ast_hash": "c5f373ae3fe321222d3b93812022e02f",
+    "semantic_hash": ""
+  },
+  "src/auth/schemas/email-otp-session.schema.ts": {
+    "mtime": 1791308487.1668353,
+    "seen": 1795686214.620616,
+    "ast_hash": "a55bf7265e2237b5b8e011ab8610cc68",
+    "semantic_hash": "a55bf7265e2237b5b8e011ab8610cc68"
+  },
+  "src/auth/strategies/jwt.strategy.ts": {
+    "mtime": 1797586071.2225604,
+    "seen": 1797586650.924723,
+    "ast_hash": "b309cdbe1ae74e4fdb51252b3ca16f22",
+    "semantic_hash": ""
+  },
+  "src/auth/strategies/local.strategy.ts": {
+    "mtime": 1790428797.6254764,
+    "seen": 1795686214.620666,
+    "ast_hash": "7f368818f0eda883323002dff2648d7b",
+    "semantic_hash": "7f368818f0eda883323002dff2648d7b"
+  },
+  "src/auth/templates/otp-email.template.ts": {
+    "mtime": 1795081273.8191457,
+    "seen": 1795686214.620689,
+    "ast_hash": "febd8a6c6e65f9f54a024f3ee6f26d40",
+    "semantic_hash": "febd8a6c6e65f9f54a024f3ee6f26d40"
+  },
+  "src/bookings/bill-email.service.ts": {
+    "mtime": 1797585616.3039,
+    "seen": 1797586650.924725,
+    "ast_hash": "cf72cb43de65c678db437269f6bd0559",
+    "semantic_hash": ""
+  },
+  "src/bookings/booking-change-history.spec.ts": {
+    "mtime": 1794329450.3629184,
+    "seen": 1795686214.6207318,
+    "ast_hash": "5696af48478e111367988a277a5d7a2f",
+    "semantic_hash": "5696af48478e111367988a277a5d7a2f"
+  },
+  "src/bookings/booking-change-history.ts": {
+    "mtime": 1797591316.5811734,
+    "seen": 1797591510.3946161,
+    "ast_hash": "8d5f3314cd0e8872b7c7614c1ebd0581",
+    "semantic_hash": ""
+  },
+  "src/bookings/booking-slot-shift.scheduler.ts": {
+    "mtime": 1797588277.471908,
+    "seen": 1797588614.148865,
+    "ast_hash": "40f2176db30f52da0bcca155cdd54561",
+    "semantic_hash": ""
+  },
+  "src/bookings/bookings.controller.ts": {
+    "mtime": 1797588277.4987085,
+    "seen": 1797588614.1488671,
+    "ast_hash": "cccd27f92a805b237201f3ab54330a92",
+    "semantic_hash": ""
+  },
+  "src/bookings/bookings.invoice-gen.spec.ts": {
+    "mtime": 1797587236.9572177,
+    "seen": 1797587663.2519171,
+    "ast_hash": "c6a8be0ba7b91784c5621a00dce1e083",
+    "semantic_hash": ""
+  },
+  "src/bookings/bookings.job-sheet-sync.spec.ts": {
+    "mtime": 1797588325.794258,
+    "seen": 1797588614.148869,
+    "ast_hash": "e311f48a00b9c1c48231604eb43768eb",
+    "semantic_hash": ""
+  },
+  "src/bookings/bookings.module.ts": {
+    "mtime": 1797586517.1255758,
+    "seen": 1797586650.9247308,
+    "ast_hash": "2499f9e8a74d637d7014cc54472dd611",
+    "semantic_hash": ""
+  },
+  "src/bookings/bookings.pricing.spec.ts": {
+    "mtime": 1797588325.7943215,
+    "seen": 1797588614.14887,
+    "ast_hash": "e2a38d996fdb68b92694c5264d490694",
+    "semantic_hash": ""
+  },
+  "src/bookings/bookings.service.ts": {
+    "mtime": 1797591467.9154532,
+    "seen": 1797591510.394621,
+    "ast_hash": "69e8850a86bed52bec2eda81418997da",
+    "semantic_hash": ""
+  },
+  "src/bookings/bookings.state-machine.spec.ts": {
+    "mtime": 1797588423.2302895,
+    "seen": 1797588614.148872,
+    "ast_hash": "0963cb0e516ab600e2759c8999307083",
+    "semantic_hash": ""
+  },
+  "src/bookings/change-history.service.spec.ts": {
+    "mtime": 1797591335.54905,
+    "seen": 1797591510.394623,
+    "ast_hash": "eac817b0cc1c06b9705121d3ef047704",
+    "semantic_hash": ""
+  },
+  "src/bookings/customer-booking.helpers.spec.ts": {
+    "mtime": 1797585616.3051455,
+    "seen": 1797586650.924735,
+    "ast_hash": "fc9a2e47ed7f9073eac76fb73fed9725",
+    "semantic_hash": ""
+  },
+  "src/bookings/customer-booking.helpers.ts": {
+    "mtime": 1797588277.7808952,
+    "seen": 1797588614.148874,
+    "ast_hash": "8a9e4e970e60767610d800d7ded9d42f",
+    "semantic_hash": ""
+  },
+  "src/bookings/dtos/create-booking.dto.ts": {
+    "mtime": 1797588277.7856658,
+    "seen": 1797588614.148875,
+    "ast_hash": "830d0aeb7e7b6ba415c8f2b47bc0d4dc",
+    "semantic_hash": ""
+  },
+  "src/bookings/email-preview.controller.ts": {
+    "mtime": 1797588277.7883918,
+    "seen": 1797588614.148876,
+    "ast_hash": "d67a5667b27a27785d19daee932e5ecb",
+    "semantic_hash": ""
+  },
+  "src/bookings/fixxer-code.spec.ts": {
+    "mtime": 1797588277.7935483,
+    "seen": 1797588614.1488771,
+    "ast_hash": "ea5a1eaf82a8cb2cce673de6fb9281ab",
+    "semantic_hash": ""
+  },
+  "src/bookings/fixxer-code.ts": {
+    "mtime": 1797588277.7984488,
+    "seen": 1797588614.148878,
+    "ast_hash": "64a7e1fe65b048eeab080b057e29a2d5",
+    "semantic_hash": ""
+  },
+  "src/bookings/invoice-pdf.ts": {
+    "mtime": 1797585616.3054533,
+    "seen": 1797586650.92474,
+    "ast_hash": "b8cbb1a6ed8ec31a762196d3c7e373dc",
+    "semantic_hash": ""
+  },
+  "src/bookings/job-sheet-defaults.spec.ts": {
+    "mtime": 1797585616.3055794,
+    "seen": 1797586650.924741,
+    "ast_hash": "e040647cde5bde62c4bf7e0df1ff47c0",
+    "semantic_hash": ""
+  },
+  "src/bookings/job-sheet-defaults.ts": {
+    "mtime": 1797585616.3057218,
+    "seen": 1797586650.924742,
+    "ast_hash": "3cae54231842a767a7423c7bd443ed35",
+    "semantic_hash": ""
+  },
+  "src/bookings/quality-review.spec.ts": {
+    "mtime": 1796209503.3510334,
+    "seen": 1797436857.426966,
+    "ast_hash": "17fa890d9c98fa1c8ad514eaf7b58346",
+    "semantic_hash": ""
+  },
+  "src/bookings/schemas/booking.schema.ts": {
+    "mtime": 1797591302.891798,
+    "seen": 1797591510.394633,
+    "ast_hash": "fdb7e0e71f15c9290c163094463de5e7",
+    "semantic_hash": ""
+  },
+  "src/bookings/templates/bill-email.template.ts": {
+    "mtime": 1797585616.306083,
+    "seen": 1797586650.9247448,
+    "ast_hash": "2fb57362a9b4d1f7a13c214b024bce46",
+    "semantic_hash": ""
+  },
+  "src/common/body.dto.ts": {
+    "mtime": 1796206867.3110673,
+    "seen": 1796206884.471253,
+    "ast_hash": "f407aa59eadf8ff0269bc89caeed0a52",
+    "semantic_hash": ""
+  },
+  "src/common/calendar-date.spec.ts": {
+    "mtime": 1797588277.8931727,
+    "seen": 1797588614.148891,
+    "ast_hash": "5ee1b7c0f0d7201279304e03a9cebdf0",
+    "semantic_hash": ""
+  },
+  "src/common/calendar-date.ts": {
+    "mtime": 1793813463.5461614,
+    "seen": 1795686214.621248,
+    "ast_hash": "950790fc0bf4d957f20e31c53b8e91a4",
+    "semantic_hash": "950790fc0bf4d957f20e31c53b8e91a4"
+  },
+  "src/common/jwt-secret.ts": {
+    "mtime": 1792848576.430464,
+    "seen": 1795686214.6212668,
+    "ast_hash": "37fb946baf8be44c08ab6a0825c4bfc3",
+    "semantic_hash": "37fb946baf8be44c08ab6a0825c4bfc3"
+  },
+  "src/common/sanitize.ts": {
+    "mtime": 1797588277.9205487,
+    "seen": 1797588614.148895,
+    "ast_hash": "59745d8c07de6ea37d4c720cea9b8a0f",
+    "semantic_hash": ""
+  },
+  "src/common/swagger.ts": {
+    "mtime": 1797588277.9224615,
+    "seen": 1797588614.148896,
+    "ast_hash": "5dde3073e9f59c2f97c9fb4aeba08eea",
+    "semantic_hash": ""
+  },
+  "src/common/webhook-secret.ts": {
+    "mtime": 1792848575.751638,
+    "seen": 1795686214.621321,
+    "ast_hash": "e2d4dbe2164b1341ad9cb8617740eba4",
+    "semantic_hash": "e2d4dbe2164b1341ad9cb8617740eba4"
+  },
+  "src/customer-appliances/customer-appliances.controller.ts": {
+    "mtime": 1797588277.927172,
+    "seen": 1797588614.1488981,
+    "ast_hash": "ea3c2f925ac51c35060434bcedc4188b",
+    "semantic_hash": ""
+  },
+  "src/customer-appliances/customer-appliances.module.ts": {
+    "mtime": 1797588277.9288676,
+    "seen": 1797588614.148899,
+    "ast_hash": "d0804a7136019308da4f4709efa4eb4f",
+    "semantic_hash": ""
+  },
+  "src/customer-appliances/customer-appliances.service.spec.ts": {
+    "mtime": 1797588277.9327354,
+    "seen": 1797588614.1489,
+    "ast_hash": "bf6162a5008b9764c8a556494b238a71",
+    "semantic_hash": ""
+  },
+  "src/customer-appliances/customer-appliances.service.ts": {
+    "mtime": 1797588277.950604,
+    "seen": 1797588614.1489,
+    "ast_hash": "15d80f853a80cf4e4245683b87506b59",
+    "semantic_hash": ""
+  },
+  "src/customer-appliances/schemas/customer-appliance.schema.ts": {
+    "mtime": 1797588277.9550242,
+    "seen": 1797588614.1489012,
+    "ast_hash": "278ddaceaf47911cc7852f4074087153",
+    "semantic_hash": ""
+  },
+  "src/feedback/dtos/feedback-follow-up-query.dto.ts": {
+    "mtime": 1794297495.864277,
+    "seen": 1795686214.62144,
+    "ast_hash": "3843e6b93397598324a542e1454f721e",
+    "semantic_hash": "3843e6b93397598324a542e1454f721e"
+  },
+  "src/feedback/dtos/submit-feedback.dto.ts": {
+    "mtime": 1794297494.2818909,
+    "seen": 1795686214.621464,
+    "ast_hash": "61447662e967298d0499f74bcf986905",
+    "semantic_hash": "61447662e967298d0499f74bcf986905"
+  },
+  "src/feedback/dtos/update-feedback-follow-up.dto.ts": {
+    "mtime": 1794297502.5100682,
+    "seen": 1795686214.621484,
+    "ast_hash": "e935a6c77a56796a7a76db4622bae1b5",
+    "semantic_hash": "e935a6c77a56796a7a76db4622bae1b5"
+  },
+  "src/feedback/feedback.controller.ts": {
+    "mtime": 1797588277.9778118,
+    "seen": 1797588614.148909,
+    "ast_hash": "b1e640228b0939ebe4cccf2ae14e8654",
+    "semantic_hash": ""
+  },
+  "src/feedback/feedback.module.ts": {
+    "mtime": 1794297532.7844396,
+    "seen": 1795686214.621522,
+    "ast_hash": "10de727bf4e6d32e1e32293c3f4fbca3",
+    "semantic_hash": "10de727bf4e6d32e1e32293c3f4fbca3"
+  },
+  "src/feedback/feedback.service.spec.ts": {
+    "mtime": 1797588325.7943432,
+    "seen": 1797588614.14891,
+    "ast_hash": "f85f8609393ad9e9b0e69c84c42f46d8",
+    "semantic_hash": ""
+  },
+  "src/feedback/feedback.service.ts": {
+    "mtime": 1797588325.7943182,
+    "seen": 1797588614.148911,
+    "ast_hash": "d6fc754d3aa9420ca7215a55e753dab2",
+    "semantic_hash": ""
+  },
+  "src/feedback/schemas/feedback-follow-up.schema.ts": {
+    "mtime": 1794297492.889064,
+    "seen": 1795686214.621579,
+    "ast_hash": "3f71f3a1f5a84eedc1fc85425b9fe7ee",
+    "semantic_hash": "3f71f3a1f5a84eedc1fc85425b9fe7ee"
+  },
+  "src/feedback/schemas/feedback.schema.ts": {
+    "mtime": 1794297490.319491,
+    "seen": 1795686214.621603,
+    "ast_hash": "2326f4654a9c89416547f2fab31190dd",
+    "semantic_hash": "2326f4654a9c89416547f2fab31190dd"
+  },
+  "src/gst/gst.controller.ts": {
+    "mtime": 1797588277.9991298,
+    "seen": 1797588614.1489139,
+    "ast_hash": "caad91f395922b0acdbc1073f49c5d8d",
+    "semantic_hash": ""
+  },
+  "src/gst/gst.dto.ts": {
+    "mtime": 1793693171.3115478,
+    "seen": 1795686214.621645,
+    "ast_hash": "9a54bb7ed84d65ed97c8af46afb7eace",
+    "semantic_hash": "9a54bb7ed84d65ed97c8af46afb7eace"
+  },
+  "src/gst/gst.engine.spec.ts": {
+    "mtime": 1793817175.7385094,
+    "seen": 1795686214.621664,
+    "ast_hash": "5f616adc8da5bfb78033eaf2115ee787",
+    "semantic_hash": "5f616adc8da5bfb78033eaf2115ee787"
+  },
+  "src/gst/gst.engine.ts": {
+    "mtime": 1797588278.010368,
+    "seen": 1797588614.148916,
+    "ast_hash": "0223775649e2782dee147d6186e10ec8",
+    "semantic_hash": ""
+  },
+  "src/gst/gst.module.ts": {
+    "mtime": 1793693190.135051,
+    "seen": 1795686214.621701,
+    "ast_hash": "0d7d21cf8a99ec63e89cac8d085a61e1",
+    "semantic_hash": "0d7d21cf8a99ec63e89cac8d085a61e1"
+  },
+  "src/gst/gst.service.ts": {
+    "mtime": 1797585616.3064737,
+    "seen": 1797586650.9247732,
+    "ast_hash": "83e7e3c384e34d91ce933ed2d0c13fb9",
+    "semantic_hash": ""
+  },
+  "src/gst/gst.types.ts": {
+    "mtime": 1797436431.68369,
+    "seen": 1797436857.4269881,
+    "ast_hash": "814e08c8727cdc0f99c2b77215974c0b",
+    "semantic_hash": ""
+  },
+  "src/home-data.integration.spec.ts": {
+    "mtime": 1797588278.021171,
+    "seen": 1797588614.14892,
+    "ast_hash": "6b1f537ae387897ed22085c7cc1b089c",
+    "semantic_hash": ""
+  },
+  "src/leads/dto/create-lead.dto.ts": {
+    "mtime": 1797588278.0343843,
+    "seen": 1797588614.14892,
+    "ast_hash": "b44ae46c941972a770f36c515fb1eb1e",
+    "semantic_hash": ""
+  },
+  "src/leads/leads.controller.spec.ts": {
+    "mtime": 1797588278.0370145,
+    "seen": 1797588614.148921,
+    "ast_hash": "96696b0391fd121f5c200d6ef93e1e9a",
+    "semantic_hash": ""
+  },
+  "src/leads/leads.controller.ts": {
+    "mtime": 1797588278.039085,
+    "seen": 1797588614.1489222,
+    "ast_hash": "eb6942afbd5d720d13eabaf00bbe299c",
+    "semantic_hash": ""
+  },
+  "src/leads/leads.module.ts": {
+    "mtime": 1797588278.040569,
+    "seen": 1797588614.148923,
+    "ast_hash": "433f1aa3a05ee343455ed8e56f5c0a3e",
+    "semantic_hash": ""
+  },
+  "src/leads/leads.service.spec.ts": {
+    "mtime": 1795081397.843107,
+    "seen": 1795686214.6218472,
+    "ast_hash": "64b29e398c387de1b2a5e4d341e52af2",
+    "semantic_hash": "64b29e398c387de1b2a5e4d341e52af2"
+  },
+  "src/leads/leads.service.ts": {
+    "mtime": 1797588278.045151,
+    "seen": 1797588614.1489239,
+    "ast_hash": "11a829fe86364632d9701438a21c1bcf",
+    "semantic_hash": ""
+  },
+  "src/leads/schemas/lead.schema.ts": {
+    "mtime": 1797588278.0485303,
+    "seen": 1797588614.1489248,
+    "ast_hash": "43290a0cae4c3585d367fbc1249324e1",
+    "semantic_hash": ""
+  },
+  "src/mail/email-layout.ts": {
+    "mtime": 1797436431.6842415,
+    "seen": 1797436857.4269938,
+    "ast_hash": "a83681e9e9828816945a53d9a91d7769",
+    "semantic_hash": ""
+  },
+  "src/main.ts": {
+    "mtime": 1797588278.055044,
+    "seen": 1797588614.148927,
+    "ast_hash": "a34e091bf8d8ff146679afc826f3f42e",
+    "semantic_hash": ""
+  },
+  "src/offers/dtos/offer.dto.ts": {
+    "mtime": 1795081273.8210206,
+    "seen": 1795686214.6219368,
+    "ast_hash": "df6384611a1fad65e11d6df570dcf1e8",
+    "semantic_hash": "df6384611a1fad65e11d6df570dcf1e8"
+  },
+  "src/offers/offers.controller.ts": {
+    "mtime": 1797588278.0601625,
+    "seen": 1797588614.148929,
+    "ast_hash": "ae421e880c197dc7966511096fc11851",
+    "semantic_hash": ""
+  },
+  "src/offers/offers.module.ts": {
+    "mtime": 1790428797.627541,
+    "seen": 1795686214.6219761,
+    "ast_hash": "211fe0c69a2356d1f951a2707599d21f",
+    "semantic_hash": "211fe0c69a2356d1f951a2707599d21f"
+  },
+  "src/offers/offers.service.ts": {
+    "mtime": 1797588278.0682998,
+    "seen": 1797588614.14893,
+    "ast_hash": "bc45aadeaae0ba77c78706eb792de110",
+    "semantic_hash": ""
+  },
+  "src/offers/schemas/offer.schema.ts": {
+    "mtime": 1795081273.8212986,
+    "seen": 1795686214.622015,
+    "ast_hash": "abf7ce7cdeb27af656dc29a8a8d52f22",
+    "semantic_hash": "abf7ce7cdeb27af656dc29a8a8d52f22"
+  },
+  "src/ops/dtos/update-ops-pending-work.dto.ts": {
+    "mtime": 1794300041.6798663,
+    "seen": 1795686214.622035,
+    "ast_hash": "34e7ff1cad0abe7c61517e0083ca1103",
+    "semantic_hash": "34e7ff1cad0abe7c61517e0083ca1103"
+  },
+  "src/ops/dtos/update-ops-settings.dto.ts": {
+    "mtime": 1794300039.3149865,
+    "seen": 1795686214.622056,
+    "ast_hash": "e2e37a49b8189fd16d400df64d0ceffc",
+    "semantic_hash": "e2e37a49b8189fd16d400df64d0ceffc"
+  },
+  "src/ops/ops-queue.scheduler.ts": {
+    "mtime": 1794300032.1121535,
+    "seen": 1795686214.6220758,
+    "ast_hash": "b1240e5d35b91510c3d11cdeed444688",
+    "semantic_hash": "b1240e5d35b91510c3d11cdeed444688"
+  },
+  "src/ops/ops-queue.service.spec.ts": {
+    "mtime": 1797588278.0864522,
+    "seen": 1797588614.1489348,
+    "ast_hash": "cf24f06cf0660eca8f5debb06aeac689",
+    "semantic_hash": ""
+  },
+  "src/ops/ops-queue.service.ts": {
+    "mtime": 1797588278.1024766,
+    "seen": 1797588614.148936,
+    "ast_hash": "f30fbe089dd24ba44c968b8494e2475f",
+    "semantic_hash": ""
+  },
+  "src/ops/ops-settings.service.ts": {
+    "mtime": 1797588278.106182,
+    "seen": 1797588614.148936,
+    "ast_hash": "75e2f8346a4e955f11a6b35ca6cbde02",
+    "semantic_hash": ""
+  },
+  "src/ops/ops.controller.ts": {
+    "mtime": 1794300037.2563584,
+    "seen": 1795686214.6221461,
+    "ast_hash": "d46f476f07156bed836b9826c7057d62",
+    "semantic_hash": "d46f476f07156bed836b9826c7057d62"
+  },
+  "src/ops/ops.module.ts": {
+    "mtime": 1794300166.712216,
+    "seen": 1795686214.622167,
+    "ast_hash": "3015604371fe06717c954f2c01fe590d",
+    "semantic_hash": "3015604371fe06717c954f2c01fe590d"
+  },
+  "src/ops/schemas/ops-settings.schema.ts": {
+    "mtime": 1794299968.5366242,
+    "seen": 1795686214.622185,
+    "ast_hash": "6b15f0a8b5363d67b9defbe209cd9e5c",
+    "semantic_hash": "6b15f0a8b5363d67b9defbe209cd9e5c"
+  },
+  "src/part-orders/dtos/create-part-order.dto.ts": {
+    "mtime": 1797588278.1218204,
+    "seen": 1797588614.14894,
+    "ast_hash": "776e9fbc827c90d713c93402b49fd36c",
+    "semantic_hash": ""
+  },
+  "src/part-orders/dtos/update-order-bill.dto.ts": {
+    "mtime": 1797436431.6846154,
+    "seen": 1797436857.427006,
+    "ast_hash": "fb9a5d7d33b52080d87b61493faec44b",
+    "semantic_hash": ""
+  },
+  "src/part-orders/part-orders.controller.ts": {
+    "mtime": 1797588278.1268535,
+    "seen": 1797588614.148941,
+    "ast_hash": "f649792fb683e9261b3431bb00ce5b17",
+    "semantic_hash": ""
+  },
+  "src/part-orders/part-orders.module.ts": {
+    "mtime": 1797588278.1283293,
+    "seen": 1797588614.148942,
+    "ast_hash": "a19f6abb8f77201f62db2c693cad3b0c",
+    "semantic_hash": ""
+  },
+  "src/part-orders/part-orders.service.spec.ts": {
+    "mtime": 1797585616.3066251,
+    "seen": 1797586650.9247942,
+    "ast_hash": "52694447fa31045fcce744ce7802372d",
+    "semantic_hash": ""
+  },
+  "src/part-orders/part-orders.service.ts": {
+    "mtime": 1797588325.7943668,
+    "seen": 1797588614.148944,
+    "ast_hash": "68c04074ae0067f4b8c859921a78821d",
+    "semantic_hash": ""
+  },
+  "src/part-orders/schemas/part-order.schema.ts": {
+    "mtime": 1797585616.306963,
+    "seen": 1797586650.924795,
+    "ast_hash": "bbf2df1d8bae19337cdd339c6c81e7b8",
+    "semantic_hash": ""
+  },
+  "src/scripts/ac-pipeline/ac-stock-upload.json": {
+    "mtime": 1790428797.6284108,
+    "seen": 1795686214.622365,
+    "ast_hash": "059738137a4516cf9de6f5ce7827ef78",
+    "semantic_hash": "059738137a4516cf9de6f5ce7827ef78",
+    "ast_empty": true
+  },
+  "src/scripts/ac-pipeline/data/ac-cloudinary-manifest.json": {
+    "mtime": 1790428797.62858,
+    "seen": 1795686214.622366,
+    "ast_hash": "a21f5e2573d7685fa37bb7ca927cc6c4",
+    "semantic_hash": "a21f5e2573d7685fa37bb7ca927cc6c4",
+    "ast_empty": true
+  },
+  "src/scripts/ac-pipeline/data/verify-report.json": {
+    "mtime": 1790428797.6286912,
+    "seen": 1795686214.622367,
+    "ast_hash": "89d3616d11601738fe80551500e76b8f",
+    "semantic_hash": "89d3616d11601738fe80551500e76b8f",
+    "ast_empty": true
+  },
+  "src/scripts/ac-pipeline/lib/cli.ts": {
+    "mtime": 1797588278.1861987,
+    "seen": 1797588614.148949,
+    "ast_hash": "c070b803f6629556f9610d473867366c",
+    "semantic_hash": ""
+  },
+  "src/scripts/ac-pipeline/lib/download.ts": {
+    "mtime": 1797588278.1896422,
+    "seen": 1797588614.14895,
+    "ast_hash": "2d1769cf7478619c94a28f3253cbbfa4",
+    "semantic_hash": ""
+  },
+  "src/scripts/ac-pipeline/lib/image-meta.ts": {
+    "mtime": 1797588278.194687,
+    "seen": 1797588614.148951,
+    "ast_hash": "73147c8b9f150b2a75b2d91b5322f3bd",
+    "semantic_hash": ""
+  },
+  "src/scripts/ac-pipeline/lib/image-urls.ts": {
+    "mtime": 1797588278.198517,
+    "seen": 1797588614.148952,
+    "ast_hash": "798e16642ed6c9e0c169b637bfafe1ff",
+    "semantic_hash": ""
+  },
+  "src/scripts/ac-pipeline/lib/paths.ts": {
+    "mtime": 1797588278.2005165,
+    "seen": 1797588614.148952,
+    "ast_hash": "c2f2009719d6c70777718581dfe7a0b4",
+    "semantic_hash": ""
+  },
+  "src/scripts/ac-pipeline/lib/seed-index.ts": {
+    "mtime": 1790428797.6292276,
+    "seen": 1795686214.622488,
+    "ast_hash": "cd2816640ceed2c0d5f70451df720893",
+    "semantic_hash": "cd2816640ceed2c0d5f70451df720893"
+  },
+  "src/scripts/ac-pipeline/lib/stock.ts": {
+    "mtime": 1797588278.20438,
+    "seen": 1797588614.1489542,
+    "ast_hash": "92151a08058c6bb3dbd49d0682a89da9",
+    "semantic_hash": ""
+  },
+  "src/scripts/ac-pipeline/lib/types.ts": {
+    "mtime": 1790428797.6299605,
+    "seen": 1795686214.6225312,
+    "ast_hash": "22d2c168d2e3dc4b910b511ab5624ac9",
+    "semantic_hash": "22d2c168d2e3dc4b910b511ab5624ac9"
+  },
+  "src/scripts/ac-pipeline/lib/verify-images.ts": {
+    "mtime": 1797588278.213829,
+    "seen": 1797588614.1489558,
+    "ast_hash": "09746927aa55b43a5ed0e0aa04272af4",
+    "semantic_hash": ""
+  },
+  "src/scripts/ac-pipeline/merge-and-seed.ts": {
+    "mtime": 1797588278.2185407,
+    "seen": 1797588614.1489558,
+    "ast_hash": "b5915c0db975b3aaeb4d7fc551ceab26",
+    "semantic_hash": ""
+  },
+  "src/scripts/ac-pipeline/orchestrate.ts": {
+    "mtime": 1797588278.2229116,
+    "seen": 1797588614.148957,
+    "ast_hash": "7601c83f8164723625efae67dbbc6175",
+    "semantic_hash": ""
+  },
+  "src/scripts/ac-pipeline/scrape-product-images.ts": {
+    "mtime": 1797588359.7176867,
+    "seen": 1797588614.148958,
+    "ast_hash": "ff5bdce18f6e49506a7d2d1e4b2276e7",
+    "semantic_hash": ""
+  },
+  "src/scripts/ac-pipeline/upload-to-cloudinary.ts": {
+    "mtime": 1797588278.2416713,
+    "seen": 1797588614.148958,
+    "ast_hash": "b7f2aeb1eda624093be9d11d3bdc55a6",
+    "semantic_hash": ""
+  },
+  "src/scripts/ac-pipeline/verify-product-images.ts": {
+    "mtime": 1797588278.2450688,
+    "seen": 1797588614.148959,
+    "ast_hash": "a1e91b8bd207b49d73cc2568c3f83c17",
+    "semantic_hash": ""
+  },
+  "src/scripts/backfill-employment-type.ts": {
+    "mtime": 1797588278.2474582,
+    "seen": 1797588614.14896,
+    "ast_hash": "1ae57a3a80272428da258cd4a5ecb35f",
+    "semantic_hash": ""
+  },
+  "src/scripts/data/ac-stock-2026.json": {
+    "mtime": 1790428797.6306798,
+    "seen": 1795686214.62269,
+    "ast_hash": "1ef7039f6871fa4dc6a42ed03ddafe80",
+    "semantic_hash": "1ef7039f6871fa4dc6a42ed03ddafe80",
+    "ast_empty": true
+  },
+  "src/scripts/recalc-technician-earnings.ts": {
+    "mtime": 1797587547.0101388,
+    "seen": 1797587663.252034,
+    "ast_hash": "7667085bc5627175ca69d0aba4b21ed8",
+    "semantic_hash": ""
+  },
+  "src/scripts/release-stale-technicians.ts": {
+    "mtime": 1797588325.794357,
+    "seen": 1797588614.1489651,
+    "ast_hash": "b2baac34d0f99c7c83add80b6bcdeae5",
+    "semantic_hash": ""
+  },
+  "src/scripts/seed-allowed-pincodes.ts": {
+    "mtime": 1797588278.2825632,
+    "seen": 1797588614.1489651,
+    "ast_hash": "df22a43ba580e19f7f8539be12953262",
+    "semantic_hash": ""
+  },
+  "src/scripts/seed-appliances.js": {
+    "mtime": 1790428797.6309154,
+    "seen": 1795686214.622744,
+    "ast_hash": "39146f1f2a422b429ffc0f6c17a1846a",
+    "semantic_hash": "39146f1f2a422b429ffc0f6c17a1846a"
+  },
+  "src/scripts/seed-appliances.ts": {
+    "mtime": 1797588278.295818,
+    "seen": 1797588614.148967,
+    "ast_hash": "2450a2be4e32532a1404b9430c5b1b8a",
+    "semantic_hash": ""
+  },
+  "src/scripts/seed-demo-offers.ts": {
+    "mtime": 1797588278.2986217,
+    "seen": 1797588614.148968,
+    "ast_hash": "37d64c51c14ec0599eead1c91a54b221",
+    "semantic_hash": ""
+  },
+  "src/scripts/seed-shop-appliances.ts": {
+    "mtime": 1797588278.3499835,
+    "seen": 1797588614.14897,
+    "ast_hash": "9fd37efc71facaaf5587e8de3294bdae",
+    "semantic_hash": ""
+  },
+  "src/scripts/seed-shop-catalog.ts": {
+    "mtime": 1797585616.307347,
+    "seen": 1797586650.9248168,
+    "ast_hash": "7365a2f877c63af749b867c78e00d822",
+    "semantic_hash": ""
+  },
+  "src/search/search.module.ts": {
+    "mtime": 1790428797.6311767,
+    "seen": 1795686214.622831,
+    "ast_hash": "94295238d2c44720578ccb67378cb357",
+    "semantic_hash": "94295238d2c44720578ccb67378cb357"
+  },
+  "src/search/search.service.ts": {
+    "mtime": 1797588325.79437,
+    "seen": 1797588614.148973,
+    "ast_hash": "2ca27720a2cd42357473cd01408ebea3",
+    "semantic_hash": ""
+  },
+  "src/serviceable-pincodes/dto/create-serviceable-pincode.dto.ts": {
+    "mtime": 1797588278.3749487,
+    "seen": 1797588614.148973,
+    "ast_hash": "329c7add5c85793d314c2f69c008ab4a",
+    "semantic_hash": ""
+  },
+  "src/serviceable-pincodes/dto/update-serviceable-pincode.dto.ts": {
+    "mtime": 1790428797.631454,
+    "seen": 1795686214.622895,
+    "ast_hash": "3e03847b6caee0973cd4c356d9c74aac",
+    "semantic_hash": "3e03847b6caee0973cd4c356d9c74aac"
+  },
+  "src/serviceable-pincodes/schemas/serviceable-pincode.schema.ts": {
+    "mtime": 1797588278.3780005,
+    "seen": 1797588614.1489751,
+    "ast_hash": "00ffe90e2ee490ad460b8617959b2780",
+    "semantic_hash": ""
+  },
+  "src/serviceable-pincodes/serviceable-pincodes.module.ts": {
+    "mtime": 1797588278.3791509,
+    "seen": 1797588614.148976,
+    "ast_hash": "d10fc596df1aa9ca0f5a7a9bac9ed185",
+    "semantic_hash": ""
+  },
+  "src/serviceable-pincodes/serviceable-pincodes.service.spec.ts": {
+    "mtime": 1797588278.3808792,
+    "seen": 1797588614.1489768,
+    "ast_hash": "5faefff589ddc7bb3acbe8b9d2e963d8",
+    "semantic_hash": ""
+  },
+  "src/serviceable-pincodes/serviceable-pincodes.service.ts": {
+    "mtime": 1797585616.3074806,
+    "seen": 1797586650.924822,
+    "ast_hash": "db6ddd16710645c48398f3b5e791e40d",
+    "semantic_hash": ""
+  },
+  "src/services/dtos/service.dto.ts": {
+    "mtime": 1797585616.3076162,
+    "seen": 1797586650.924823,
+    "ast_hash": "e6f86d73c7614a12bfc81a12804e12e8",
+    "semantic_hash": ""
+  },
+  "src/services/schemas/service.schema.ts": {
+    "mtime": 1797436431.6899056,
+    "seen": 1797436857.427039,
+    "ast_hash": "fb60829bf451310a6b322e827b0d1963",
+    "semantic_hash": ""
+  },
+  "src/services/services.controller.ts": {
+    "mtime": 1797588278.3944302,
+    "seen": 1797588614.14898,
+    "ast_hash": "5f59697c1b20e3f54c7931ee3aa0b292",
+    "semantic_hash": ""
+  },
+  "src/services/services.module.ts": {
+    "mtime": 1797588278.3999927,
+    "seen": 1797588614.148981,
+    "ast_hash": "f079a01caeb85bb0f8d1dcb42eba87c3",
+    "semantic_hash": ""
+  },
+  "src/services/services.service.ts": {
+    "mtime": 1797588278.4033546,
+    "seen": 1797588614.148982,
+    "ast_hash": "33d7fdaeaa14dbb655e9fbab5f854409",
+    "semantic_hash": ""
+  },
+  "src/shop-part-help/dtos/create-shop-part-help.dto.ts": {
+    "mtime": 1791802081.9573276,
+    "seen": 1795686214.623081,
+    "ast_hash": "05dcfffe1078f8b88f0295b3136efd7f",
+    "semantic_hash": "05dcfffe1078f8b88f0295b3136efd7f"
+  },
+  "src/shop-part-help/dtos/quote-shop-part-help.dto.ts": {
+    "mtime": 1791802081.957445,
+    "seen": 1795686214.623102,
+    "ast_hash": "309c602deea74b9263396783cd31a5ec",
+    "semantic_hash": "309c602deea74b9263396783cd31a5ec"
+  },
+  "src/shop-part-help/dtos/shop-part-help-query.dto.ts": {
+    "mtime": 1791802081.957564,
+    "seen": 1795686214.623122,
+    "ast_hash": "30f5dad2f03ff6cce1d31063ea03d7e9",
+    "semantic_hash": "30f5dad2f03ff6cce1d31063ea03d7e9"
+  },
+  "src/shop-part-help/schemas/shop-part-help.schema.ts": {
+    "mtime": 1797588278.4122064,
+    "seen": 1797588614.1489851,
+    "ast_hash": "410184f260c9bfc42ba11c2d53f08b6a",
+    "semantic_hash": ""
+  },
+  "src/shop-part-help/shop-part-help.controller.ts": {
+    "mtime": 1797588278.4152164,
+    "seen": 1797588614.148986,
+    "ast_hash": "73fb86edd5397f3b4e5553f6b02cab87",
+    "semantic_hash": ""
+  },
+  "src/shop-part-help/shop-part-help.module.ts": {
+    "mtime": 1791802081.9580498,
+    "seen": 1795686214.623179,
+    "ast_hash": "587e49133cbdd4fbaee03b1421d6ea74",
+    "semantic_hash": "587e49133cbdd4fbaee03b1421d6ea74"
+  },
+  "src/shop-part-help/shop-part-help.service.spec.ts": {
+    "mtime": 1797588325.79438,
+    "seen": 1797588614.148988,
+    "ast_hash": "fb89341cc701a730982a5c83c2bdc62c",
+    "semantic_hash": ""
+  },
+  "src/shop-part-help/shop-part-help.service.ts": {
+    "mtime": 1797588278.4331484,
+    "seen": 1797588614.148989,
+    "ast_hash": "05caf32e421666aff7c1beffce5e698a",
+    "semantic_hash": ""
+  },
+  "src/shop/cart.controller.ts": {
+    "mtime": 1797588278.43641,
+    "seen": 1797588614.148989,
+    "ast_hash": "82b848801e23527b2ca49f93b61bc763",
+    "semantic_hash": ""
+  },
+  "src/shop/cart.service.ts": {
+    "mtime": 1797588278.4468353,
+    "seen": 1797588614.14899,
+    "ast_hash": "5a484534d15cd9b94d2ef03ebb0e42cd",
+    "semantic_hash": ""
+  },
+  "src/shop/checkout.controller.ts": {
+    "mtime": 1797588278.4488065,
+    "seen": 1797588614.1489909,
+    "ast_hash": "8c5fbdf54fcbbcc523cb0ee317556569",
+    "semantic_hash": ""
+  },
+  "src/shop/checkout.service.ts": {
+    "mtime": 1797585616.307785,
+    "seen": 1797586650.924834,
+    "ast_hash": "a33136782012e176ea38b8a2f8e8b8e3",
+    "semantic_hash": ""
+  },
+  "src/shop/dtos/cart.dto.ts": {
+    "mtime": 1792844674.25919,
+    "seen": 1795686214.623302,
+    "ast_hash": "a50734756279358ac992d4279208f06e",
+    "semantic_hash": "a50734756279358ac992d4279208f06e"
+  },
+  "src/shop/dtos/checkout.dto.ts": {
+    "mtime": 1792848622.7829635,
+    "seen": 1795686214.623322,
+    "ast_hash": "cedebf31b854208503c8c5138b9ce43c",
+    "semantic_hash": "cedebf31b854208503c8c5138b9ce43c"
+  },
+  "src/shop/dtos/wishlist.dto.ts": {
+    "mtime": 1793693634.8232598,
+    "seen": 1795686214.623341,
+    "ast_hash": "81d30329fbf83ff820964b647848113d",
+    "semantic_hash": "81d30329fbf83ff820964b647848113d"
+  },
+  "src/shop/installation.controller.ts": {
+    "mtime": 1797588278.4669597,
+    "seen": 1797588614.1489952,
+    "ast_hash": "e4f47dc1dde5b59f98daaeb1b3da0af3",
+    "semantic_hash": ""
+  },
+  "src/shop/installation.service.ts": {
+    "mtime": 1797585616.307922,
+    "seen": 1797586650.924837,
+    "ast_hash": "9c1a1f6bfe6bc4c82e9567874246cc95",
+    "semantic_hash": ""
+  },
+  "src/shop/schemas/cart.schema.ts": {
+    "mtime": 1797588278.4753077,
+    "seen": 1797588614.148997,
+    "ast_hash": "79268d1ec135cb6954d1d1ea0efdd75b",
+    "semantic_hash": ""
+  },
+  "src/shop/schemas/shop-settings.schema.ts": {
+    "mtime": 1793690801.3774903,
+    "seen": 1795686214.623414,
+    "ast_hash": "a91b8bbaeb301472c21ab6920b6a35d2",
+    "semantic_hash": "a91b8bbaeb301472c21ab6920b6a35d2"
+  },
+  "src/shop/schemas/wishlist.schema.ts": {
+    "mtime": 1797588278.4790328,
+    "seen": 1797588614.148999,
+    "ast_hash": "85ca95b7dceee5f036fda46836b9c182",
+    "semantic_hash": ""
+  },
+  "src/shop/shop-maintenance.guard.ts": {
+    "mtime": 1793690808.2811956,
+    "seen": 1795686214.623452,
+    "ast_hash": "650645f211ec7b63089f7e88e949eae0",
+    "semantic_hash": "650645f211ec7b63089f7e88e949eae0"
+  },
+  "src/shop/shop-pricing.ts": {
+    "mtime": 1797588278.485683,
+    "seen": 1797588614.149001,
+    "ast_hash": "6f39165d173085dea2a096cfeb35b53b",
+    "semantic_hash": ""
+  },
+  "src/shop/shop-settings.service.ts": {
+    "mtime": 1797588278.4883595,
+    "seen": 1797588614.149002,
+    "ast_hash": "57ee1320a7fb087e7f124a717ef5f5dc",
+    "semantic_hash": ""
+  },
+  "src/shop/shop.controller.ts": {
+    "mtime": 1797588278.490189,
+    "seen": 1797588614.149002,
+    "ast_hash": "d226a60b8b8b8e9ba9b4ec3ce89004f9",
+    "semantic_hash": ""
+  },
+  "src/shop/shop.module.ts": {
+    "mtime": 1797585616.308057,
+    "seen": 1797586650.924842,
+    "ast_hash": "de0a7aef02cdcf31a885f6bb7234ad0f",
+    "semantic_hash": ""
+  },
+  "src/shop/shop.service.ts": {
+    "mtime": 1792839019.3532887,
+    "seen": 1795686214.62355,
+    "ast_hash": "a0ca8e2e3fe267a15090df7c628e7d95",
+    "semantic_hash": "a0ca8e2e3fe267a15090df7c628e7d95"
+  },
+  "src/shop/shop.spec.ts": {
+    "mtime": 1797585616.308232,
+    "seen": 1797586650.924844,
+    "ast_hash": "b31494c23f21f64edb42dd8d6c1c324e",
+    "semantic_hash": ""
+  },
+  "src/shop/wishlist.controller.ts": {
+    "mtime": 1797588278.5161414,
+    "seen": 1797588614.1490061,
+    "ast_hash": "aba28ae341d408071e147e9f2b89a31e",
+    "semantic_hash": ""
+  },
+  "src/shop/wishlist.service.ts": {
+    "mtime": 1797588278.5227876,
+    "seen": 1797588614.149007,
+    "ast_hash": "66b2e8838162c37934614f619508041b",
+    "semantic_hash": ""
+  },
+  "src/spare-parts/dtos/spare-parts.dto.ts": {
+    "mtime": 1797585616.3083751,
+    "seen": 1797586650.9248462,
+    "ast_hash": "a555512d5f5f529a67680ec93dd5eb1b",
+    "semantic_hash": ""
+  },
+  "src/spare-parts/schemas/appliance-type.schema.ts": {
+    "mtime": 1790428797.6322248,
+    "seen": 1795686214.623639,
+    "ast_hash": "aaec7093c957f802a682bbefbdc0cabe",
+    "semantic_hash": "aaec7093c957f802a682bbefbdc0cabe"
+  },
+  "src/spare-parts/schemas/brand.schema.ts": {
+    "mtime": 1790428797.6322832,
+    "seen": 1795686214.623659,
+    "ast_hash": "eeddf99e194283923984486c8d3b3946",
+    "semantic_hash": "eeddf99e194283923984486c8d3b3946"
+  },
+  "src/spare-parts/schemas/category-tree.schema.ts": {
+    "mtime": 1790428797.63234,
+    "seen": 1795686214.623678,
+    "ast_hash": "d8aea9ca3e03875234f1370dacf3fe9a",
+    "semantic_hash": "d8aea9ca3e03875234f1370dacf3fe9a"
+  },
+  "src/spare-parts/schemas/model.schema.ts": {
+    "mtime": 1790428797.6323993,
+    "seen": 1795686214.623698,
+    "ast_hash": "4a194371c057ddbbe4475fdfa6e78da4",
+    "semantic_hash": "4a194371c057ddbbe4475fdfa6e78da4"
+  },
+  "src/spare-parts/schemas/part-category.schema.ts": {
+    "mtime": 1790428797.6324582,
+    "seen": 1795686214.623717,
+    "ast_hash": "f0d4ec6a9c9603aed22bec7d2824d96f",
+    "semantic_hash": "f0d4ec6a9c9603aed22bec7d2824d96f"
+  },
+  "src/spare-parts/schemas/spare-part.schema.ts": {
+    "mtime": 1797585616.3085134,
+    "seen": 1797586650.92485,
+    "ast_hash": "809cc22b0fad6c254926a7c87cf24b37",
+    "semantic_hash": ""
+  },
+  "src/spare-parts/spare-parts.controller.ts": {
+    "mtime": 1797588278.5493548,
+    "seen": 1797588614.149014,
+    "ast_hash": "1f83c9fd5d51371f1e8556b6273f74c4",
+    "semantic_hash": ""
+  },
+  "src/spare-parts/spare-parts.module.ts": {
+    "mtime": 1797588278.553703,
+    "seen": 1797588614.1490161,
+    "ast_hash": "37ea97b02c84af936a3e0d49f16db36d",
+    "semantic_hash": ""
+  },
+  "src/spare-parts/spare-parts.service.ts": {
+    "mtime": 1797588278.5680952,
+    "seen": 1797588614.1490161,
+    "ast_hash": "0176d2a74369e777eebe54e4af43752a",
+    "semantic_hash": ""
+  },
+  "src/technician-engine/index.ts": {
+    "mtime": 1795687251.5863073,
+    "seen": 1795687505.2989922,
+    "ast_hash": "ef501f7ebea5a5168d3a8f876f9ab4fc",
+    "semantic_hash": ""
+  },
+  "src/technician-engine/technician-engine.module.ts": {
+    "mtime": 1797588278.571323,
+    "seen": 1797588614.149018,
+    "ast_hash": "9b1a77533c795cb135a4be988ff53db8",
+    "semantic_hash": ""
+  },
+  "src/technician-engine/technician-engine.service.ts": {
+    "mtime": 1797588278.5753236,
+    "seen": 1797588614.1490188,
+    "ast_hash": "29324e4e5af16159caedb018463c3a2d",
+    "semantic_hash": ""
+  },
+  "src/technician-engine/technician-engine.spec.ts": {
+    "mtime": 1797586517.9607134,
+    "seen": 1797586650.924856,
+    "ast_hash": "7f479bc24f544276f981e68587a2022d",
+    "semantic_hash": ""
+  },
+  "src/technician-engine/technician-engine.ts": {
+    "mtime": 1797586517.9686077,
+    "seen": 1797586650.924856,
+    "ast_hash": "b2dbe55ad8e09935f986f8871e1e09c9",
+    "semantic_hash": ""
+  },
+  "src/technician-engine/technician-engine.types.ts": {
+    "mtime": 1797586517.9723587,
+    "seen": 1797586650.9248571,
+    "ast_hash": "56692c421768dd24d41f8f4d7a964997",
+    "semantic_hash": ""
+  },
+  "src/technician-engine/technician-schedule.service.ts": {
+    "mtime": 1797588278.6040955,
+    "seen": 1797588614.1490219,
+    "ast_hash": "235bc016fb30b945c7dd5285a23818f5",
+    "semantic_hash": ""
+  },
+  "src/technician-engine/technician-schedule.spec.ts": {
+    "mtime": 1797588278.6174932,
+    "seen": 1797588614.149023,
+    "ast_hash": "cdabf41065d72d2e25b200adae716b74",
+    "semantic_hash": ""
+  },
+  "src/technician-engine/technician-schedule.ts": {
+    "mtime": 1797586517.984575,
+    "seen": 1797586650.9248588,
+    "ast_hash": "1dd7768c49ad866f52a2dca3f5f1e46f",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/admin/technician-admin.service.ts": {
+    "mtime": 1797588278.632158,
+    "seen": 1797588614.149025,
+    "ast_hash": "b00b04d03dd09e0f17631a7b2190efe1",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/admin/technician-platform-admin.controller.ts": {
+    "mtime": 1797588278.6373963,
+    "seen": 1797588614.1490262,
+    "ast_hash": "ce922064c3b9944514be185aa5a68e5e",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/analytics/onboarding-analytics.service.ts": {
+    "mtime": 1797588278.6436086,
+    "seen": 1797588614.1490262,
+    "ast_hash": "52fe0bb48c1c3648fe74e9be6f8411e1",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/auth/technician-auth.controller.ts": {
+    "mtime": 1797588278.6462533,
+    "seen": 1797588614.149027,
+    "ast_hash": "27b99d53607e7faa1ca05915432af222",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/auth/technician-auth.service.ts": {
+    "mtime": 1797588278.6511695,
+    "seen": 1797588614.149028,
+    "ast_hash": "175b979716c3c861c73dde7c8e750702",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/common/decorators.ts": {
+    "mtime": 1790428797.6333125,
+    "seen": 1795686214.624068,
+    "ast_hash": "d5f59c2d7ae364f2141b7ec9df3ce6ac",
+    "semantic_hash": "d5f59c2d7ae364f2141b7ec9df3ce6ac"
+  },
+  "src/technician-platform/common/notification-dispatch.service.ts": {
+    "mtime": 1797588278.6559246,
+    "seen": 1797588614.14903,
+    "ast_hash": "90c4c9e67037eaeb8472764c899659fa",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/common/onboarding-progress.helper.ts": {
+    "mtime": 1790428797.6334338,
+    "seen": 1795686214.6241071,
+    "ast_hash": "45387e5194b72efaea7822eacdf045a3",
+    "semantic_hash": "45387e5194b72efaea7822eacdf045a3"
+  },
+  "src/technician-platform/common/otp.service.ts": {
+    "mtime": 1797588278.6601489,
+    "seen": 1797588614.149031,
+    "ast_hash": "f2aa386cbc819dea50067ba52919688b",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/common/require-active.decorator.ts": {
+    "mtime": 1797588278.6612024,
+    "seen": 1797588614.1490319,
+    "ast_hash": "4d559ba3fcb891fdb47594a6ffaa9e82",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/common/technician-id.util.ts": {
+    "mtime": 1790428797.6336117,
+    "seen": 1795686214.6241658,
+    "ast_hash": "c46cb5dee4f8ef0b6c0ef9f1836166cf",
+    "semantic_hash": "c46cb5dee4f8ef0b6c0ef9f1836166cf"
+  },
+  "src/technician-platform/common/technician.guard.ts": {
+    "mtime": 1795417797.9309087,
+    "seen": 1795686214.624185,
+    "ast_hash": "1d58bf9d9785749fe7a08945cfa89d3a",
+    "semantic_hash": "1d58bf9d9785749fe7a08945cfa89d3a"
+  },
+  "src/technician-platform/common/token.service.ts": {
+    "mtime": 1797588278.669175,
+    "seen": 1797588614.149035,
+    "ast_hash": "86dfb03df60ba39fde839f7e6915b12d",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/constants.ts": {
+    "mtime": 1793813219.5000477,
+    "seen": 1795686214.6242251,
+    "ast_hash": "3dc6a42f903262dcba6f8597896d0ecd",
+    "semantic_hash": "3dc6a42f903262dcba6f8597896d0ecd"
+  },
+  "src/technician-platform/dashboard/technician-dashboard.controller.ts": {
+    "mtime": 1792578655.8243978,
+    "seen": 1795686214.624243,
+    "ast_hash": "9c0681c78459e56c7570b4a325d8d863",
+    "semantic_hash": "9c0681c78459e56c7570b4a325d8d863"
+  },
+  "src/technician-platform/dashboard/technician-dashboard.service.ts": {
+    "mtime": 1797588278.6789238,
+    "seen": 1797588614.1490371,
+    "ast_hash": "d554ca1d924a3ab41e41e4c9f70315ea",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/dispatch/dispatch-escalation.scheduler.ts": {
+    "mtime": 1790428797.6340587,
+    "seen": 1795686214.6242821,
+    "ast_hash": "b181ee5f87402fe8528e1289fe911637",
+    "semantic_hash": "b181ee5f87402fe8528e1289fe911637"
+  },
+  "src/technician-platform/dispatch/dispatch.module.ts": {
+    "mtime": 1797588278.682324,
+    "seen": 1797588614.149039,
+    "ast_hash": "c48780af1a1e1fdb8d3aad3a49162ef1",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/dispatch/job-dispatch.service.spec.ts": {
+    "mtime": 1797585616.3086717,
+    "seen": 1797586650.924872,
+    "ast_hash": "244ea0294882308051e6cc8e74432a25",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/dispatch/job-dispatch.service.ts": {
+    "mtime": 1797588325.7944305,
+    "seen": 1797588614.149041,
+    "ast_hash": "cbcca739827bbbe43ab94f7447aae008",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/dispatch/service-category.util.spec.ts": {
+    "mtime": 1797588278.6958046,
+    "seen": 1797588614.149041,
+    "ast_hash": "46aa68d6c678aea48c0018f0e80ab04d",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/dispatch/service-category.util.ts": {
+    "mtime": 1797588278.6979856,
+    "seen": 1797588614.149042,
+    "ast_hash": "e92872faaf913fe8aa214fd5696fdd1c",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/dtos/reject-application.dto.ts": {
+    "mtime": 1790428797.6344614,
+    "seen": 1795686214.6243992,
+    "ast_hash": "1fea5ec34ed2ed7878caf6e06b21e8f8",
+    "semantic_hash": "1fea5ec34ed2ed7878caf6e06b21e8f8"
+  },
+  "src/technician-platform/dtos/technician-api.dto.ts": {
+    "mtime": 1797588278.7013845,
+    "seen": 1797588614.149044,
+    "ast_hash": "7dfba45e894ec75ed09d01f0fec14232",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/earnings/earnings.controller.ts": {
+    "mtime": 1797588278.703709,
+    "seen": 1797588614.149045,
+    "ast_hash": "87050f36a42c82a9674ae44319ae01a3",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/earnings/earnings.service.ts": {
+    "mtime": 1797590384.7219377,
+    "seen": 1797590598.253109,
+    "ast_hash": "518b63f605e3e2b016d03ebcc5c3485b",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/job-completion/job-completion.controller.ts": {
+    "mtime": 1797588278.7113235,
+    "seen": 1797588614.149046,
+    "ast_hash": "6c5ea5504800f0994a930a0ffba05ed8",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/job-completion/job-completion.service.ts": {
+    "mtime": 1797591027.7587898,
+    "seen": 1797591060.025457,
+    "ast_hash": "8908d1037b2ed8447d2de2b6be77e44b",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/job-completion/job-completion.spec.ts": {
+    "mtime": 1797590926.381044,
+    "seen": 1797591060.0254579,
+    "ast_hash": "2f293103e38509d11a8d1785a2c78b41",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/job-sheet/job-sheet.service.spec.ts": {
+    "mtime": 1797588325.7944145,
+    "seen": 1797588614.149049,
+    "ast_hash": "a69f3cea271590f6dbf72132c4db4910",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/job-sheet/job-sheet.service.ts": {
+    "mtime": 1797586517.3558128,
+    "seen": 1797586650.9248798,
+    "ast_hash": "129a4becdf3818ba9aa229046788fc50",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/job-sheet/technician-spare-parts.controller.ts": {
+    "mtime": 1792578660.3025894,
+    "seen": 1795686214.624575,
+    "ast_hash": "abc4301298d128a269ecb1aba0e5ab7d",
+    "semantic_hash": "abc4301298d128a269ecb1aba0e5ab7d"
+  },
+  "src/technician-platform/jobs/technician-activity-status.spec.ts": {
+    "mtime": 1797591350.9794075,
+    "seen": 1797591510.394787,
+    "ast_hash": "110c47684e8265f5ed6ad9c7c5371fd3",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/jobs/technician-jobs.claim.spec.ts": {
+    "mtime": 1797586071.230172,
+    "seen": 1797586650.924882,
+    "ast_hash": "0638e97c73ce79eaac8bf0e2379b858c",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/jobs/technician-jobs.controller.spec.ts": {
+    "mtime": 1797588278.7891736,
+    "seen": 1797588614.1490529,
+    "ast_hash": "87b0f19a77b7a6ee786d93c2a1a32eb2",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/jobs/technician-jobs.controller.ts": {
+    "mtime": 1797588278.794939,
+    "seen": 1797588614.149054,
+    "ast_hash": "3e6770944b306324c9ca5b7aa90f73d0",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/jobs/technician-jobs.service.ts": {
+    "mtime": 1797591302.891928,
+    "seen": 1797591510.39479,
+    "ast_hash": "c49a68598273cf8b48385235cbd2ef72",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/notifications/notifications.controller.ts": {
+    "mtime": 1797588278.8212152,
+    "seen": 1797588614.149057,
+    "ast_hash": "b39ba6bd47b8abffca308f29b71e6310",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/notifications/notifications.service.ts": {
+    "mtime": 1797588278.8238497,
+    "seen": 1797588614.149057,
+    "ast_hash": "bc652a58ee12597ae067c997ca156bf3",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/onboarding/technician-onboarding.controller.ts": {
+    "mtime": 1797588278.8268795,
+    "seen": 1797588614.149058,
+    "ast_hash": "678ce25d1d8c6e2cfc91ebd2608ca310",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/onboarding/technician-onboarding.service.ts": {
+    "mtime": 1797588278.8327475,
+    "seen": 1797588614.149059,
+    "ast_hash": "c0639698bf445fc36e8d89de8be8c8aa",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/performance/performance-summary.controller.spec.ts": {
+    "mtime": 1797588278.8390374,
+    "seen": 1797588614.14906,
+    "ast_hash": "50203abdd4894d863e8773e9686c6220",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/performance/performance-summary.controller.ts": {
+    "mtime": 1797588278.8408,
+    "seen": 1797588614.1490612,
+    "ast_hash": "06973c35e61149dfa5ee8bd21a5bad2a",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/performance/performance-summary.dto.ts": {
+    "mtime": 1794473559.4084032,
+    "seen": 1795686214.6248121,
+    "ast_hash": "965c11a88b072cd6feb221f27f22cffa",
+    "semantic_hash": "965c11a88b072cd6feb221f27f22cffa"
+  },
+  "src/technician-platform/performance/performance-summary.module.ts": {
+    "mtime": 1797588278.8439033,
+    "seen": 1797588614.149062,
+    "ast_hash": "ef07c0fa8a8ad367e5919ee9223c2ec4",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/performance/performance-summary.scheduler.spec.ts": {
+    "mtime": 1797588278.8454962,
+    "seen": 1797588614.1490629,
+    "ast_hash": "534aaf03f797294cb8b408efe54bd991",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/performance/performance-summary.scheduler.ts": {
+    "mtime": 1797588278.847212,
+    "seen": 1797588614.1490638,
+    "ast_hash": "1710dba239416ddf2bc301946b5a1032",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/performance/performance-summary.service.spec.ts": {
+    "mtime": 1797588325.7944305,
+    "seen": 1797588614.149065,
+    "ast_hash": "6482f5030d05d23cfdbe8aa0a95b05af",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/performance/performance-summary.service.ts": {
+    "mtime": 1797588278.8868518,
+    "seen": 1797588614.149065,
+    "ast_hash": "1344e3d8a783ab3e7aa501146ba1de6d",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/performance/schemas/service-performance-summary.schema.ts": {
+    "mtime": 1797588278.893999,
+    "seen": 1797588614.149066,
+    "ast_hash": "4eb6ae713552264ba79bcd0f3ef48c78",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/profile/technician-profile.controller.ts": {
+    "mtime": 1797588278.8969882,
+    "seen": 1797588614.149067,
+    "ast_hash": "0d9727cacf9a7bdc82b658e564850e56",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/profile/technician-profile.service.ts": {
+    "mtime": 1795417797.9319704,
+    "seen": 1795686214.62497,
+    "ast_hash": "ad560e10e971250528d28e3581515352",
+    "semantic_hash": "ad560e10e971250528d28e3581515352"
+  },
+  "src/technician-platform/schemas/allowed-pincode.schema.ts": {
+    "mtime": 1797588278.9006307,
+    "seen": 1797588614.149069,
+    "ast_hash": "14df4455b7e664b2f286cf96c9bda095",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/schemas/earning.schema.ts": {
+    "mtime": 1797590384.7213528,
+    "seen": 1797590598.25313,
+    "ast_hash": "b477250fa438865c08e44bb26ae2feee",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/schemas/notification.schema.ts": {
+    "mtime": 1797588278.9042776,
+    "seen": 1797588614.14907,
+    "ast_hash": "7d456b6329f929faf34adcfd916dbac2",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/schemas/onboarding-call.schema.ts": {
+    "mtime": 1797588278.9061205,
+    "seen": 1797588614.1490712,
+    "ast_hash": "b9cacb353347a1e81f890dccb805b01d",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/schemas/onboarding-event.schema.ts": {
+    "mtime": 1797588278.9082267,
+    "seen": 1797588614.149072,
+    "ast_hash": "19c50eb65fc025279829ea2efcdbfd4a",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/schemas/otp-session.schema.ts": {
+    "mtime": 1790428797.6363587,
+    "seen": 1795686214.6250849,
+    "ast_hash": "5ba7e41223d0d6dc4b90746e0b5ce137",
+    "semantic_hash": "5ba7e41223d0d6dc4b90746e0b5ce137"
+  },
+  "src/technician-platform/schemas/payment-order.schema.ts": {
+    "mtime": 1797588278.9113967,
+    "seen": 1797588614.149073,
+    "ast_hash": "2c3799e6ce3a17658aa11ec52772ed6c",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/schemas/refresh-token.schema.ts": {
+    "mtime": 1790428797.6364708,
+    "seen": 1795686214.625124,
+    "ast_hash": "72c265268037b859ed1040eba047d912",
+    "semantic_hash": "72c265268037b859ed1040eba047d912"
+  },
+  "src/technician-platform/schemas/verification-document.schema.ts": {
+    "mtime": 1797588278.914317,
+    "seen": 1797588614.149075,
+    "ast_hash": "49175900595b7f4415af3ff4334871c9",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/settlement.spec.ts": {
+    "mtime": 1797585616.3099656,
+    "seen": 1797586650.924902,
+    "ast_hash": "d28cf9b6812755755f890c59dd7c71aa",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/settlement.ts": {
+    "mtime": 1797590384.721622,
+    "seen": 1797590598.253136,
+    "ast_hash": "de9be6edd9d2e9acd07001bcac0000be",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/settlements/schemas/settlement-item.schema.ts": {
+    "mtime": 1797588278.9268436,
+    "seen": 1797588614.1490781,
+    "ast_hash": "8972a15a88ea2a604b6818c3a3e07e05",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/settlements/schemas/settlement.schema.ts": {
+    "mtime": 1797585616.3102899,
+    "seen": 1797586650.924905,
+    "ast_hash": "dc890331159e8b3f4a769808b702cae4",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/settlements/settlement.scheduler.spec.ts": {
+    "mtime": 1797588325.794461,
+    "seen": 1797588614.149079,
+    "ast_hash": "619e701e2b47b86667ed332451cf9fb2",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/settlements/settlement.scheduler.ts": {
+    "mtime": 1795687218.7822337,
+    "seen": 1795687505.2990432,
+    "ast_hash": "65e4a57ca184f46ed1e5eaee8a22a14f",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/settlements/settlements.controller.spec.ts": {
+    "mtime": 1797588278.9410079,
+    "seen": 1797588614.149081,
+    "ast_hash": "4ab0820d96efdfa49df4321e15d2b9b0",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/settlements/settlements.controller.ts": {
+    "mtime": 1797585616.3104384,
+    "seen": 1797586650.924907,
+    "ast_hash": "a43a3a8b45a2d20ccbd49bffcddd283b",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/settlements/settlements.dto.ts": {
+    "mtime": 1797588278.9464104,
+    "seen": 1797588614.149083,
+    "ast_hash": "028e63f022a9741d1e13412d780b0dcf",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/settlements/settlements.module.ts": {
+    "mtime": 1797588278.9479227,
+    "seen": 1797588614.1490839,
+    "ast_hash": "42ad04e6d5821e49f0883d1b8595140d",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/settlements/settlements.service.spec.ts": {
+    "mtime": 1797586106.3615148,
+    "seen": 1797586650.92491,
+    "ast_hash": "c43ff50dbc1804f489a345f24eae628c",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/settlements/settlements.service.ts": {
+    "mtime": 1797585616.310761,
+    "seen": 1797586650.92491,
+    "ast_hash": "19db43eee0e19b1d73918e9a1a2594e9",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/technician-platform.module.ts": {
+    "mtime": 1797590887.3615427,
+    "seen": 1797591060.025491,
+    "ast_hash": "a17da59547993b71b161fb59a768450f",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/verification/technician-verification.controller.ts": {
+    "mtime": 1797588278.9879243,
+    "seen": 1797588614.149087,
+    "ast_hash": "208c886bee1b148fe2047dbef5baeab3",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/verification/technician-verification.service.ts": {
+    "mtime": 1797588278.9912353,
+    "seen": 1797588614.149088,
+    "ast_hash": "105e3b7a89a89f1b60619be24ceefee8",
+    "semantic_hash": ""
+  },
+  "src/technicians/schemas/technician.schema.ts": {
+    "mtime": 1797588278.9951143,
+    "seen": 1797588614.149089,
+    "ast_hash": "e5dba98538bb55679ed854d65fb5042c",
+    "semantic_hash": ""
+  },
+  "src/technicians/technicians.controller.ts": {
+    "mtime": 1797588278.9990783,
+    "seen": 1797588614.14909,
+    "ast_hash": "b0b62df31795a245e2a42acd4de152a6",
+    "semantic_hash": ""
+  },
+  "src/technicians/technicians.module.ts": {
+    "mtime": 1790428797.6372464,
+    "seen": 1795686214.625518,
+    "ast_hash": "5ae97b28f68f29773f984cabcb94ab9e",
+    "semantic_hash": "5ae97b28f68f29773f984cabcb94ab9e"
+  },
+  "src/technicians/technicians.service.spec.ts": {
+    "mtime": 1797588279.0066442,
+    "seen": 1797588614.1490922,
+    "ast_hash": "6848508cfa6caae26e7100352546742a",
+    "semantic_hash": ""
+  },
+  "src/technicians/technicians.service.ts": {
+    "mtime": 1797588279.0151339,
+    "seen": 1797588614.1490922,
+    "ast_hash": "721dc518b7ee451e4a4220cdfef2da1d",
+    "semantic_hash": ""
+  },
+  "src/users/schemas/user.schema.ts": {
+    "mtime": 1797586071.2320487,
+    "seen": 1797586650.924917,
+    "ast_hash": "1182ab8b24f6fc9d8fff3a04a32c6ab7",
+    "semantic_hash": ""
+  },
+  "src/users/user-populate.ts": {
+    "mtime": 1792844647.0368185,
+    "seen": 1795686214.625592,
+    "ast_hash": "20c5c85b4c9c368282b11d053a50f736",
+    "semantic_hash": "20c5c85b4c9c368282b11d053a50f736"
+  },
+  "src/users/users.module.ts": {
+    "mtime": 1797588279.023209,
+    "seen": 1797588614.1490948,
+    "ast_hash": "6a7457511cfeffb1cd5c5311335d88ab",
+    "semantic_hash": ""
+  },
+  "src/users/users.service.spec.ts": {
+    "mtime": 1795081401.5247688,
+    "seen": 1795686214.625643,
+    "ast_hash": "46c6e8936c7e7ebe7486f8430dae1fbd",
+    "semantic_hash": "46c6e8936c7e7ebe7486f8430dae1fbd"
+  },
+  "src/users/users.service.ts": {
+    "mtime": 1797588279.027954,
+    "seen": 1797588614.149097,
+    "ast_hash": "c1aa7b7e8db7d97b67ba2f507f8f3132",
+    "semantic_hash": ""
+  },
+  "src/visits/schemas/part-inventory-transaction.schema.ts": {
+    "mtime": 1797588279.0357814,
+    "seen": 1797588614.149099,
+    "ast_hash": "1e35c7a89019cf19941b4545fd9346be",
+    "semantic_hash": ""
+  },
+  "src/visits/schemas/spare-part-usage.schema.ts": {
+    "mtime": 1797585616.3109062,
+    "seen": 1797586650.924923,
+    "ast_hash": "c618e4608f00d0c49cda7e80096116c3",
+    "semantic_hash": ""
+  },
+  "src/visits/schemas/visit.schema.ts": {
+    "mtime": 1797588279.0429382,
+    "seen": 1797588614.149102,
+    "ast_hash": "ec43dd32b7d752d2bf26a333ff342e80",
+    "semantic_hash": ""
+  },
+  "src/visits/visits.controller.ts": {
+    "mtime": 1797588279.0707457,
+    "seen": 1797588614.1491048,
+    "ast_hash": "98de762f8ea88d04da3c7271e1ae4878",
+    "semantic_hash": ""
+  },
+  "src/visits/visits.module.ts": {
+    "mtime": 1795687270.4735415,
+    "seen": 1795687505.299061,
+    "ast_hash": "8481a039a8a67e8891b1fcde9742e6b3",
+    "semantic_hash": ""
+  },
+  "src/visits/visits.service.spec.ts": {
+    "mtime": 1797585616.3110838,
+    "seen": 1797586650.9249291,
+    "ast_hash": "f0ec03908206c48837f889db95ca15a1",
+    "semantic_hash": ""
+  },
+  "src/visits/visits.service.ts": {
+    "mtime": 1797588325.7944708,
+    "seen": 1797588614.149107,
+    "ast_hash": "a86c3ae2499ecfcb050279e2ac6cb77d",
+    "semantic_hash": ""
+  },
+  "src/warranties/schemas/warranty.schema.ts": {
+    "mtime": 1790428797.6382327,
+    "seen": 1795686214.6258078,
+    "ast_hash": "c4b1cd0cfe3b46d729a5020a7144fd0d",
+    "semantic_hash": "c4b1cd0cfe3b46d729a5020a7144fd0d"
+  },
+  "src/warranties/warranties.module.ts": {
+    "mtime": 1790428797.6383011,
+    "seen": 1795686214.625828,
+    "ast_hash": "4d940e636c21fc657047c637623c8ce4",
+    "semantic_hash": "4d940e636c21fc657047c637623c8ce4"
+  },
+  "src/warranties/warranties.service.spec.ts": {
+    "mtime": 1797588325.7944531,
+    "seen": 1797588614.14911,
+    "ast_hash": "5e4ff9566fb4a3b1558b53153592969e",
+    "semantic_hash": ""
+  },
+  "src/warranties/warranties.service.ts": {
+    "mtime": 1797588279.1446948,
+    "seen": 1797588614.149111,
+    "ast_hash": "1ef05e99c8b5aaff82e2f9188940eee8",
+    "semantic_hash": ""
+  },
+  "test/app.e2e-spec.ts": {
+    "mtime": 1797587306.989712,
+    "seen": 1797587663.252216,
+    "ast_hash": "4002467881c54adc5fa768bb3047490d",
+    "semantic_hash": ""
+  },
+  "test/jest-e2e.json": {
+    "mtime": 1797587547.0581052,
+    "seen": 1797587663.25222,
+    "ast_hash": "87310f817f36b07841ecffe3c8838488",
+    "semantic_hash": ""
+  },
+  "tsconfig.build.json": {
+    "mtime": 1790428797.6386285,
+    "seen": 1795686214.6259,
+    "ast_hash": "38b1da099f753ef62e8e034ac36b517c",
+    "semantic_hash": "38b1da099f753ef62e8e034ac36b517c"
+  },
+  "tsconfig.json": {
+    "mtime": 1790428797.6386945,
+    "seen": 1795686214.6259148,
+    "ast_hash": "ae8bbc768a8e7382d2aa46d0c9140f5f",
+    "semantic_hash": "ae8bbc768a8e7382d2aa46d0c9140f5f"
+  },
+  "BACKEND_DOCUMENTATION.md": {
+    "mtime": 1790428797.6217368,
+    "seen": 1795687031.2075589,
+    "ast_hash": "dac56c621040b3c1242b02199fe20b1c",
+    "semantic_hash": ""
+  },
+  "CLAUDE.md": {
+    "mtime": 1795686393.7606826,
+    "seen": 1795687031.2075598,
+    "ast_hash": "f848d9455c533397c19955045e0f80d4",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1790599511.9662967,
+    "seen": 1795687031.2075598,
+    "ast_hash": "4ebc3aacd92daec9c5730e1578b4cc77",
+    "semantic_hash": ""
+  },
+  "deploy/DEPLOY_AWS_EC2.md": {
+    "mtime": 1794478171.29282,
+    "seen": 1795687031.207561,
+    "ast_hash": "3ea1a5ecf8f6dc3a62ca7f7b004e36de",
+    "semantic_hash": ""
+  },
+  "docs/CODEBASE_MAP.md": {
+    "mtime": 1797594660.2531538,
+    "seen": 1797594692.4396129,
+    "ast_hash": "31d8bf13f5d1285de5cc5bfa5f045f6b",
+    "semantic_hash": ""
+  },
+  "docs/aws-ses-email.md": {
+    "mtime": 1794480320.0158277,
+    "seen": 1795687031.207562,
+    "ast_hash": "2eaa9e3e8b993bef25581f3d677c3a06",
+    "semantic_hash": ""
+  },
+  "docs/azure-email-otp.md": {
+    "mtime": 1791309479.4981291,
+    "seen": 1795687031.207563,
+    "ast_hash": "b353d10a8e0ae16baeaabdeecc69193e",
+    "semantic_hash": ""
+  },
+  "docs/fixxer-shop-api.html": {
+    "mtime": 1793612399.5656638,
+    "seen": 1795687031.207564,
+    "ast_hash": "f40914274535432608b1251494a2c5d7",
+    "semantic_hash": ""
+  },
+  "docs/google-signin.md": {
+    "mtime": 1791795974.6758342,
+    "seen": 1795687031.207564,
+    "ast_hash": "e5238236740f680f53aedb27b9d15c13",
+    "semantic_hash": ""
+  },
+  "docs/local-production-database.md": {
+    "mtime": 1797589577.9072678,
+    "seen": 1797590598.253176,
+    "ast_hash": "ed45121f8b45255cba732a4a0f521d9e",
+    "semantic_hash": ""
+  },
+  "docs/mongodb-replica-set.md": {
+    "mtime": 1795081273.8188252,
+    "seen": 1795687031.207566,
+    "ast_hash": "345ae0341e419ef1d6d4166f6ed97f51",
+    "semantic_hash": ""
+  },
+  "docs/p2-08-low-level-design.md": {
+    "mtime": 1795081273.818975,
+    "seen": 1795687031.207568,
+    "ast_hash": "b1f042e179195086dedc26e59c47a683",
+    "semantic_hash": ""
+  },
+  "docs/technician-settlement-reconciliation-LLD.md": {
+    "mtime": 1794473559.406388,
+    "seen": 1795687031.207569,
+    "ast_hash": "e42816002cc5cab3898a859a6fb1e21d",
+    "semantic_hash": ""
+  },
+  "src/scripts/ac-pipeline/README.md": {
+    "mtime": 1790428797.6283507,
+    "seen": 1795687031.207569,
+    "ast_hash": "80e808980ec00c4739a1b896b0edce76",
+    "semantic_hash": ""
+  },
+  "check_atlas_full.js": {
+    "mtime": 1795687217.830035,
+    "seen": 1795687505.298838,
+    "ast_hash": "c3403c5173ce6d01fca6bd0e25a52a04",
+    "semantic_hash": ""
+  },
+  "check_atlas_queries.js": {
+    "mtime": 1795687217.8302598,
+    "seen": 1795687505.29884,
+    "ast_hash": "58a86a20a992d40150fb8ac81401dc45",
+    "semantic_hash": ""
+  },
+  "check_feedback_visits.js": {
+    "mtime": 1795687217.831133,
+    "seen": 1795687505.298841,
+    "ast_hash": "2d3d5b71f0aa160695122ea139376382",
+    "semantic_hash": ""
+  },
+  "src/scripts/seed-performance-test-data.ts": {
+    "mtime": 1797588824.9118578,
+    "seen": 1797590598.253047,
+    "ast_hash": "dc638931834134b466ed390e2a17c2c1",
+    "semantic_hash": ""
+  },
+  "src/scripts/seed-settlement-test-data.ts": {
+    "mtime": 1797588278.3411288,
+    "seen": 1797588614.148969,
+    "ast_hash": "841c47bcc692345e566ff2a71a2afefc",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/jobs/technician-part-requests.controller.ts": {
+    "mtime": 1797588278.8143797,
+    "seen": 1797588614.149056,
+    "ast_hash": "4f6de1ef47edc5aa02be40530706669d",
+    "semantic_hash": ""
+  },
+  "src/visits/dtos/technician-part-request.dto.ts": {
+    "mtime": 1797593344.7921324,
+    "seen": 1797593430.176809,
+    "ast_hash": "2dba46a05cfd4bb2636b8321d8729a9f",
+    "semantic_hash": ""
+  },
+  "src/visits/part-requests-admin.controller.ts": {
+    "mtime": 1797593367.997033,
+    "seen": 1797593430.17681,
+    "ast_hash": "158f80e8a4a93fd222c8dccda76ccf7d",
+    "semantic_hash": ""
+  },
+  "src/visits/schemas/technician-part-request.schema.ts": {
+    "mtime": 1797593342.615584,
+    "seen": 1797593430.176812,
+    "ast_hash": "f6a8ed9576c1880ece32d4d50ad49bd8",
+    "semantic_hash": ""
+  },
+  "src/visits/technician-part-requests.service.spec.ts": {
+    "mtime": 1797593376.7127128,
+    "seen": 1797593430.176814,
+    "ast_hash": "0e4e4bf5d4ff5efc6048cd5f3519023f",
+    "semantic_hash": ""
+  },
+  "src/visits/technician-part-requests.service.ts": {
+    "mtime": 1797593523.2097733,
+    "seen": 1797593688.3111439,
+    "ast_hash": "a6629d1484a51d62bf6b3e6744ad1ef4",
+    "semantic_hash": ""
+  },
+  "docs/p2-09-customer-appliance-timeline-testing-guide.md": {
+    "mtime": 1795940553.600719,
+    "seen": 1795940558.348206,
+    "ast_hash": "7a0ebed137a8b2989c04660c191a1759",
+    "semantic_hash": ""
+  },
+  "src/visits/visits.controller.spec.ts": {
+    "mtime": 1797588279.0688007,
+    "seen": 1797588614.149104,
+    "ast_hash": "30c52cdba5acf6f38dd273501f0d141c",
+    "semantic_hash": ""
+  },
+  "src/bookings/bookings.concurrent-assignment.spec.ts": {
+    "mtime": 1797586517.1193976,
+    "seen": 1797586650.9247282,
+    "ast_hash": "3328836f58d6bc3aa86f3a89f7210bd2",
+    "semantic_hash": ""
+  },
+  ".githooks/commit-msg": {
+    "mtime": 1796209011.0774622,
+    "seen": 1797436857.4268942,
+    "ast_hash": "f9136d7c1e8385e655ffec7e4c0d1ffc",
+    "semantic_hash": ""
+  },
+  ".githooks/pre-push": {
+    "mtime": 1796209011.0755184,
+    "seen": 1797436857.4268968,
+    "ast_hash": "becd27ce00af6df164ac8f54a4184dc5",
+    "semantic_hash": ""
+  },
+  ".github/workflows/checks.yml": {
+    "mtime": 1796209029.853749,
+    "seen": 1797436857.426898,
+    "ast_hash": "01193693867ba657e4cb418dfa0737cc",
+    "semantic_hash": ""
+  },
+  "eslint-suppressions.json": {
+    "mtime": 1797591042.1778834,
+    "seen": 1797591060.025262,
+    "ast_hash": "c0cbed2e1e594a832c7d8fa5dfd588d9",
+    "semantic_hash": ""
+  },
+  "scripts/quality-checks.sh": {
+    "mtime": 1796209010.9028335,
+    "seen": 1797436857.426919,
+    "ast_hash": "f8f10be9509e622a0837151c54dccfae",
+    "semantic_hash": ""
+  },
+  "src/admin/admin.service.spec.ts": {
+    "mtime": 1797436431.6751552,
+    "seen": 1797436857.426928,
+    "ast_hash": "8a3e0746add35fa2620e449d86a745d7",
+    "semantic_hash": ""
+  },
+  "src/bookings/invoice-numbering.spec.ts": {
+    "mtime": 1797587546.9666147,
+    "seen": 1797587663.251931,
+    "ast_hash": "89cdbc87326988a0e866c23c191af513",
+    "semantic_hash": ""
+  },
+  "src/common/inclusive-invoice.spec.ts": {
+    "mtime": 1797585616.306225,
+    "seen": 1797586650.924751,
+    "ast_hash": "ed4e77c271e57f7d786ea4a4234351ca",
+    "semantic_hash": ""
+  },
+  "src/common/inclusive-invoice.ts": {
+    "mtime": 1797585616.3063498,
+    "seen": 1797586650.9247518,
+    "ast_hash": "0f238daed21d97debe66dab3e987621e",
+    "semantic_hash": ""
+  },
+  "src/scripts/backfill-spare-part-gst.ts": {
+    "mtime": 1797585616.307129,
+    "seen": 1797586650.924809,
+    "ast_hash": "8dd0f1f9f5432a284c95c467d69eda86",
+    "semantic_hash": ""
+  },
+  "src/spare-parts/spare-parts.gst-persistence.spec.ts": {
+    "mtime": 1797436431.692542,
+    "seen": 1797436857.427066,
+    "ast_hash": "89471351313e587a8e0f7f7730a4785e",
+    "semantic_hash": ""
+  },
+  "docs/ERP_ARCHITECTURE.md": {
+    "mtime": 1797591502.107251,
+    "seen": 1797591510.394849,
+    "ast_hash": "50dc3af83bafdd6c3fe8efc9df054a6e",
+    "semantic_hash": ""
+  },
+  "src/auth/guards/branch-scope.guard.ts": {
+    "mtime": 1797587481.7938714,
+    "seen": 1797587663.251903,
+    "ast_hash": "bd7895c2c8a2bab0b9c097ce4a6607b7",
+    "semantic_hash": ""
+  },
+  "src/bookings/rev-match.spec.ts": {
+    "mtime": 1797586331.537466,
+    "seen": 1797586650.924743,
+    "ast_hash": "d9b245aadd23834ce871d5b005c387dd",
+    "semantic_hash": ""
+  },
+  "src/case-promise/case-promise.controller.ts": {
+    "mtime": 1797587514.1476152,
+    "seen": 1797587663.251939,
+    "ast_hash": "7f74b7c7f71f9d71067af05a4b0545cf",
+    "semantic_hash": ""
+  },
+  "src/case-promise/case-promise.module.ts": {
+    "mtime": 1797586517.2863905,
+    "seen": 1797586650.924746,
+    "ast_hash": "782b99c1aff1394eea8b7f6ae88bf16b",
+    "semantic_hash": ""
+  },
+  "src/case-promise/case-promise.service.ts": {
+    "mtime": 1797586570.1857822,
+    "seen": 1797586650.924747,
+    "ast_hash": "de334eec1577b521e9503f06b6a83e57",
+    "semantic_hash": ""
+  },
+  "src/case-promise/dtos/case-promise.dto.ts": {
+    "mtime": 1797586071.2251596,
+    "seen": 1797586650.924747,
+    "ast_hash": "4533dcabe7a2fba4410e6643325893d0",
+    "semantic_hash": ""
+  },
+  "src/case-promise/schemas/case-promise.schema.ts": {
+    "mtime": 1797586517.3018076,
+    "seen": 1797586650.924748,
+    "ast_hash": "2c888b18c60502da97bcd23e23ec2df2",
+    "semantic_hash": ""
+  },
+  "src/erp/erp-scope.spec.ts": {
+    "mtime": 1797592803.9376872,
+    "seen": 1797592847.855551,
+    "ast_hash": "466cc5d9653edcb5f99b90a975a33258",
+    "semantic_hash": ""
+  },
+  "src/erp/erp.controller.ts": {
+    "mtime": 1797593523.2106018,
+    "seen": 1797593688.3109288,
+    "ast_hash": "3d1dd9a209afed923bf549255de322ea",
+    "semantic_hash": ""
+  },
+  "src/erp/erp.module.ts": {
+    "mtime": 1797592802.3390312,
+    "seen": 1797592847.855553,
+    "ast_hash": "eb2facf33c5a0491420f47b6352d484c",
+    "semantic_hash": ""
+  },
+  "src/erp/erp.service.ts": {
+    "mtime": 1797593523.2106197,
+    "seen": 1797593688.310931,
+    "ast_hash": "90b982a735456935c1aa0a861531539e",
+    "semantic_hash": ""
+  },
+  "src/scripts/backfill-pilot-branch.ts": {
+    "mtime": 1797589577.9114552,
+    "seen": 1797590598.2530408,
+    "ast_hash": "4251c5ca42dde344ff319c7d80cea244",
+    "semantic_hash": ""
+  },
+  "test/e2e-global-setup.ts": {
+    "mtime": 1797587306.9119537,
+    "seen": 1797587663.252218,
+    "ast_hash": "7e6ad84cdc3378fc1291db447fce0d79",
+    "semantic_hash": ""
+  },
+  "test/e2e-global-teardown.ts": {
+    "mtime": 1797587306.9148505,
+    "seen": 1797587663.252219,
+    "ast_hash": "d5e9bbabe526bd61b6476bc4f48c5c85",
+    "semantic_hash": ""
+  },
+  "src/money/money.module.ts": {
+    "mtime": 1797590847.7809572,
+    "seen": 1797591060.025356,
+    "ast_hash": "98414e6f41457b947066c57579b798d2",
+    "semantic_hash": ""
+  },
+  "src/money/money.service.ts": {
+    "mtime": 1797590847.7787778,
+    "seen": 1797591060.025357,
+    "ast_hash": "d9bafb360c9efd033ac87975d41d6858",
+    "semantic_hash": ""
+  },
+  "src/money/schemas/receipt.schema.ts": {
+    "mtime": 1797590888.0825613,
+    "seen": 1797591060.025358,
+    "ast_hash": "5c17caadd5305c77305fe5b6a27df885",
+    "semantic_hash": ""
+  },
+  "src/technician-platform/job-completion/job-payment-admin.controller.ts": {
+    "mtime": 1797590888.196111,
+    "seen": 1797591060.025459,
+    "ast_hash": "de16ac50da9c86e8b59491efeb2e511d",
+    "semantic_hash": ""
+  },
+  "src/erp/erp-change-preview.spec.ts": {
+    "mtime": 1797592804.5476193,
+    "seen": 1797592847.8555489,
+    "ast_hash": "ffbd106bc660c46c188159ef58c9ede3",
+    "semantic_hash": ""
+  },
+  "src/erp/erp-close.spec.ts": {
+    "mtime": 1797593535.7682176,
+    "seen": 1797593688.3109272,
+    "ast_hash": "6b5a065c59ea0cebd0bd2cad5ae22394",
+    "semantic_hash": ""
+  },
+  "src/erp/erp-readiness.spec.ts": {
+    "mtime": 1797593523.2099435,
+    "seen": 1797593688.3109279,
+    "ast_hash": "459713cd5911b966ee1752989e2ac4d4",
+    "semantic_hash": ""
+  },
+  "src/people/people.controller.ts": {
+    "mtime": 1797594650.2015705,
+    "seen": 1797594692.439466,
+    "ast_hash": "2e3c095c3ba40c844969464df020a889",
+    "semantic_hash": ""
+  },
+  "src/people/people.module.ts": {
+    "mtime": 1797594640.3826888,
+    "seen": 1797594692.439466,
+    "ast_hash": "158738c717f004050746551cef1f5143",
+    "semantic_hash": ""
+  },
+  "src/people/people.service.spec.ts": {
+    "mtime": 1797594664.4652252,
+    "seen": 1797594692.439467,
+    "ast_hash": "1bc4a6387eea376092a6839d4b9a1222",
+    "semantic_hash": ""
+  },
+  "src/people/people.service.ts": {
+    "mtime": 1797594647.7804193,
+    "seen": 1797594692.439467,
+    "ast_hash": "dee55fe979b93eecdb1f221859bc61fe",
+    "semantic_hash": ""
+  },
+  "src/people/schemas/availability.schema.ts": {
+    "mtime": 1797593715.8335493,
+    "seen": 1797594692.4394681,
+    "ast_hash": "3fb5946123ffa56325f4db7ec5809d91",
+    "semantic_hash": ""
+  },
+  "src/people/schemas/clock-event.schema.ts": {
+    "mtime": 1797593715.8336103,
+    "seen": 1797594692.439469,
+    "ast_hash": "05ae6bd6b7d3b0a508ef62546db85a02",
+    "semantic_hash": ""
+  },
+  "src/people/schemas/shift.schema.ts": {
+    "mtime": 1797593715.8336015,
+    "seen": 1797594692.439469,
+    "ast_hash": "abab4137e0712a4e435dcb86f431a3a0",
+    "semantic_hash": ""
+  },
+  "src/people/schemas/timesheet.schema.ts": {
+    "mtime": 1797593715.8336291,
+    "seen": 1797594692.43947,
+    "ast_hash": "f42592d37833c2a1cbfbabaafd257198",
+    "semantic_hash": ""
+  },
+  "package-lock.json": {
+    "mtime": 1794473559.407487,
+    "seen": 1795687031.2075698,
+    "ast_hash": "a3e17d3728057a24fd5f6dc19b8a7368",
+    "semantic_hash": ""
+  }
+}
