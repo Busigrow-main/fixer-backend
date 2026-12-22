@@ -4,8 +4,10 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import { PeopleService } from '../../people/people.service';
 import { Model, Types } from 'mongoose';
 import { BookingsService } from '../../bookings/bookings.service';
 import { TechniciansService } from '../../technicians/technicians.service';
@@ -38,6 +40,7 @@ export class TechnicianJobsService {
     private jobDispatch: JobDispatchService,
     private technicianEngine: TechnicianEngineService,
     @InjectModel(Booking.name) private bookingModel: Model<BookingDocument>,
+    @Optional() private people?: PeopleService,
   ) {}
 
   async listJobs(technicianId: string, filter?: string) {
@@ -331,16 +334,17 @@ export class TechnicianJobsService {
 
     this.technicianEngine.assertCanMarkArrival(booking.status);
 
-    return presentTechnicianBooking(
+    const now = new Date();
+    const updated: unknown = presentTechnicianBooking(
       await this.bookingModel
         .findByIdAndUpdate(
           jobId,
           {
             status: 'EN_ROUTE',
-            arrivalAt: new Date(),
-            arrivalGps: { lat, lng, capturedAt: new Date() },
+            arrivalAt: now,
+            arrivalGps: { lat, lng, capturedAt: now },
             // A retried arrival keeps the first time.
-            ...(booking.arrivedAt ? {} : { arrivedAt: new Date() }),
+            ...(booking.arrivedAt ? {} : { arrivedAt: now }),
           },
           { returnDocument: 'after' },
         )
@@ -348,6 +352,19 @@ export class TechnicianJobsService {
         .populate('serviceId', 'name')
         .exec(),
     );
+    if (!booking.arrivedAt) {
+      await this.people?.recordEvent({
+        eventId: `${jobId}:SITE_ARRIVE:${now.toISOString()}`,
+        technicianId,
+        type: 'SITE_ARRIVE',
+        bookingId: jobId,
+        branchId: booking.branchId,
+        capturedAt: now,
+        gps: { lat, lng },
+        source: 'APP',
+      });
+    }
+    return updated;
   }
 
   private async expireStaleOpenJobs() {

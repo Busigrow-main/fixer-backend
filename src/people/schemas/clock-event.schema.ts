@@ -50,6 +50,13 @@ export class ClockEvent {
   @Prop({ type: { lat: Number, lng: Number }, _id: false })
   gps?: { lat: number; lng: number };
 
+  /** Admin entries only: who typed it in and why. */
+  @Prop({ type: Types.ObjectId, ref: 'User' })
+  recordedBy?: Types.ObjectId;
+
+  @Prop({ trim: true, maxlength: 500 })
+  reason?: string;
+
   @Prop({ type: String, enum: ['APP', 'ADMIN_FALLBACK'], default: 'APP' })
   source: 'APP' | 'ADMIN_FALLBACK';
 

@@ -1,6 +1,6 @@
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
-import { PeopleService } from './people.service';
+import { PeopleService, workedMinutes } from './people.service';
 import { ShiftSchema } from './schemas/shift.schema';
 import { AvailabilitySchema } from './schemas/availability.schema';
 import { ClockEventSchema } from './schemas/clock-event.schema';
@@ -162,5 +162,106 @@ describe('PeopleService (shadow)', () => {
     const afterEarnings = await earningModel.find().lean();
     expect(afterSheets).toEqual(beforeSheets);
     expect(afterEarnings).toEqual(beforeEarnings);
+  });
+
+  describe('attendance', () => {
+    const tech = String(techA);
+    const at = (hm: string) => new Date(`${day}T${hm}:00.000+05:30`);
+    const punch = (eventId: string, type: any, hm: string, extra = {}) =>
+      service.recordEvent({
+        eventId,
+        technicianId: tech,
+        type,
+        capturedAt: at(hm),
+        source: 'ADMIN_FALLBACK',
+        reason: 'Phone was off',
+        ...extra,
+      });
+    beforeEach(async () => {
+      await conn.model('ClockEvent').deleteMany({});
+      await Promise.all(Object.values(conn.models).map((m) => m.init()));
+    });
+
+    it('counts IN to OUT without the break, and the same punch once', async () => {
+      await punch('a', 'IN', '09:00');
+      await punch('b', 'BREAK_START', '13:00');
+      await punch('c', 'BREAK_END', '13:30');
+      await punch('d', 'OUT', '17:00');
+      const again = await punch('d', 'OUT', '17:00');
+      expect(again.timesheet).toMatchObject({
+        minutesWorked: 450,
+        status: 'DRAFT',
+      });
+      expect(await conn.model('ClockEvent').countDocuments()).toBe(4);
+      // Anti case: one eventId cannot carry two different punches.
+      await expect(punch('d', 'OUT', '18:00')).rejects.toThrow(/another punch/);
+    });
+
+    it('a LOCKED day keeps its hours; a late punch or correction never edits them', async () => {
+      await punch('a', 'IN', '09:00');
+      // Anti case: hours with no OUT cannot be approved.
+      const open: any = await timesheetModel.findOne({ technicianId: techA });
+      await expect(service.approveTimesheet(String(open._id))).rejects.toThrow(
+        /OUT punch/,
+      );
+      await punch('b', 'OUT', '17:00');
+      const id = String(open._id);
+      // Anti case: locking skips no step.
+      await expect(service.lockTimesheet(id)).rejects.toThrow(/APPROVED/);
+      await service.approveTimesheet(id);
+      await service.lockTimesheet(id);
+
+      const late = await punch('c', 'IN', '19:00');
+      expect(late.timesheet).toMatchObject({
+        minutesWorked: 480,
+        status: 'LOCKED',
+      });
+      const fixed = await service.correctTimesheet(
+        id,
+        30,
+        '$status is text, not a field',
+        String(new Types.ObjectId()),
+      );
+      expect(fixed).toMatchObject({ minutesWorked: 480, status: 'LOCKED' });
+      expect(fixed.corrections[0]).toMatchObject({
+        deltaMinutes: 30,
+        afterLock: true,
+        reason: '$status is text, not a field',
+      });
+    });
+
+    it('changing approved hours needs approval again', async () => {
+      await punch('a', 'IN', '09:00');
+      const { timesheet } = await punch('b', 'OUT', '17:00');
+      const id = String(timesheet!._id);
+      await service.approveTimesheet(id);
+      const fixed = await service.correctTimesheet(
+        id,
+        -15,
+        'Left early',
+        String(new Types.ObjectId()),
+      );
+      expect(fixed.status).toBe('DRAFT');
+      const { timesheets } = await service.attendance(day);
+      expect(timesheets[0].totalMinutes).toBe(465);
+    });
+
+    it('punches that do not pair up add nothing', () => {
+      const row = (type: string, hm: string) => ({ type, capturedAt: at(hm) });
+      expect(workedMinutes([row('OUT', '10:00')])).toEqual({
+        minutes: 0,
+        open: false,
+      });
+      expect(
+        workedMinutes([
+          row('IN', '09:00'),
+          row('IN', '10:00'),
+          row('OUT', '11:00'),
+        ]).minutes,
+      ).toBe(120);
+      expect(
+        workedMinutes([row('BREAK_END', '09:00'), row('OUT', '10:00')]).minutes,
+      ).toBe(0);
+    });
   });
 });

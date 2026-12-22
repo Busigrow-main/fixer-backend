@@ -50,6 +50,7 @@ describe('ErpService.getBookingReadiness', () => {
       conn.model('Earning') as any,
       conn.model('SettlementItem') as any,
       schedule,
+      {} as any,
     );
 
     await Technician.collection.insertMany([

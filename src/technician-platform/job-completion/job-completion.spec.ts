@@ -23,9 +23,18 @@ import { EarningsService } from '../earnings/earnings.service';
 import { Earning, EarningSchema } from '../schemas/earning.schema';
 import { MoneyService } from '../../money/money.service';
 import { Receipt, ReceiptSchema } from '../../money/schemas/receipt.schema';
+import { BankLine, BankLineSchema } from '../../money/schemas/bank-line.schema';
+import {
+  CashHandover,
+  CashHandoverSchema,
+} from '../../money/schemas/cash-handover.schema';
+import {
+  PayoutAttempt,
+  PayoutAttemptSchema,
+} from '../../money/schemas/payout-attempt.schema';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
-import { CashReceiptDto } from './job-payment-admin.controller';
+import { RecordPaymentDto } from './job-payment-admin.controller';
 import { VisitsService } from '../../visits/visits.service';
 import { WarrantiesService } from '../../warranties/warranties.service';
 import { JobDispatchService } from '../dispatch/job-dispatch.service';
@@ -98,6 +107,9 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
           { name: SparePartUsage.name, schema: SparePartUsageSchema },
           { name: Earning.name, schema: EarningSchema },
           { name: Receipt.name, schema: ReceiptSchema },
+          { name: CashHandover.name, schema: CashHandoverSchema },
+          { name: BankLine.name, schema: BankLineSchema },
+          { name: PayoutAttempt.name, schema: PayoutAttemptSchema },
         ]),
       ],
       providers: [
@@ -436,9 +448,9 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
     mockVisits.findByBooking.mockResolvedValue([]);
     const adminId = new Types.ObjectId().toString();
 
-    await completionService.recordAdminCashPayment(
+    await completionService.recordAdminPayment(
       booking._id.toString(),
-      500,
+      [{ method: 'CASH', amount: 500 }],
       adminId,
     );
 
@@ -459,9 +471,9 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
     mockVisits.findByBooking.mockResolvedValue([]);
 
     await expect(
-      completionService.recordAdminCashPayment(
+      completionService.recordAdminPayment(
         booking._id.toString(),
-        499.99,
+        [{ method: 'CASH', amount: 499.99 }],
         new Types.ObjectId().toString(),
       ),
     ).rejects.toThrow(/does not match the bill total ₹500/);
@@ -479,9 +491,9 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
       { $unset: { technicianId: 1 } },
     );
     await expect(
-      completionService.recordAdminCashPayment(
+      completionService.recordAdminPayment(
         booking._id.toString(),
-        500,
+        [{ method: 'CASH', amount: 500 }],
         new Types.ObjectId().toString(),
       ),
     ).rejects.toThrow(/Assign a technician/);
@@ -513,13 +525,66 @@ describe('JobCompletionService – No Dual-Source Writes', () => {
     expect(await receipts(booking._id)).toHaveLength(0);
   });
 
-  it('anti case: the admin receipt body accepts only CASH and a positive amount', async () => {
+  it('a split bill writes one receipt per payment and a retry adds none', async () => {
+    const booking = await paidJob();
+    mockVisits.findByBooking.mockResolvedValue([]);
+    const pay = (cash: number, upi: number) =>
+      completionService.recordAdminPayment(
+        booking._id.toString(),
+        [
+          { method: 'CASH', amount: cash },
+          { method: 'UPI', amount: upi, reference: 'UPI-1' },
+        ],
+        new Types.ObjectId().toString(),
+      );
+    await pay(200, 300);
+    await pay(200, 300);
+
+    const rows = await receipts(booking._id);
+    expect(rows.map((r) => [r.method, r.amount])).toEqual([
+      ['CASH', 20000],
+      ['UPI', 30000],
+    ]);
+    expect(await lines(booking._id)).toHaveLength(1);
+
+    // Anti case: another split of the same bill is not the same payment.
+    await expect(pay(100, 400)).rejects.toThrow(/already paid/);
+    const after: any = await bookingModel.findById(booking._id).lean().exec();
+    expect(after.paymentStatus).toBe('PAID_CASH');
+    expect(await receipts(booking._id)).toHaveLength(2);
+  });
+
+  it('anti case: admin payment cannot skip the customer completion code', async () => {
+    const booking = await paidJob();
+    await bookingModel.updateOne(
+      { _id: booking._id },
+      { $set: { status: 'IN_PROGRESS' } },
+    );
+    await expect(
+      completionService.recordAdminPayment(
+        booking._id.toString(),
+        [{ method: 'CASH', amount: 500 }],
+        new Types.ObjectId().toString(),
+      ),
+    ).rejects.toThrow(/customer code/);
+    expect(await receipts(booking._id)).toHaveLength(0);
+  });
+
+  it('anti case: the admin payment body needs a known method and a positive amount', async () => {
     const errors = async (body: object) =>
-      (await validate(plainToInstance(CashReceiptDto, body))).length;
+      (await validate(plainToInstance(RecordPaymentDto, body))).length;
     expect(await errors({ method: 'CASH', amount: 367 })).toBe(0);
-    expect(await errors({ method: 'UPI', amount: 367 })).toBeGreaterThan(0);
+    expect(await errors({ method: 'UPI', amount: 367 })).toBe(0);
+    expect(await errors({ method: 'CHEQUE', amount: 367 })).toBeGreaterThan(0);
     expect(await errors({ method: 'CASH', amount: -1 })).toBeGreaterThan(0);
     expect(await errors({ method: 'CASH', amount: 1.234 })).toBeGreaterThan(0);
+    expect(
+      await errors({
+        method: 'CASH',
+        amount: 1,
+        alsoPaid: [{ method: 'UPI', amount: -5 }],
+      }),
+    ).toBeGreaterThan(0);
   });
 
   it('verifyOtp records the hash check and does not complete the job', async () => {

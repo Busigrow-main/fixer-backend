@@ -11,6 +11,11 @@ import {
 } from '../technician-platform/settlements/schemas/settlement-item.schema';
 import { TechnicianScheduleService } from '../technician-engine/technician-schedule.service';
 import { ErpService } from './erp.service';
+import { MoneyService } from '../money/money.service';
+import { BankLineSchema } from '../money/schemas/bank-line.schema';
+import { CashHandoverSchema } from '../money/schemas/cash-handover.schema';
+import { PayoutAttemptSchema } from '../money/schemas/payout-attempt.schema';
+import { ReceiptSchema } from '../money/schemas/receipt.schema';
 
 const ist = (day: string, hhmm: string) =>
   new Date(`${day}T${hhmm}:00.000+05:30`);
@@ -44,6 +49,13 @@ describe('ErpService.getDailyClose', () => {
       Booking as any,
       conn.model('Technician') as any,
     );
+    const money = new MoneyService(
+      conn.model('Receipt', ReceiptSchema) as any,
+      conn.model('CashHandover', CashHandoverSchema) as any,
+      conn.model('BankLine', BankLineSchema) as any,
+      conn.model('PayoutAttempt', PayoutAttemptSchema) as any,
+      Booking as any,
+    );
     service = new ErpService(
       Booking as any,
       CasePromise as any,
@@ -52,6 +64,7 @@ describe('ErpService.getDailyClose', () => {
       Earning as any,
       SettlementItem as any,
       schedule,
+      money,
     );
   });
 

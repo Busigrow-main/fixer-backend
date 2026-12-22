@@ -1,7 +1,6 @@
 import {
   Body,
   Controller,
-  Get,
   Param,
   Post,
   Request,
@@ -10,29 +9,34 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
-import { ApiBearerAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
-import { IsIn, IsNumber, IsPositive } from 'class-validator';
+import { ApiBearerAuth, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsOptional,
+  ValidateNested,
+} from 'class-validator';
 import { Roles } from '../../auth/decorators/roles.decorator';
 import { RolesGuard } from '../../auth/guards/roles.guard';
 import { JWT_AUTH } from '../../common/swagger';
-import { MoneyService } from '../../money/money.service';
+import { PaymentDto } from '../../money/money.dto';
 import { JobCompletionService } from './job-completion.service';
 
-export class CashReceiptDto {
-  @ApiProperty({ enum: ['CASH'] })
-  @IsIn(['CASH'])
-  method: 'CASH';
-
-  /** Rupees, as on the invoice. Must equal the invoice total. */
-  @ApiProperty({ example: 367 })
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @IsPositive()
-  amount: number;
+/** One payment, or several (`alsoPaid`) when the customer splits the bill. */
+export class RecordPaymentDto extends PaymentDto {
+  @ApiPropertyOptional({ type: [PaymentDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(4)
+  @ValidateNested({ each: true })
+  @Type(() => PaymentDto)
+  alsoPaid?: PaymentDto[];
 }
 
 /**
  * The admin panel stands in for the technician app for Fixxer staff: recording
- * cash here runs the same one-transaction payment as the app (receipt, payment
+ * a payment here runs the same one-transaction payment as the app (receipt, payment
  * status and technician earnings together).
  */
 @ApiTags('Admin receipts')
@@ -48,26 +52,19 @@ export class CashReceiptDto {
   }),
 )
 export class JobPaymentAdminController {
-  constructor(
-    private readonly completionService: JobCompletionService,
-    private readonly money: MoneyService,
-  ) {}
+  constructor(private readonly completionService: JobCompletionService) {}
 
   @Post(':id/receipts')
-  recordCash(
+  recordPayment(
     @Param('id') id: string,
-    @Body() body: CashReceiptDto,
+    @Body() body: RecordPaymentDto,
     @Request() req: { user?: { userId?: string } },
   ) {
-    return this.completionService.recordAdminCashPayment(
+    const { alsoPaid = [], ...first } = body;
+    return this.completionService.recordAdminPayment(
       id,
-      body.amount,
+      [first, ...alsoPaid],
       String(req.user?.userId || ''),
     );
-  }
-
-  @Get(':id/receipts')
-  list(@Param('id') id: string) {
-    return this.money.listForBooking(id);
   }
 }

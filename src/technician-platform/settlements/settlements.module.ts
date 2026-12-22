@@ -8,6 +8,7 @@ import {
   SettlementItemSchema,
 } from './schemas/settlement-item.schema';
 
+import { MoneyModule } from '../../money/money.module';
 import { Earning, EarningSchema } from '../schemas/earning.schema';
 import { SettlementsService } from './settlements.service';
 import { SettlementsController } from './settlements.controller';
@@ -15,6 +16,7 @@ import { SettlementScheduler } from './settlement.scheduler';
 
 @Module({
   imports: [
+    MoneyModule,
     MongooseModule.forFeature([
       { name: Settlement.name, schema: SettlementSchema },
       { name: SettlementItem.name, schema: SettlementItemSchema },

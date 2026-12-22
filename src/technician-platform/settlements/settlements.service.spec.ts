@@ -1,6 +1,6 @@
 import { MongooseModule } from '@nestjs/mongoose';
 import { Test, TestingModule } from '@nestjs/testing';
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { Model, Types } from 'mongoose';
 import { getModelToken } from '@nestjs/mongoose';
 
@@ -23,6 +23,22 @@ import {
   SettlementItemSchema,
   SettlementItemClaimStatus,
 } from './schemas/settlement-item.schema';
+import { BankLine, BankLineSchema } from '../../money/schemas/bank-line.schema';
+import {
+  CashHandover,
+  CashHandoverSchema,
+} from '../../money/schemas/cash-handover.schema';
+import {
+  PayoutAttempt,
+  PayoutAttemptSchema,
+} from '../../money/schemas/payout-attempt.schema';
+import { Receipt, ReceiptSchema } from '../../money/schemas/receipt.schema';
+import { Booking, BookingSchema } from '../../bookings/schemas/booking.schema';
+import { MoneyService } from '../../money/money.service';
+import {
+  Technician,
+  TechnicianSchema,
+} from '../../technicians/schemas/technician.schema';
 import { SettlementsService } from './settlements.service';
 import { SettlementsController } from './settlements.controller';
 import { ROLES_KEY } from '../../auth/decorators/roles.decorator';
@@ -31,7 +47,7 @@ import { RecordSettlementPaymentDto } from './settlements.dto';
 jest.setTimeout(120_000);
 
 describe('SettlementsService', () => {
-  let mongod: MongoMemoryServer;
+  let mongod: MongoMemoryReplSet;
   let moduleRef: TestingModule;
   let service: SettlementsService;
   let earningModel: Model<EarningDocument>;
@@ -39,7 +55,7 @@ describe('SettlementsService', () => {
   let settlementItemModel: Model<SettlementItemDocument>;
 
   beforeAll(async () => {
-    mongod = await MongoMemoryServer.create();
+    mongod = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
     moduleRef = await Test.createTestingModule({
       imports: [
         MongooseModule.forRoot(mongod.getUri()),
@@ -47,9 +63,15 @@ describe('SettlementsService', () => {
           { name: Earning.name, schema: EarningSchema },
           { name: Settlement.name, schema: SettlementSchema },
           { name: SettlementItem.name, schema: SettlementItemSchema },
+          { name: Receipt.name, schema: ReceiptSchema },
+          { name: Booking.name, schema: BookingSchema },
+          { name: Technician.name, schema: TechnicianSchema },
+          { name: CashHandover.name, schema: CashHandoverSchema },
+          { name: BankLine.name, schema: BankLineSchema },
+          { name: PayoutAttempt.name, schema: PayoutAttemptSchema },
         ]),
       ],
-      providers: [SettlementsService],
+      providers: [SettlementsService, MoneyService],
     }).compile();
     service = moduleRef.get(SettlementsService);
     earningModel = moduleRef.get(getModelToken(Earning.name));
@@ -347,6 +369,33 @@ describe('SettlementsService', () => {
     );
     expect(paid.status).toBe(SettlementStatus.PAID);
     expect(paid.paymentStatus).toBe(SettlementPaymentStatus.SUCCESS);
+
+    // One failed and one successful attempt are kept as evidence.
+    const money = moduleRef.get(MoneyService);
+    const attempts = await money.listPayoutAttempts(prepared!._id);
+    expect(attempts.map((a) => [a.status, a.amount])).toEqual([
+      ['FAILED', 50000],
+      ['SUCCESS', 50000],
+    ]);
+    // Anti case: a typed reference is not proof that the bank paid.
+    await expect(
+      service.reconcile(
+        prepared!._id.toString(),
+        { status: SettlementReconciliationStatus.MATCHED },
+        { userId: adminId },
+      ),
+    ).rejects.toThrow(/bank statement line/);
+    await money.importBankLines(
+      'HDFC',
+      'date,amount,narration,ref\n10/11/2026,-500.00,NEFT,UTR-1\n',
+    );
+    const [line] = (await money.bankBoard()).lines;
+    await money.matchBankLine(
+      String(line._id),
+      'PAYOUT_ATTEMPT',
+      String(attempts[1]._id),
+      adminId,
+    );
 
     const reconciled = await service.reconcile(
       prepared!._id.toString(),

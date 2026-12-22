@@ -2,7 +2,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthGuard } from '@nestjs/passport';
 import { MongooseModule, getModelToken } from '@nestjs/mongoose';
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { Model, Types } from 'mongoose';
 import request from 'supertest';
 
@@ -24,28 +24,35 @@ import {
   SettlementItemSchema,
 } from './schemas/settlement-item.schema';
 import { SettlementsController } from './settlements.controller';
+import { MoneyModule } from '../../money/money.module';
+import {
+  Technician,
+  TechnicianSchema,
+} from '../../technicians/schemas/technician.schema';
 import { SettlementsService } from './settlements.service';
 
 jest.setTimeout(120_000);
 
 describe('SettlementsController API', () => {
   let app: INestApplication;
-  let mongod: MongoMemoryServer;
+  let mongod: MongoMemoryReplSet;
   let moduleRef: TestingModule;
   let earningModel: Model<EarningDocument>;
   let settlementModel: Model<SettlementDocument>;
   let settlementItemModel: Model<SettlementItemDocument>;
 
   beforeAll(async () => {
-    mongod = await MongoMemoryServer.create();
+    mongod = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
     const jwtGuard = AuthGuard('jwt');
     moduleRef = await Test.createTestingModule({
       imports: [
         MongooseModule.forRoot(mongod.getUri()),
+        MoneyModule,
         MongooseModule.forFeature([
           { name: Earning.name, schema: EarningSchema },
           { name: Settlement.name, schema: SettlementSchema },
           { name: SettlementItem.name, schema: SettlementItemSchema },
+          { name: Technician.name, schema: TechnicianSchema },
         ]),
       ],
       controllers: [SettlementsController],

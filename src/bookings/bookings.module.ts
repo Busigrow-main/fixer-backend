@@ -13,6 +13,7 @@ import {
   CasePromise,
   CasePromiseSchema,
 } from '../case-promise/schemas/case-promise.schema';
+import { PeopleModule } from '../people/people.module';
 import { WarrantiesModule } from '../warranties/warranties.module';
 import { DispatchModule } from '../technician-platform/dispatch/dispatch.module';
 import { VisitsModule } from '../visits/visits.module';
@@ -34,6 +35,7 @@ import { BookingSlotShiftScheduler } from './booking-slot-shift.scheduler';
       { name: User.name, schema: UserSchema },
       { name: CasePromise.name, schema: CasePromiseSchema },
     ]),
+    PeopleModule,
     WarrantiesModule,
     DispatchModule,
     forwardRef(() => VisitsModule),

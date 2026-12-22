@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { MoneyModule } from '../money/money.module';
 import { ErpController } from './erp.controller';
 import { ErpService } from './erp.service';
 import { Booking, BookingSchema } from '../bookings/schemas/booking.schema';
@@ -27,6 +28,7 @@ import { TechnicianEngineModule } from '../technician-engine/technician-engine.m
 
 @Module({
   imports: [
+    MoneyModule,
     TechnicianEngineModule,
     MongooseModule.forFeature([
       { name: Booking.name, schema: BookingSchema },

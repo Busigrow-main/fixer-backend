@@ -11,7 +11,12 @@ import { BookingsService } from '../../bookings/bookings.service';
 import { TechniciansService } from '../../technicians/technicians.service';
 import { TechnicianEngineService } from '../../technician-engine/technician-engine.service';
 import { EarningsService } from '../earnings/earnings.service';
+import type { PaymentDto } from '../../money/money.dto';
 import { MoneyService } from '../../money/money.service';
+import type {
+  CollectedPayment,
+  PaymentMethod,
+} from '../../money/money.service';
 import { VisitsService } from '../../visits/visits.service';
 import { resolveTechnicianId } from '../common/technician-id.util';
 import { stripFixxerCodeSecrets } from '../../bookings/fixxer-code';
@@ -158,12 +163,12 @@ export class JobCompletionService {
   }
 
   /**
-   * Admin records cash for a staff job (the admin panel stands in for the app).
-   * Same transaction as the technician's payment; the amount must match the bill.
+   * Admin records the payment of a staff job (the admin panel stands in for the app).
+   * Same transaction as the technician's payment; the amounts must add up to the bill.
    */
-  async recordAdminCashPayment(
+  async recordAdminPayment(
     bookingId: string,
-    amount: number,
+    payments: PaymentDto[],
     adminId: string,
   ) {
     if (!Types.ObjectId.isValid(bookingId)) {
@@ -176,19 +181,27 @@ export class JobCompletionService {
         'Assign a technician before recording payment',
       );
     }
-    return this.recordPayment(bookingId, String(booking.technicianId), 'CASH', {
-      amount,
-      recordedBy: adminId,
-      recordedByRole: 'ADMIN',
-    });
+    // Completing needs the customer's code; payment must not be a way around it.
+    if (!['COMPLETED', 'PAYMENT_COLLECTED'].includes(String(booking.status))) {
+      throw new BadRequestException(
+        'Complete the job with the customer code before recording payment',
+      );
+    }
+    return this.recordPayment(
+      bookingId,
+      String(booking.technicianId),
+      // Any cash in a split bill has to be handed over, so CASH names the job.
+      payments.some((p) => p.method === 'CASH') ? 'CASH' : payments[0].method,
+      { payments, recordedBy: adminId, recordedByRole: 'ADMIN' },
+    );
   }
 
   async recordPayment(
     jobId: string,
     technicianId: string,
-    method: 'CASH' | 'UPI' | 'CARD',
+    method: PaymentMethod,
     by: {
-      amount?: number;
+      payments?: PaymentDto[];
       recordedBy?: string;
       recordedByRole?: 'ADMIN' | 'TECHNICIAN';
     } = {},
@@ -211,9 +224,15 @@ export class JobCompletionService {
     );
     // Amounts are rupees on the invoice and paise on the receipt.
     const billPaise = Math.round(Number(invoice?.totalAmount || 0) * 100);
-    if (by.amount !== undefined && Math.round(by.amount * 100) !== billPaise) {
+    const payments: CollectedPayment[] = by.payments?.map((payment) => ({
+      method: payment.method,
+      amountPaise: Math.round(payment.amount * 100),
+      reference: payment.reference?.trim() || undefined,
+    })) ?? [{ method, amountPaise: billPaise }];
+    const paidPaise = payments.reduce((sum, p) => sum + p.amountPaise, 0);
+    if (paidPaise !== billPaise) {
       throw new BadRequestException(
-        `Amount ₹${by.amount} does not match the bill total ₹${billPaise / 100}`,
+        `Amount ₹${paidPaise / 100} does not match the bill total ₹${billPaise / 100}`,
       );
     }
     const visits = await this.visitsService.findByBooking(jobId);
@@ -250,12 +269,11 @@ export class JobCompletionService {
         );
         // ₹0 bills (warranty work) collect nothing, so they get no receipt.
         if (billPaise > 0)
-          await this.money.recordCollection(
+          await this.money.recordCollections(
             {
               bookingId: jobId,
               branchId: booking.branchId,
-              method,
-              amountPaise: billPaise,
+              payments,
               recordedBy: by.recordedBy || technicianId,
               recordedByRole: by.recordedByRole || 'TECHNICIAN',
               recordedAt: earnedAt,

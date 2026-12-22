@@ -394,6 +394,14 @@ describe('TechnicianPartRequestsService', () => {
       true,
     );
 
+    // The same handover sent again (lost response) replays instead of failing.
+    const retried = await service.confirmHandover(adminId, id, {
+      quantity: 2,
+      idempotencyKey: 'handover-1',
+      rev: 0,
+    });
+    expect(retried.replayed).toBe(true);
+
     await expect(
       service.confirmHandover(adminId, id, {
         quantity: 1,

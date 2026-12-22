@@ -5,7 +5,10 @@ export type ReceiptDocument = Receipt & Document;
 
 export const RECEIPT_METHODS = ['CASH', 'UPI', 'CARD', 'PROVIDER'] as const;
 
-/** One row per confirmed customer collection. Never edited; corrections are new rows. */
+/**
+ * One row per confirmed collection or refund. The money fields are never edited
+ * (corrections are new rows); only the refund total, handover and bank links are set later.
+ */
 @Schema({ timestamps: true })
 export class Receipt {
   @Prop({ type: Types.ObjectId, ref: 'Booking', required: true, index: true })
@@ -17,16 +20,38 @@ export class Receipt {
   @Prop({ required: true, enum: RECEIPT_METHODS })
   method: string;
 
-  /** Paise, always > 0. Refunds will be separate rows of their own kind. */
+  /** Paise, always > 0, also for refunds. */
   @Prop({ required: true, min: 1 })
   amount: number;
 
-  @Prop({ required: true, enum: ['COLLECTION'], default: 'COLLECTION' })
+  @Prop({
+    required: true,
+    enum: ['COLLECTION', 'REFUND'],
+    default: 'COLLECTION',
+  })
   kind: string;
 
+  /** UPI / card / bank reference typed by the person who confirmed it. */
+  @Prop({ trim: true, maxlength: 200 })
+  reference?: string;
+
+  /** Why the money was given back. Refunds only. */
+  @Prop({ trim: true, maxlength: 500 })
+  reason?: string;
+
+  /** On a booking's first collection: total refunded so far, in paise. */
+  @Prop()
+  refundedTotal?: number;
+
+  @Prop({ type: Types.ObjectId, ref: 'CashHandover', index: true })
+  handoverId?: Types.ObjectId;
+
+  @Prop({ type: Types.ObjectId, ref: 'BankLine' })
+  bankLineId?: Types.ObjectId;
+
   /**
-   * `${bookingId}:COLLECTION`: a retried payment never adds a second receipt.
-   * shortcut: one collection per booking (no part-payments); add a sequence when they are needed.
+   * `${bookingId}:COLLECTION` for the first payment, `:COLLECTION:2` and up for the
+   * rest of a split bill, `${bookingId}:REFUND:<key>` for refunds. A retry adds nothing.
    */
   @Prop({ required: true })
   idempotencyKey: string;

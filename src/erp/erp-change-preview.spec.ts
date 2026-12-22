@@ -40,6 +40,7 @@ describe('ErpService.getChangePreview', () => {
       {} as any,
       {} as any,
       schedule,
+      {} as any,
     );
 
     await Technician.create({

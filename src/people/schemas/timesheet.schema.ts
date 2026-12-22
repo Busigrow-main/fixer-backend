@@ -17,16 +17,16 @@ export class TimesheetCorrection {
   @Prop({ required: true })
   deltaMinutes: number;
 
-  @Prop({ type: Types.ObjectId, ref: 'ClockEvent' })
-  clockEventId?: Types.ObjectId;
+  /** Added after the day was locked, so it belongs to the next pay run. */
+  @Prop({ default: false })
+  afterLock: boolean;
 }
 export const TimesheetCorrectionSchema =
   SchemaFactory.createForClass(TimesheetCorrection);
 
 /**
- * Shadow people model (S13): daily worked minutes.
- * Corrections are append-only and worker-visible. LOCKED blocks edits except
- * a linked delta row (Gate 2 pay-run). Not wired to earnings yet.
+ * One technician's hours for one day. minutesWorked comes from the punches;
+ * corrections are append-only and added on top. Not wired to earnings.
  */
 @Schema({ timestamps: true, collection: 'people_timesheets' })
 export class Timesheet {

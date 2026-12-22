@@ -5,6 +5,8 @@ import {
 } from '@nestjs/common';
 import { branchFilter } from '../auth/guards/branch-scope.guard';
 import { InjectModel } from '@nestjs/mongoose';
+import { isValidCalendarDate } from '../common/calendar-date';
+import { MoneyService } from '../money/money.service';
 import { Model, Types } from 'mongoose';
 import { Booking, BookingDocument } from '../bookings/schemas/booking.schema';
 import {
@@ -55,24 +57,17 @@ function formatIstHm(at: Date): string {
     .slice(11, 16);
 }
 
-/** IST calendar day [00:00, 24:00) for `YYYY-MM-DD`, or today IST if omitted/invalid. */
+/** IST calendar day; today when omitted, refused when it is not a real date. */
 function istDayRange(dateParam?: string): {
   date: string;
   from: Date;
   to: Date;
 } {
-  const today = serviceDayKey(new Date());
-  const date =
-    dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : today;
-  const from = new Date(`${date}T00:00:00.000+05:30`);
-  if (Number.isNaN(from.getTime())) {
-    const fallbackFrom = new Date(`${today}T00:00:00.000+05:30`);
-    return {
-      date: today,
-      from: fallbackFrom,
-      to: new Date(fallbackFrom.getTime() + DAY_MS),
-    };
+  const date = dateParam || serviceDayKey(new Date());
+  if (!isValidCalendarDate(date)) {
+    throw new BadRequestException('date must be a real day as YYYY-MM-DD');
   }
+  const from = new Date(`${date}T00:00:00.000+05:30`);
   return { date, from, to: new Date(from.getTime() + DAY_MS) };
 }
 
@@ -92,6 +87,7 @@ export class ErpService {
     @InjectModel(SettlementItem.name)
     private readonly settlementItemModel: Model<SettlementItemDocument>,
     private readonly schedule: TechnicianScheduleService,
+    private readonly money: MoneyService,
   ) {}
 
   async getWorklist(
@@ -440,10 +436,7 @@ export class ErpService {
       const windowStart =
         booking.scheduledStart instanceof Date
           ? booking.scheduledStart
-          : (() => {
-              const day = serviceDayKey(new Date());
-              return new Date(`${day}T10:00:00.000+05:30`);
-            })();
+          : this.nextFreeHour(new Date());
       const durationMs =
         booking.scheduledStart && booking.scheduledEnd
           ? Math.max(
@@ -485,10 +478,20 @@ export class ErpService {
     };
   }
 
+  /** Next full hour from 10 AM to 7 PM IST; tomorrow 10 AM when today is over. */
+  private nextFreeHour(now: Date): Date {
+    const hour = 60 * 60 * 1000;
+    const opens = istDayRange().from.getTime() + 10 * hour;
+    const next = Math.max(
+      opens,
+      opens + Math.ceil((now.getTime() - opens) / hour) * hour,
+    );
+    return new Date(next <= opens + 9 * hour ? next : opens + DAY_MS);
+  }
+
   /**
-   * Gate 0 daily close (S16): open stock, pending promises, earnings earned that
-   * IST day with no active settlement claim. Cash / bank / payout rows stay empty
-   * until Gate 2 money rails exist.
+   * Daily close: everything still open for the day. Stock not returned, promises,
+   * earnings in no settlement, cash not handed over, bank lines, failed payouts.
    */
   async getDailyClose(dateParam?: string, branchIds?: unknown[]) {
     const { date, from, to } = istDayRange(dateParam);
@@ -533,7 +536,14 @@ export class ErpService {
       ...scope,
     };
 
-    const [stockNotReturned, pendingPromises, dayEarnings] = await Promise.all([
+    const [
+      stockNotReturned,
+      pendingPromises,
+      dayEarnings,
+      stockCount,
+      promiseCount,
+      money,
+    ] = await Promise.all([
       this.partRequestModel
         .find(stockFilter)
         .select(
@@ -557,9 +567,11 @@ export class ErpService {
         })
         .select('technicianId bookingId amount type earnedAt sourceKey')
         .sort({ earnedAt: -1 })
-        .limit(500)
         .lean()
         .exec(),
+      this.partRequestModel.countDocuments(stockFilter).exec(),
+      this.casePromiseModel.countDocuments(promiseFilter).exec(),
+      this.money.closeSummary(scope, from, to),
     ]);
 
     const earningIds = dayEarnings.map((row) => row._id);
@@ -580,8 +592,10 @@ export class ErpService {
             .lean()
             .exec();
     const claimedIds = new Set(claimed.map((row) => String(row.earningId)));
-    const earningsNotInSettlement = dayEarnings
-      .filter((row) => !claimedIds.has(String(row._id)))
+    const unsettled = dayEarnings.filter(
+      (row) => !claimedIds.has(String(row._id)),
+    );
+    const earningsNotInSettlement = unsettled
       .slice(0, CLOSE_LIST_LIMIT)
       .map((row) => ({
         earningId: String(row._id),
@@ -622,17 +636,19 @@ export class ErpService {
         href: `/admin/erp?bookingId=${String(row.bookingId)}`,
       })),
       earningsNotInSettlement,
-      // Gate 2 money rails — present so the close contract stays stable.
-      cashHandovers: [] as unknown[],
-      unmatchedBankLines: [] as unknown[],
-      payoutIssues: [] as unknown[],
+      cashInHand: money.cashInHand,
+      cashHandovers: money.cashHandovers,
+      unmatchedBankLines: money.unmatchedBankLines,
+      payoutIssues: money.payoutIssues,
+      // Real totals: the lists above stop at a limit.
       counts: {
-        stockNotReturned: stockNotReturned.length,
-        pendingPromises: pendingPromises.length,
-        earningsNotInSettlement: earningsNotInSettlement.length,
-        cashHandovers: 0,
-        unmatchedBankLines: 0,
-        payoutIssues: 0,
+        stockNotReturned: stockCount,
+        pendingPromises: promiseCount,
+        earningsNotInSettlement: unsettled.length,
+        cashInHand: money.cashInHand.length,
+        cashHandovers: money.cashHandovers.length,
+        unmatchedBankLines: money.bankLineCount,
+        payoutIssues: money.payoutIssues.length,
       },
     };
   }

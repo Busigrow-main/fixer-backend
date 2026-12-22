@@ -537,25 +537,12 @@ export class TechnicianPartRequestsService {
       throw new BadRequestException('condition must be UNUSED or DEFECTIVE');
     const request = await this.requestModel
       .findById(requestId)
-      .select('bookingId technicianId rev')
+      .select('bookingId technicianId')
       .lean()
       .exec();
     if (!request) throw new NotFoundException('Part request not found');
-    if (opts.asHandover) {
-      if (operation !== 'ISSUE') {
-        throw new BadRequestException('Handover only issues stock');
-      }
-      const currentRev = Number(request.rev) || 0;
-      const offered =
-        body.rev === undefined || body.rev === null ? 0 : Number(body.rev);
-      if (offered !== currentRev) {
-        throw new ConflictException({
-          statusCode: 409,
-          code: 'STALE_WRITE',
-          message: 'Part request changed; refresh and retry handover',
-          current: currentRev,
-        });
-      }
+    if (opts.asHandover && operation !== 'ISSUE') {
+      throw new BadRequestException('Handover only issues stock');
     }
     return this.runTechnicianOperation(
       String(request.technicianId),
@@ -568,6 +555,7 @@ export class TechnicianPartRequestsService {
         role: 'ADMIN',
         id: adminId,
         handover: !!opts.asHandover,
+        rev: Number(body.rev) || 0,
       },
     );
   }
@@ -620,7 +608,12 @@ export class TechnicianPartRequestsService {
     },
     operation: 'ISSUE' | 'CONSUME' | 'RETURN',
     condition?: ReturnCondition,
-    actor: { role: 'ADMIN' | 'TECHNICIAN'; id: string; handover?: boolean } = {
+    actor: {
+      role: 'ADMIN' | 'TECHNICIAN';
+      id: string;
+      handover?: boolean;
+      rev?: number;
+    } = {
       role: 'TECHNICIAN',
       id: technicianId,
     },
@@ -679,6 +672,16 @@ export class TechnicianPartRequestsService {
           String(request.technicianId) !== technicianId
         ) {
           throw new NotFoundException('Part request not found');
+        }
+        // Checked after the retry lookup, so repeating a saved handover replays it.
+        const currentRev = Number(request.rev) || 0;
+        if (actor.handover && actor.rev !== currentRev) {
+          throw new ConflictException({
+            statusCode: 409,
+            code: 'STALE_WRITE',
+            message: 'Part request changed; refresh and retry handover',
+            current: currentRev,
+          });
         }
         await this.assertTechnicianJob(
           technicianId,

@@ -15,8 +15,8 @@ import {
 } from '../technician-platform/schemas/earning.schema';
 
 /**
- * S13 shadow PeopleModule + S17 read-only pay-run report.
- * No attendance writes, no disbursement. Must not import BookingsModule.
+ * Attendance + the S17 pay-run report. No disbursement.
+ * Leaf module: Bookings and TechnicianPlatform import it, never the reverse.
  */
 @Module({
   imports: [

@@ -10,6 +10,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { randomUUID } from 'crypto';
 import { Model, Types } from 'mongoose';
 
+import { MoneyService } from '../../money/money.service';
 import { Earning, EarningDocument } from '../schemas/earning.schema';
 import {
   Settlement,
@@ -105,6 +106,7 @@ export class SettlementsService {
     private readonly settlementItemModel: Model<SettlementItemDocument>,
     @InjectModel(Earning.name)
     private readonly earningModel: Model<EarningDocument>,
+    private readonly money: MoneyService,
   ) {}
 
   async prepareAll(
@@ -463,7 +465,8 @@ export class SettlementsService {
       .sort({ earnedAt: 1 })
       .lean()
       .exec();
-    return { ...settlement, items };
+    const payoutAttempts = await this.money.listPayoutAttempts(settlementId);
+    return { ...settlement, items, payoutAttempts };
   }
 
   async approve(id: string, admin: AuthenticatedAdmin) {
@@ -734,22 +737,48 @@ export class SettlementsService {
           },
         };
     try {
-      const result = await this.settlementModel
-        .findOneAndUpdate(
-          {
-            _id: settlementId,
-            status: SettlementStatus.PAYABLE,
-            paymentStatus: {
-              $in: [
-                SettlementPaymentStatus.NOT_INITIATED,
-                SettlementPaymentStatus.FAILED,
-              ],
-            },
-          },
-          update,
-          { new: true },
-        )
-        .exec();
+      const session = await this.settlementModel.db.startSession();
+      let result: SettlementDocument | null;
+      try {
+        // The settlement and the proof of this attempt are saved together.
+        result = await session.withTransaction(async () => {
+          const paid = await this.settlementModel
+            .findOneAndUpdate(
+              {
+                _id: settlementId,
+                status: SettlementStatus.PAYABLE,
+                paymentStatus: {
+                  $in: [
+                    SettlementPaymentStatus.NOT_INITIATED,
+                    SettlementPaymentStatus.FAILED,
+                  ],
+                },
+              },
+              update,
+              { new: true, session },
+            )
+            .exec();
+          if (paid) {
+            await this.money.recordPayoutAttempt(
+              {
+                settlementId,
+                technicianId: paid.technicianId,
+                amountPaise: Math.round(paid.netPayable * 100),
+                status: successful ? 'SUCCESS' : 'FAILED',
+                providerRef: dto.paymentReference?.trim() || undefined,
+                failureReason: successful
+                  ? undefined
+                  : dto.failureReason!.trim(),
+                recordedBy: adminId,
+              },
+              session,
+            );
+          }
+          return paid;
+        });
+      } finally {
+        await session.endSession();
+      }
       if (result) return result;
     } catch (error) {
       if (isDuplicateKeyError(error)) {
@@ -786,6 +815,23 @@ export class SettlementsService {
   ) {
     const adminId = this.toObjectId(admin.userId, 'admin ID');
     const settlementId = this.toObjectId(id, 'settlement ID');
+    if (dto.status === SettlementReconciliationStatus.MATCHED) {
+      const paid = await this.settlementModel
+        .findById(settlementId)
+        .select({ netPayable: 1, status: 1 })
+        .lean()
+        .exec();
+      // A typed reference is not proof; the bank statement is. ₹0 never reaches the bank.
+      if (
+        paid?.status === SettlementStatus.PAID &&
+        paid.netPayable !== 0 &&
+        !(await this.money.payoutIsOnBankStatement(settlementId))
+      ) {
+        throw new ConflictException(
+          'Match this payout to a bank statement line before reconciling',
+        );
+      }
+    }
     const result = await this.settlementModel
       .findOneAndUpdate(
         {

@@ -76,6 +76,7 @@ import {
 import { LIVE_JOB_STATUSES } from '../technician-engine/technician-engine';
 import { assertValidCalendarDate } from '../common/calendar-date';
 import { GstService } from '../gst/gst.service';
+import { PeopleService } from '../people/people.service';
 import {
   allocateGrossDiscount,
   findStateInAddressText,
@@ -169,6 +170,7 @@ export class BookingsService {
     @Optional()
     @InjectModel(CasePromise.name)
     private casePromiseModel?: Model<CasePromiseDocument>,
+    @Optional() private people?: PeopleService,
   ) {}
 
   /** Save the booking contact number on a Google account that has no phone yet. */
@@ -1173,7 +1175,7 @@ export class BookingsService {
     }
     const booking = await this.bookingModel
       .findById(id)
-      .select('technicianId status assignedAt createdAt arrivedAt')
+      .select('technicianId branchId status assignedAt createdAt arrivedAt')
       .lean()
       .exec();
     if (!booking) throw new NotFoundException('Booking not found');
@@ -1204,6 +1206,17 @@ export class BookingsService {
         reason,
       },
     ]);
+    await this.people?.recordEvent({
+      eventId: `${id}:SITE_ARRIVE:ADMIN:${at.toISOString()}`,
+      technicianId: String(booking.technicianId),
+      type: 'SITE_ARRIVE',
+      bookingId: id,
+      branchId: booking.branchId,
+      capturedAt: at,
+      source: 'ADMIN_FALLBACK',
+      reason,
+      recordedBy: audit.actorId,
+    });
     return this.populateBookingDetail(id);
   }
 

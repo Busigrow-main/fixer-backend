@@ -90,6 +90,7 @@ describe('ErpService branch scoping', () => {
       {} as any,
       {} as any,
       {} as any,
+      {} as any,
     );
     await Booking.collection.insertMany([
       { status: 'ASSIGNED', branchId: branchA },
