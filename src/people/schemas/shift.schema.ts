@@ -54,5 +54,9 @@ export class Shift {
 }
 
 export const ShiftSchema = SchemaFactory.createForClass(Shift);
-ShiftSchema.index({ technicianId: 1, localDate: 1 }, { unique: true });
+// Named, because production already has a plain index on the same two fields.
+ShiftSchema.index(
+  { technicianId: 1, localDate: 1 },
+  { unique: true, name: 'one_shift_per_day' },
+);
 ShiftSchema.index({ branchId: 1, localDate: 1 });
