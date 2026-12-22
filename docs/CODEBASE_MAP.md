@@ -115,13 +115,14 @@ Leaf modules (no feature imports): `Users`, `Gst`, `Leads`, `Offers`, `Services`
 | Web consumer | `app/admin/erp/page.tsx` |
 | Note | Change-preview is a dry run of `rescheduleSlot` / `applyShifts`; it never writes. Daily close (S16) Gate 0 slice: open stock, pending promises, day earnings with no CLAIMED/FINALIZED settlement item; cash/bank/payout arrays are empty stubs until Gate 2. |
 
-### 2.5c People module (S13 shadow)
+### 2.5c People module (S13 shadow + S17 pay-run report)
 | | |
 |---|---|
-| Routes | `GET /api/v1/admin/people/shadow-status` |
+| Routes | `GET /api/v1/admin/people/shadow-status`, `GET /api/v1/admin/people/pay-run-shadow?date=` |
 | Files | `people/people.module.ts`, `people/people.service.ts`, `people/people.controller.ts`, `people/schemas/{shift,availability,clock-event,timesheet}.schema.ts` |
 | Tests | `people/people.service.spec.ts` |
-| Note | Shadow only — collections exist; no attendance writes, no pay-run (S17), no ClockEvent from booking arrival yet (Gate 2). |
+| Web | `/admin/erp` (shadow pay-run panel) |
+| Note | Shadow only — no attendance writes, no disbursement/rate card. S17 report compares IST-day timesheets to existing earnings. ClockEvent from booking arrival is Gate 2. |
 
 ### 2.6 Technician assignment engine & dispatch
 | | |
