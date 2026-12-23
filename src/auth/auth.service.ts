@@ -6,6 +6,7 @@ import {
 import { UsersService } from '../users/users.service';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
+import { OAuth2Client } from 'google-auth-library';
 import { EmailOtpService } from './email-otp.service';
 
 @Injectable()
@@ -98,8 +99,10 @@ export class AuthService {
     return this.login(user);
   }
 
-  async login(user: any) {
+  /** `google` marks a login Google proved. Phone logins prove nothing. */
+  async login(user: any, google = false) {
     const payload = {
+      ...(google && { google }),
       phone: user.phone,
       sub: user._id,
       role: user.role || 'CUSTOMER',
@@ -249,7 +252,6 @@ export class AuthService {
       throw new BadRequestException('Google sign-in token is required');
     }
 
-    const { OAuth2Client } = await import('google-auth-library');
     const client = new OAuth2Client(clientId);
     let payload: {
       sub?: string;
@@ -299,7 +301,7 @@ export class AuthService {
         dirty = true;
       }
       if (dirty) await user.save();
-      return this.login(user);
+      return this.login(user, true);
     }
 
     const salt = await bcrypt.genSalt();
@@ -313,6 +315,6 @@ export class AuthService {
       passwordHash,
       fullName: options?.fullName?.trim() || googleName || undefined,
     });
-    return this.login(user);
+    return this.login(user, true);
   }
 }

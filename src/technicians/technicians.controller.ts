@@ -14,6 +14,7 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import { approvedTechnician } from './approved-technician';
 import { TechniciansService } from './technicians.service';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -31,22 +32,13 @@ export class TechniciansController {
 
   @Post()
   create(@Body() createData: any) {
-    // An admin adding a technician is the approval + verification step, so the
-    // technician must pass every isActive/idVerified gate (technician app,
-    // dispatch, open-job claims) — not just the admin assign dropdown.
-    const now = new Date();
     // Admin-added technicians are Fixxer staff unless the admin explicitly picks PARTNER.
     const employmentType =
       createData?.employmentType === 'PARTNER' ? 'PARTNER' : 'FIXXER_STAFF';
     return this.techniciansService.create({
       ...createData,
       employmentType,
-      onboardingStatus: 'COMPLETED',
-      onboardingCompletedAt: now,
-      verificationStatus: 'VERIFIED',
-      idVerified: true,
-      isActive: true,
-      approvedAt: now,
+      ...approvedTechnician(),
     });
   }
 

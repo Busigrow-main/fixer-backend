@@ -1,6 +1,7 @@
 import { StockModule } from './stock/stock.module';
 import { StaffModule } from './staff/staff.module';
 import { PayModule } from './pay/pay.module';
+import { HiringModule } from './hiring/hiring.module';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AppController } from './app.controller';
@@ -64,6 +65,7 @@ import { PeopleModule } from './people/people.module';
     PayModule,
     StaffModule,
     StockModule,
+    HiringModule,
   ],
   controllers: [AppController],
   providers: [AppService],

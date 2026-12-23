@@ -16,7 +16,7 @@ Arrows read "imports / depends on". Engine and leaf modules sit at the bottom; n
 
 ```mermaid
 graph TD
-  App[AppModule] --> Admin & Bookings & TechPlatform & Shop & ShopPartHelp & Feedback & Ops & Leads & Offers & Services & Appliances & CustomerAppliances & Gst & Pincodes & Technicians & Visits & Warranties & Users & Auth & Erp & CasePromise & People
+  App[AppModule] --> Admin & Bookings & TechPlatform & Shop & ShopPartHelp & Feedback & Ops & Leads & Offers & Services & Appliances & CustomerAppliances & Gst & Pincodes & Technicians & Visits & Warranties & Users & Auth & Erp & CasePromise & People & Hiring
 
   Admin[AdminModule] --> Bookings & Ops & PartOrders & Pincodes & Shop & SpareParts & Engine & Users & Warranties & Auth
   TechPlatform[TechnicianPlatformModule] --> Bookings & CustomerAppliances & Dispatch & Perf & Settlements & SpareParts & Engine & Technicians & Users & Visits & Warranties & Auth
@@ -34,6 +34,7 @@ graph TD
   Feedback[FeedbackModule] --> Auth
   CustomerAppliances[CustomerAppliancesModule] --> Auth
   CasePromise[CasePromiseModule]
+  Hiring[HiringModule] --> Auth
   People[PeopleModule]
 
   Dispatch[DispatchModule<br/>technician-platform/dispatch]
@@ -248,6 +249,17 @@ Leaf modules (no feature imports): `Users`, `Gst`, `Leads`, `Offers`, `Services`
 | Tests | `technicians/technicians.service.spec.ts` |
 | Web consumer | `app/admin/technicians/page.tsx`, `app/admin/technicians/[id]/page.tsx` |
 
+### 2.14b Technician hiring (`HiringModule`)
+| | |
+|---|---|
+| Public | `GET /api/v1/hiring/form` (open or closed, questions, choices) |
+| Applicant | `GET /api/v1/hiring/application`, `PUT hiring/application/steps/:step` (one step per call), `POST hiring/application/submit` (no body), `DELETE hiring/application` (unsent only). Needs a token from a Google login (`google: true` in the JWT); a phone login gets 403 `GOOGLE_LOGIN_REQUIRED` |
+| Admin | `/api/v1/admin/hiring`: list, `PUT settings`, `:id`, `:id/{move,checks,notes,reject,reopen}`, `DELETE :id` |
+| Files | `hiring/hiring.{controller,service,dto,module}.ts`, `hiring/hiring-admin.service.ts`, `hiring/hiring.form.ts` (questions, cleaning and formatting, required checks), `technicians/approved-technician.ts` |
+| Schemas | `hiring/application.schema.ts`: `technician_applications` (one per Google account, append-only `history`), `hiring_settings` |
+| Tests | `hiring/hiring.form.spec.ts`, `hiring/hiring.spec.ts` |
+| Web consumer | `app/join`, `app/admin/hiring`, `components/HiringBanner.tsx`. The cleaning rules are repeated in the web `lib/hiring.ts`: change both |
+
 ### 2.15 Technician platform (mobile app, `/v1/*`) — not launched
 | Feature | Routes | Files |
 |---|---|---|
@@ -378,7 +390,8 @@ Money ──Earning (tech-platform) ──SettlementScheduler 21:00 IST──►
 | Model | Schema file | Injected by |
 |---|---|---|
 | Booking | `bookings/schemas/booking.schema.ts` | Bookings, BillEmail, Engine schedule, Dispatch, Visits, Warranties, Ops, Feedback, CustomerAppliances, Technicians, CustomerServiceHistory, TechPlatform (jobs, job-sheet, completion, dashboard), Performance |
-| Technician | `technicians/schemas/technician.schema.ts` | Technicians, Engine schedule, Bookings, Dispatch, TechPlatform (auth, admin, analytics, notification-dispatch) |
+| TechnicianApplication / HiringSettings | `hiring/application.schema.ts` | Hiring |
+| Technician | `technicians/schemas/technician.schema.ts` | Technicians, Hiring, Engine schedule, Bookings, Dispatch, TechPlatform (auth, admin, analytics, notification-dispatch) |
 | User | `users/schemas/user.schema.ts` | Users, Bookings, CustomerAppliances, CustomerServiceHistory |
 | Service | `services/schemas/service.schema.ts` | Services, Bookings, Dispatch |
 | Visit / SparePartUsage / PartInventoryTransaction | `visits/schemas/*.schema.ts` | Visits, Warranties, Ops (Visit), CustomerServiceHistory, JobSheet, JobCompletion |

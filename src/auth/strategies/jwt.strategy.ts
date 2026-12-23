@@ -14,7 +14,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: { sub?: string; iat?: number }) {
+  async validate(payload: { sub?: string; iat?: number; google?: boolean }) {
     const id = payload?.sub ? String(payload.sub) : '';
     if (!id) throw new UnauthorizedException();
     const user = await this.usersService.findById(id);
@@ -30,6 +30,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       role: user.role,
       branchIds: (user.branchIds ?? []).map((id) => String(id)),
       staffRoles: user.staffRoles ?? [],
+      google: payload.google === true,
     };
   }
 }

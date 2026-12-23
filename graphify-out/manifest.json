@@ -198,9 +198,9 @@
     "semantic_hash": "264645ee24a066d6e45683bf9d6a3c98"
   },
   "src/app.module.ts": {
-    "mtime": 1797930804.776052,
-    "seen": 1797932771.5245068,
-    "ast_hash": "81e3525b18fc33af5864fbe2835ab3c1",
+    "mtime": 1798025896.8849835,
+    "seen": 1798026889.124427,
+    "ast_hash": "9d2fe17391d8cecfebf86b71413de587",
     "semantic_hash": ""
   },
   "src/app.service.ts": {
@@ -270,9 +270,9 @@
     "semantic_hash": ""
   },
   "src/auth/auth.service.ts": {
-    "mtime": 1797930589.4246397,
-    "seen": 1797932771.5245152,
-    "ast_hash": "6dc2d69ba3342b9bd3524088968a405d",
+    "mtime": 1798026060.9059305,
+    "seen": 1798026889.124436,
+    "ast_hash": "6b04dc386021624ea2e8f9e789d3286c",
     "semantic_hash": ""
   },
   "src/auth/azure-email.service.ts": {
@@ -324,9 +324,9 @@
     "semantic_hash": "a55bf7265e2237b5b8e011ab8610cc68"
   },
   "src/auth/strategies/jwt.strategy.ts": {
-    "mtime": 1797930589.007663,
-    "seen": 1797932771.524523,
-    "ast_hash": "ee0322e91666c06df9c1265fe0ef8121",
+    "mtime": 1798025896.8846107,
+    "seen": 1798026889.124444,
+    "ast_hash": "ff5fa7d19ba4a12acb78bfb1b26fbd8b",
     "semantic_hash": ""
   },
   "src/auth/strategies/local.strategy.ts": {
@@ -1834,9 +1834,9 @@
     "semantic_hash": ""
   },
   "src/technicians/technicians.controller.ts": {
-    "mtime": 1797929090.0658517,
-    "seen": 1797932771.524723,
-    "ast_hash": "b0b62df31795a245e2a42acd4de152a6",
+    "mtime": 1798025896.8840377,
+    "seen": 1798026889.124685,
+    "ast_hash": "12fb25a7f8bac467fa59ce9bbb1c422d",
     "semantic_hash": ""
   },
   "src/technicians/technicians.module.ts": {
@@ -2002,9 +2002,9 @@
     "semantic_hash": ""
   },
   "docs/CODEBASE_MAP.md": {
-    "mtime": 1797938042.0910492,
-    "seen": 1797938044.320801,
-    "ast_hash": "38db156c84d4ed9140927dc8d83ff518",
+    "mtime": 1798026886.1298957,
+    "seen": 1798026889.124712,
+    "ast_hash": "ad32772c0c1f81e43b90356ed8e926a1",
     "semantic_hash": ""
   },
   "docs/aws-ses-email.md": {
@@ -2623,6 +2623,66 @@
     "mtime": 1797932562.5071266,
     "seen": 1797932771.524742,
     "ast_hash": "98a8a4ab1484bc5c32b298835a60eff2",
+    "semantic_hash": ""
+  },
+  "src/hiring/application.schema.ts": {
+    "mtime": 1798025896.8519287,
+    "seen": 1798026889.1245031,
+    "ast_hash": "f76e988edc892714f0d272788d5898ab",
+    "semantic_hash": ""
+  },
+  "src/hiring/hiring-admin.service.ts": {
+    "mtime": 1798026046.1220565,
+    "seen": 1798026889.124504,
+    "ast_hash": "f4d9d30cf27ebcd3192cd39fb1207562",
+    "semantic_hash": ""
+  },
+  "src/hiring/hiring.controller.ts": {
+    "mtime": 1798025962.22353,
+    "seen": 1798026889.124505,
+    "ast_hash": "427c5b15f80ed2d1b679e4b75d0e0120",
+    "semantic_hash": ""
+  },
+  "src/hiring/hiring.dto.ts": {
+    "mtime": 1798025896.8539338,
+    "seen": 1798026889.124505,
+    "ast_hash": "0fa50117fff66ce0d764e5fc18e3ee2e",
+    "semantic_hash": ""
+  },
+  "src/hiring/hiring.form.spec.ts": {
+    "mtime": 1798026532.23669,
+    "seen": 1798026889.124506,
+    "ast_hash": "0eedb82d1e54277d897d3e277352f7cf",
+    "semantic_hash": ""
+  },
+  "src/hiring/hiring.form.ts": {
+    "mtime": 1798026496.3118958,
+    "seen": 1798026889.124507,
+    "ast_hash": "603ac561bf0afbff0a0e54146a9125ab",
+    "semantic_hash": ""
+  },
+  "src/hiring/hiring.module.ts": {
+    "mtime": 1798025962.2255547,
+    "seen": 1798026889.124507,
+    "ast_hash": "ff96c3dd091f34838dd6bc0848545e91",
+    "semantic_hash": ""
+  },
+  "src/hiring/hiring.service.ts": {
+    "mtime": 1798025962.8104024,
+    "seen": 1798026889.124508,
+    "ast_hash": "e1afe6af23f9c27de8a6c0cef290b0b7",
+    "semantic_hash": ""
+  },
+  "src/hiring/hiring.spec.ts": {
+    "mtime": 1798026053.7520537,
+    "seen": 1798026889.124508,
+    "ast_hash": "e42e43ce606e86e34ec2ea7de7fcb36d",
+    "semantic_hash": ""
+  },
+  "src/technicians/approved-technician.ts": {
+    "mtime": 1798025896.855794,
+    "seen": 1798026889.124684,
+    "ast_hash": "917115fdceaadf21a8bf995d9797051a",
     "semantic_hash": ""
   },
   "package-lock.json": {
