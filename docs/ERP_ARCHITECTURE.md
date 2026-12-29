@@ -30,7 +30,7 @@ Other gaps the handoff implies:
 | Gap | Evidence |
 |---|---|
 | No branch concept | `grep -ri branch src` → nothing. `User.role` ∈ `CUSTOMER \| ADMIN \| TECHNICIAN` (`users/schemas/user.schema.ts:28`). Every admin sees everything. |
-| Staff can't record part issue/consume | Part-request `issue/consume/return` are technician-app routes (`/v1/jobs/...`). `TechnicianGuard` refuses `FIXXER_STAFF`, so staff stock movement has no path except admin visits. |
+| Staff can't record part issue/consume | **Fixed 18 Dec (R8):** admins request, issue, use and return parts for staff jobs at `POST /api/v1/admin/part-requests` and `/:requestId/{issue,consume,returns}`, the same transaction as the technician route, with the admin recorded as the actor. |
 | Issue is self-declared | `ISSUE` transactions are created by the technician. There is no storekeeper handover confirmation. |
 | No customer receipts | **Partly fixed 18 Dec (B7, cash first):** a `Receipt` (paise, insert-only by `${bookingId}:COLLECTION`) is written in the payment transaction, from the technician app or `POST /api/v1/admin/bookings/:id/receipts` (cash, amount must equal the bill). Still missing: provider webhook, refunds, cash handover. The admin `paymentStatus` dropdown can still mark a booking paid with no receipt. |
 | No attendance | Nothing for shifts, clock events or timesheets. |
@@ -249,7 +249,7 @@ type WorkItem = {
 | `POST /api/v1/admin/cash-handovers` · `PUT :id/count` · `PUT :id/accept` | `{ technicianId, localDate }` / `{ counted }` / — | Shortage stays visible on the daily close. The acceptor can't be the technician. |
 | `POST /api/v1/admin/bank-lines/import` · `PUT bank-lines/:id/match` | CSV / `{ kind, id }` | Matching sets `Receipt.bankLineId` or `PayoutAttempt.bankLineId`. |
 | `PUT /api/v1/admin/part-requests/:id/handover` | `{ quantity, rev }` | Storekeeper confirms custody → `ISSUE` transaction (in a transaction with request counters). |
-| `POST /api/v1/admin/bookings/:id/part-requests/:rid/{consume,return}` | `{ quantity, condition: 'UNUSED'\|'DEFECTIVE', operationKey }` | Admin path for staff jobs, same service as the `/v1` technician path. UNUSED → stock, DEFECTIVE → quarantine bucket. |
+| `POST /api/v1/admin/part-requests` + `/:requestId/{issue,consume,returns}` *(built 18 Dec, R8)* | create `{ bookingId, visitId, sparePartId, quantity, idempotencyKey }`; ops `{ quantity, idempotencyKey, condition? }` | Admin path for staff jobs, same service as the `/v1` technician path; the booking comes from the request. UNUSED → stock, DEFECTIVE → `quarantinedStock`. Approve stays `/:requestId/approve`. |
 | `POST /v1/admin/settlements/:id/approve` *(changed)* | `{ rev }` | 403 `SELF_APPROVAL` if approver ∈ {preparer, adjusters}. Snapshot `approvedTotal`. |
 | `POST /v1/admin/settlements/:id/adjustments` *(changed)* | as today | If `status ∈ {APPROVED, PAYABLE}` → back to `PREPARED` (needs re-approval). |
 | `POST /v1/admin/settlements/:id/{reject,cancel}` *(changed)* | `{ reason, carryForward: bool }` | In a transaction: items → `RELEASED`. With `carryForward`, items go into the next PREPARED settlement. |
