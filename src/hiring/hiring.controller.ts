@@ -1,13 +1,11 @@
 import {
+  BadRequestException,
   Body,
-  CanActivate,
   Controller,
   Delete,
-  ExecutionContext,
-  ForbiddenException,
   Get,
+  Headers,
   HttpCode,
-  Injectable,
   NotFoundException,
   Param,
   Post,
@@ -35,22 +33,16 @@ import { isStep } from './hiring.form';
 import { HiringAdminService } from './hiring-admin.service';
 import { HiringService } from './hiring.service';
 
-type Req = { user: { userId: string; google?: boolean } };
+type Req = { user: { userId: string } };
 
-/**
- * Anyone can open an account by typing its phone number, so only a login that
- * Google proved may read or write an application.
- */
-@Injectable()
-export class GoogleLoginGuard implements CanActivate {
-  canActivate(context: ExecutionContext) {
-    if (context.switchToHttp().getRequest<Req>().user.google) return true;
-    throw new ForbiddenException({
-      message: 'Sign in with Google to apply',
-      code: 'GOOGLE_LOGIN_REQUIRED',
-    });
-  }
-}
+/** The browser's own draft token. Unguessable, so it alone may open a draft. */
+const DRAFT_ID = /^[A-Za-z0-9-]{16,64}$/;
+const draftOf = (raw: string | undefined): string => {
+  if (!raw || !DRAFT_ID.test(raw))
+    throw new BadRequestException('A valid application draft id is required');
+  return raw;
+};
+const HEADER = 'X-Application-Draft';
 
 @ApiTags('Technician hiring')
 @Controller('api/v1/hiring')
@@ -64,41 +56,35 @@ export class HiringController {
   }
 
   @Get('application')
-  @ApiBearerAuth(JWT_AUTH)
-  @UseGuards(AuthGuard('jwt'), GoogleLoginGuard)
-  @ApiOperation({ summary: 'My saved application, to continue it' })
-  mine(@Request() req: Req) {
-    return this.hiring.mine(req.user.userId);
+  @ApiOperation({ summary: 'The draft behind this token, to continue it' })
+  mine(@Headers(HEADER) draft: string) {
+    return this.hiring.mine(draftOf(draft));
   }
 
   @Put('application/steps/:step')
-  @ApiBearerAuth(JWT_AUTH)
-  @UseGuards(AuthGuard('jwt'), GoogleLoginGuard)
   @ApiOperation({ summary: 'Save one step, finished or not' })
   save(
-    @Request() req: Req,
+    @Headers(HEADER) draft: string,
     @Param('step') step: string,
     @Body() body: unknown,
   ) {
     if (!isStep(step)) throw new NotFoundException('Unknown step');
-    return this.hiring.saveStep(req.user.userId, step, body);
+    return this.hiring.saveStep(draftOf(draft), step, body);
   }
 
   @Post('application/submit')
   @HttpCode(200)
-  @ApiBearerAuth(JWT_AUTH)
-  @UseGuards(AuthGuard('jwt'), GoogleLoginGuard)
-  @ApiOperation({ summary: 'Send the saved application. Takes no answers.' })
-  submit(@Request() req: Req) {
-    return this.hiring.submit(req.user.userId);
+  @ApiOperation({
+    summary: 'Send the saved draft. Body carries only a honeypot.',
+  })
+  submit(@Headers(HEADER) draft: string, @Body() body: { hp?: string }) {
+    return this.hiring.submit(draftOf(draft), body?.hp);
   }
 
   @Delete('application')
-  @ApiBearerAuth(JWT_AUTH)
-  @UseGuards(AuthGuard('jwt'), GoogleLoginGuard)
-  @ApiOperation({ summary: 'Delete my unsent answers' })
-  discard(@Request() req: Req) {
-    return this.hiring.discard(req.user.userId);
+  @ApiOperation({ summary: 'Delete the unsent answers behind this token' })
+  discard(@Headers(HEADER) draft: string) {
+    return this.hiring.discard(draftOf(draft));
   }
 }
 
