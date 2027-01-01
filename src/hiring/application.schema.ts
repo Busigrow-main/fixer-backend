@@ -35,8 +35,10 @@ export class TechnicianApplication {
   /**
    * Anonymous capability token the browser keeps, so a person can save, return
    * and send without signing in. Unguessable; whoever has it owns the draft.
+   * The unique index is partial (see below) so pre-launch applications, which
+   * have no draftId, still coexist in the collection.
    */
-  @Prop({ type: String, required: true, unique: true })
+  @Prop({ type: String, required: true })
   draftId: string;
 
   @Prop({
@@ -88,6 +90,12 @@ export const TechnicianApplicationSchema = SchemaFactory.createForClass(
   TechnicianApplication,
 );
 TechnicianApplicationSchema.index({ submittedAt: -1 });
+// Unique per token, but only over real (string) draft ids, so applications
+// made before the anonymous form — which have no draftId — are left alone.
+TechnicianApplicationSchema.index(
+  { draftId: 1 },
+  { unique: true, partialFilterExpression: { draftId: { $type: 'string' } } },
+);
 
 /** A single document. Until an admin saves it, the defaults apply. */
 @Schema({ collection: 'hiring_settings' })
