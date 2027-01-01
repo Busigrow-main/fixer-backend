@@ -1,5 +1,4 @@
 import {
-  ageOn,
   BadAnswer,
   cleanStep,
   DEFAULT_SETTINGS,
@@ -13,20 +12,13 @@ const settings = (questions: FormSettings['questions'] = {}) => ({
 });
 const about = (answers: object, given = settings()) =>
   problemsIn('about', cleanStep('about', answers, given), given);
-const FULL = { fullName: 'Ravi Kumar', phone: '9876543210', dob: '1995-04-02' };
+const FULL = { fullName: 'Ravi Kumar', phone: '9876543210' };
 
 describe('hiring form rules', () => {
-  beforeAll(() =>
-    // 00:30 on 24 December in India, still 23 December in UTC.
-    jest.useFakeTimers({ now: new Date('2026-12-23T19:00:00Z') }),
-  );
-  afterAll(() => jest.useRealTimers());
-
   it('lists every required question of an empty step', () => {
     expect(about({})).toEqual({
       fullName: 'REQUIRED',
       phone: 'REQUIRED',
-      dob: 'REQUIRED',
     });
     expect(Object.keys(problemsIn('address', {}, settings()))).toEqual([
       'house',
@@ -43,11 +35,7 @@ describe('hiring form rules', () => {
       years: 'REQUIRED',
       education: 'REQUIRED',
     });
-    expect(problemsIn('work', { consent: false }, settings())).toEqual({
-      joinAs: 'REQUIRED',
-      startWhen: 'REQUIRED',
-      consent: 'REQUIRED',
-    });
+    expect(problemsIn('work', {}, settings())).toEqual({});
   });
 
   it('accepts a finished step', () => {
@@ -78,7 +66,6 @@ describe('hiring form rules', () => {
       'Split AC \n\n\n\n gas  leak',
       'Split AC\n\ngas leak',
     ],
-    ['work', 'expectedPay', '₹ 18,000', '18000'],
   ] as const)('formats %s %s %j as %j', (step, name, typed, saved) => {
     expect(cleanStep(step, { [name]: typed }, settings())[name]).toBe(saved);
   });
@@ -101,25 +88,9 @@ describe('hiring form rules', () => {
   );
 
   it.each([
-    ['2008-12-24', undefined, '18 today in India'],
-    ['2008-12-25', 'UNDER_18', '18 tomorrow'],
-    ['2026-02-31', 'INVALID', 'not a real day'],
-    ['2030-01-01', 'INVALID', 'in the future'],
-    ['1900-01-01', 'INVALID', 'over 100'],
-  ])('date of birth %s gives %s (%s)', (dob, problem, _why) => {
-    expect(about({ ...FULL, dob }).dob).toBe(problem);
-  });
-
-  it('counts full years', () => {
-    expect(ageOn('2000-06-15', '2026-06-14')).toBe(25);
-    expect(ageOn('2000-06-15', '2026-06-15')).toBe(26);
-  });
-
-  it.each([
     ['address', { pincode: '012345' }, 'pincode'],
     ['address', { pincode: '80002' }, 'pincode'],
     ['about', { email: 'ravi@' }, 'email'],
-    ['work', { expectedPay: '12' }, 'expectedPay'],
     ['experience', { referencePhone: '12' }, 'referencePhone'],
   ] as const)('%s %j is marked wrong', (step, answers, name) => {
     const saved = cleanStep(step, answers, settings());

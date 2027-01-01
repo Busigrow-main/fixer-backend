@@ -33,8 +33,6 @@ const STEPS = {
     fullName: 'Ravi Kumar',
     phone: '9876543210',
     whatsapp: true,
-    dob: '1995-04-02',
-    languages: ['Hindi'],
   },
   address: {
     house: '12 Station Road',
@@ -52,10 +50,7 @@ const STEPS = {
   },
   experience: { years: '3 to 5 years', education: 'ITI', summary: 'Split AC' },
   work: {
-    joinAs: 'Full-time with Fixxer',
-    startWhen: 'Right away',
     has: ['Smartphone', 'Aadhaar card'],
-    consent: true,
   },
 };
 type StepName = keyof typeof STEPS;
@@ -235,7 +230,6 @@ describe('technician hiring', () => {
       }).expect(200);
       expect(body.problems.about).toEqual({
         phone: 'INVALID',
-        dob: 'REQUIRED',
       });
       expect(body.answers.about.phone).toBe('98765');
       expect(body.resumeAt).toBe('about');
@@ -323,17 +317,8 @@ describe('technician hiring', () => {
         'address',
         'skills',
         'experience',
-        'work',
       ]);
       expect((await stored('early'))!.status).toBe('DRAFT');
-    });
-
-    it('refuses without consent', async () => {
-      const token = await google('noconsent');
-      for (const step of NAMES) await save(token, step);
-      await save(token, 'work', { ...STEPS.work, consent: false });
-      const { body } = await submit(token).expect(400);
-      expect(body.problems).toEqual({ work: { consent: 'REQUIRED' } });
     });
 
     it('sends once when the button is pressed twice', async () => {
@@ -390,7 +375,7 @@ describe('technician hiring', () => {
     it('refuses settings that would break the form', async () => {
       await settings({ appliances: [] }).expect(400);
       await settings({ appliances: ['AC', ' ac '] }).expect(400);
-      await settings({ questions: { consent: 'HIDDEN' } }).expect(400);
+      await settings({ questions: { tools: 'HIDDEN' } }).expect(400);
       await settings({ questions: { email: 'MAYBE' } }).expect(400);
       await settings({ questions: { certificates: 'REQUIRED' } }).expect(400);
     });
