@@ -44,7 +44,7 @@ async function bootstrap() {
       origin: origins,
       credentials: true,
       methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'X-Application-Draft'],
     });
 
     app.use(json({ limit: '10mb' }));

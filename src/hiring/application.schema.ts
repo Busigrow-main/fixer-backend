@@ -32,12 +32,12 @@ export const REJECT_REASONS = [
  */
 @Schema({ timestamps: true, collection: 'technician_applications' })
 export class TechnicianApplication {
-  /** The Google login that owns it. One application each. */
-  @Prop({ type: Types.ObjectId, required: true, unique: true })
-  userId: Types.ObjectId;
-
-  @Prop()
-  accountEmail?: string;
+  /**
+   * Anonymous capability token the browser keeps, so a person can save, return
+   * and send without signing in. Unguessable; whoever has it owns the draft.
+   */
+  @Prop({ type: String, required: true, unique: true })
+  draftId: string;
 
   @Prop({
     required: true,

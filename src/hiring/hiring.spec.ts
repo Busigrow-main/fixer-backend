@@ -10,21 +10,6 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { HiringModule } from './hiring.module';
 
-/** Google's own check is replaced: the "token" is the person's Google id. */
-jest.mock('google-auth-library', () => ({
-  OAuth2Client: class {
-    verifyIdToken({ idToken }: { idToken: string }) {
-      return Promise.resolve({
-        getPayload: () => ({
-          sub: idToken,
-          email: `${idToken}@gmail.com`,
-          email_verified: true,
-          name: 'Google Name',
-        }),
-      });
-    }
-  },
-}));
 jest.setTimeout(60_000);
 
 const PASSWORD = 'a-long-password';
@@ -33,8 +18,7 @@ const STEPS = {
     fullName: 'Ravi Kumar',
     phone: '9876543210',
     whatsapp: true,
-    dob: '1995-04-02',
-    languages: ['Hindi'],
+    email: 'ravi@fixxer.test',
   },
   address: {
     house: '12 Station Road',
@@ -52,10 +36,7 @@ const STEPS = {
   },
   experience: { years: '3 to 5 years', education: 'ITI', summary: 'Split AC' },
   work: {
-    joinAs: 'Full-time with Fixxer',
-    startWhen: 'Right away',
     has: ['Smartphone', 'Aadhaar card'],
-    consent: true,
   },
 };
 type StepName = keyof typeof STEPS;
@@ -66,6 +47,7 @@ describe('technician hiring', () => {
   let app: INestApplication<App>;
   let db: Connection;
   let admin: string;
+  let customer: string;
 
   type Method = 'get' | 'post' | 'put' | 'delete';
   const call = (token: string, method: Method, path: string, body?: object) => {
@@ -73,29 +55,40 @@ describe('technician hiring', () => {
     if (token) void req.auth(token, { type: 'bearer' });
     return req.send(body);
   };
-  const google = async (person: string) => {
-    const res = await call('', 'post', 'auth/google', { idToken: person });
-    if (!res.body.access_token) throw new Error(JSON.stringify(res.body));
-    return res.body.access_token as string;
-  };
-  const save = (token: string, step: StepName, answers: object = STEPS[step]) =>
-    call(token, 'put', `hiring/application/steps/${step}`, answers);
-  const submit = (token: string) =>
-    call(token, 'post', 'hiring/application/submit');
+  /** The anonymous draft token a browser would keep. Stable per person here. */
+  const idOf = (person: string) => `draft-0000-0000-${person}`;
+  const apply = (
+    draftId: string,
+    method: Method,
+    path: string,
+    body?: object,
+  ) =>
+    request(app.getHttpServer())
+      [method](`/api/v1/${path}`)
+      .set('X-Application-Draft', draftId)
+      .send(body);
+  const save = (
+    person: string,
+    step: StepName,
+    answers: object = STEPS[step],
+  ) => apply(idOf(person), 'put', `hiring/application/steps/${step}`, answers);
+  const submit = (person: string, body?: object) =>
+    apply(idOf(person), 'post', 'hiring/application/submit', body);
+  const mine = (person: string) =>
+    apply(idOf(person), 'get', 'hiring/application');
+  const discard = (person: string) =>
+    apply(idOf(person), 'delete', 'hiring/application');
   const stored = (person: string) =>
-    db
-      .collection('technician_applications')
-      .findOne({ accountEmail: `${person}@gmail.com` });
+    db.collection('technician_applications').findOne({ draftId: idOf(person) });
   /** Someone who has sent a full application. */
   const applied = async (person: string, about: object = {}) => {
-    const token = await google(person);
     for (const step of NAMES)
-      await save(token, step, {
+      await save(person, step, {
         ...STEPS[step],
         ...(step === 'about' && about),
       }).expect(200);
-    await submit(token).expect(200);
-    return { token, id: String((await stored(person))!._id) };
+    await submit(person).expect(200);
+    return { person, id: String((await stored(person))!._id) };
   };
   const asAdmin = (method: Method, path: string, body?: object): request.Test =>
     call(admin, method, `admin/hiring${path}`, body);
@@ -119,17 +112,24 @@ describe('technician hiring', () => {
     await app.init();
     db = app.get(getConnectionToken());
     await Promise.all(Object.values(db.models).map((model) => model.init()));
-    await db.collection('users').insertOne({
-      phone: '9000000001',
-      role: 'ADMIN',
-      fullName: 'Owner',
-      passwordHash: await bcrypt.hash(PASSWORD, 4),
-    });
-    const res = await call('', 'post', 'auth/login', {
-      phone: '9000000001',
-      password: PASSWORD,
-    });
-    admin = res.body.access_token;
+    await db.collection('users').insertMany([
+      {
+        phone: '9000000001',
+        role: 'ADMIN',
+        fullName: 'Owner',
+        passwordHash: await bcrypt.hash(PASSWORD, 4),
+      },
+      {
+        phone: '9000000002',
+        role: 'CUSTOMER',
+        fullName: 'Not an admin',
+        passwordHash: await bcrypt.hash(PASSWORD, 4),
+      },
+    ]);
+    const login = (phone: string) =>
+      call('', 'post', 'auth/login', { phone, password: PASSWORD });
+    admin = (await login('9000000001')).body.access_token;
+    customer = (await login('9000000002')).body.access_token;
   });
   afterEach(async () => {
     await Promise.all(
@@ -143,7 +143,7 @@ describe('technician hiring', () => {
     await mongo?.stop();
   });
 
-  describe('signing in', () => {
+  describe('the public form', () => {
     it('shows the questions to anyone, without personal data', async () => {
       const { body } = await call('', 'get', 'hiring/form').expect(200);
       expect(body.open).toBe(true);
@@ -152,45 +152,28 @@ describe('technician hiring', () => {
       expect(body).not.toHaveProperty('lastNumber');
     });
 
-    it('needs a login to save, read or send', async () => {
-      await save('', 'about').expect(401);
-      await call('', 'get', 'hiring/application').expect(401);
-      await submit('').expect(401);
+    it('needs a valid draft id to save, read or send', async () => {
+      // No X-Application-Draft header at all.
+      await call(
+        '',
+        'put',
+        'hiring/application/steps/about',
+        STEPS.about,
+      ).expect(400);
+      await call('', 'get', 'hiring/application').expect(400);
+      await call('', 'post', 'hiring/application/submit').expect(400);
+      // A malformed token is refused too.
+      await apply('short', 'put', 'hiring/application/steps/about', {}).expect(
+        400,
+      );
     });
 
-    it('refuses a phone login, even into the same Google account', async () => {
-      const token = await google('phoned');
-      await save(token, 'about').expect(200);
-      await db
-        .collection('users')
-        .updateOne(
-          { email: 'phoned@gmail.com' },
-          { $set: { phone: '9111111111' } },
-        );
-      const quick = await call('', 'post', 'auth/quick-login', {
-        phone: '9111111111',
-      }).expect(201);
-      const res = await call(
-        quick.body.access_token,
-        'get',
-        'hiring/application',
-      ).expect(403);
-      expect(res.body.code).toBe('GOOGLE_LOGIN_REQUIRED');
-      expect(JSON.stringify(res.body)).not.toContain('Ravi');
-    });
-
-    it('starts with the name and email of the Google account', async () => {
-      const { body } = await call(
-        await google('fresh'),
-        'get',
-        'hiring/application',
-      ).expect(200);
+    it('starts empty for a fresh draft id, with no sign-in', async () => {
+      const { body } = await mine('fresh').expect(200);
       expect(body).toMatchObject({
         sent: false,
         resumeAt: 'about',
-        answers: {
-          about: { fullName: 'Google Name', email: 'fresh@gmail.com' },
-        },
+        answers: { about: {} },
       });
       expect(await stored('fresh')).toBeNull();
     });
@@ -198,9 +181,8 @@ describe('technician hiring', () => {
 
   describe('saving step by step', () => {
     it('writes each step into one object and leaves the others alone', async () => {
-      const token = await google('steps');
       for (const [index, step] of NAMES.entries()) {
-        await save(token, step).expect(200);
+        await save('steps', step).expect(200);
         const doc = (await stored('steps'))!;
         expect(NAMES.filter((name) => doc[name])).toEqual(
           NAMES.slice(0, index + 1),
@@ -213,38 +195,30 @@ describe('technician hiring', () => {
       ).toBe(1);
     });
 
-    it('brings everything back after a new login, at the right step', async () => {
-      const first = await google('returns');
-      await save(first, 'about').expect(200);
-      await save(first, 'address').expect(200);
-      const { body } = await call(
-        await google('returns'),
-        'get',
-        'hiring/application',
-      ).expect(200);
+    it('brings everything back for the same draft id, at the right step', async () => {
+      await save('returns', 'about').expect(200);
+      await save('returns', 'address').expect(200);
+      const { body } = await mine('returns').expect(200);
       expect(body.resumeAt).toBe('skills');
       expect(body.answers.about).toEqual(STEPS.about);
       expect(body.answers.address).toEqual(STEPS.address);
     });
 
     it('keeps a half-filled step and says what is missing', async () => {
-      const token = await google('half');
-      const { body } = await save(token, 'about', {
+      const { body } = await save('half', 'about', {
         fullName: 'Ravi',
         phone: '98765',
       }).expect(200);
       expect(body.problems.about).toEqual({
         phone: 'INVALID',
-        dob: 'REQUIRED',
       });
       expect(body.answers.about.phone).toBe('98765');
       expect(body.resumeAt).toBe('about');
     });
 
     it('changes an earlier step without touching later ones', async () => {
-      const token = await google('edits');
-      for (const step of NAMES) await save(token, step).expect(200);
-      await save(token, 'address', {
+      for (const step of NAMES) await save('edits', step).expect(200);
+      await save('edits', 'address', {
         ...STEPS.address,
         area: 'Danapur',
       }).expect(200);
@@ -254,8 +228,9 @@ describe('technician hiring', () => {
     });
 
     it('makes one object when two steps are first saved together', async () => {
-      const token = await google('double');
-      const results = await Promise.all(NAMES.map((step) => save(token, step)));
+      const results = await Promise.all(
+        NAMES.map((step) => save('double', step)),
+      );
       expect(results.map((r) => r.status)).toEqual([200, 200, 200, 200, 200]);
       const docs = await db
         .collection('technician_applications')
@@ -266,43 +241,36 @@ describe('technician hiring', () => {
     });
 
     it('refuses unknown steps, whole-form payloads and hidden fields', async () => {
-      const token = await google('bad');
-      await call(token, 'put', 'hiring/application/steps/status', {}).expect(
-        404,
-      );
-      await save(token, 'about', STEPS).expect(400);
-      await save(token, 'about', { status: 'SELECTED' }).expect(400);
+      await apply(
+        idOf('bad'),
+        'put',
+        'hiring/application/steps/status',
+        {},
+      ).expect(404);
+      await save('bad', 'about', STEPS).expect(400);
+      await save('bad', 'about', { status: 'SELECTED' }).expect(400);
       expect(await stored('bad')).toBeNull();
     });
 
-    it('never shows one person the answers of another', async () => {
-      await save(await google('one'), 'about').expect(200);
-      const { body } = await call(
-        await google('two'),
-        'get',
-        'hiring/application',
-      ).expect(200);
+    it('never shows one draft the answers of another', async () => {
+      await save('one', 'about').expect(200);
+      const { body } = await mine('two').expect(200);
       expect(JSON.stringify(body)).not.toContain('Ravi');
     });
 
     it('lets a person delete unsent answers, but not a sent form', async () => {
-      const token = await google('leaves');
-      await save(token, 'about').expect(200);
-      await call(token, 'delete', 'hiring/application').expect(200, {
-        deleted: true,
-      });
+      await save('leaves', 'about').expect(200);
+      await discard('leaves').expect(200, { deleted: true });
       expect(await stored('leaves')).toBeNull();
-      const sent = await applied('stays');
-      await call(sent.token, 'delete', 'hiring/application').expect(200, {
-        deleted: false,
-      });
+      await applied('stays');
+      await discard('stays').expect(200, { deleted: false });
       expect(await stored('stays')).not.toBeNull();
     });
   });
 
   describe('sending', () => {
     it('gives a number, records the time and starts the history', async () => {
-      const { token } = await applied('sender');
+      await applied('sender');
       const doc = (await stored('sender'))!;
       expect(doc).toMatchObject({ status: 'NEW', number: 'FT-0001' });
       expect(doc.submittedAt).toBeInstanceOf(Date);
@@ -310,78 +278,74 @@ describe('technician hiring', () => {
       await applied('next');
       expect((await stored('next'))!.number).toBe('FT-0002');
       // The applicant sees the number, never the stage, score or notes.
-      const { body } = await call(token, 'get', 'hiring/application');
+      const { body } = await mine('sender');
       expect(body).toEqual({ sent: true, number: 'FT-0001' });
     });
 
     it('refuses an unfinished form and names the steps', async () => {
-      const token = await google('early');
-      await submit(token).expect(400);
-      await save(token, 'about').expect(200);
-      const { body } = await submit(token).expect(400);
+      await submit('early').expect(400);
+      await save('early', 'about').expect(200);
+      const { body } = await submit('early').expect(400);
       expect(Object.keys(body.problems)).toEqual([
         'address',
         'skills',
         'experience',
-        'work',
       ]);
       expect((await stored('early'))!.status).toBe('DRAFT');
     });
 
-    it('refuses without consent', async () => {
-      const token = await google('noconsent');
-      for (const step of NAMES) await save(token, step);
-      await save(token, 'work', { ...STEPS.work, consent: false });
-      const { body } = await submit(token).expect(400);
-      expect(body.problems).toEqual({ work: { consent: 'REQUIRED' } });
+    it('drops a submission whose honeypot is filled', async () => {
+      for (const step of NAMES) await save('bot', step);
+      await submit('bot', { hp: 'http://spam.example' }).expect(400);
+      expect((await stored('bot'))!.status).toBe('DRAFT');
+      // The same draft sends fine once the trap field is empty.
+      await submit('bot', { hp: '' }).expect(200);
+      expect((await stored('bot'))!.status).toBe('NEW');
     });
 
     it('sends once when the button is pressed twice', async () => {
-      const token = await google('twice');
-      for (const step of NAMES) await save(token, step);
-      const [a, b] = await Promise.all([submit(token), submit(token)]);
+      for (const step of NAMES) await save('twice', step);
+      const [a, b] = await Promise.all([submit('twice'), submit('twice')]);
       expect([a.status, b.status]).toEqual([200, 200]);
       expect(a.body.number).toBe(b.body.number);
       expect((await stored('twice'))!.history).toHaveLength(1);
     });
 
     it('locks the answers after sending', async () => {
-      const { token } = await applied('locked');
-      await save(token, 'about', { fullName: 'Someone else' }).expect(409);
+      await applied('locked');
+      await save('locked', 'about', { fullName: 'Someone else' }).expect(409);
       expect((await stored('locked'))!.about.fullName).toBe('Ravi Kumar');
     });
   });
 
   describe('form settings', () => {
     it('closes the form for new saves and sending, and keeps drafts', async () => {
-      const token = await google('closed');
-      await save(token, 'about').expect(200);
+      await save('closed', 'about').expect(200);
       await settings({ open: false }).expect(200);
-      const res = await save(token, 'address').expect(403);
+      const res = await save('closed', 'address').expect(403);
       expect(res.body.code).toBe('FORM_CLOSED');
-      await submit(token).expect(403);
+      await submit('closed').expect(403);
       expect((await stored('closed'))!.about).toEqual(STEPS.about);
       await settings().expect(200);
-      await save(token, 'address').expect(200);
+      await save('closed', 'address').expect(200);
     });
 
     it('checks saved answers against the questions of today', async () => {
-      const token = await google('changed');
-      for (const step of NAMES) await save(token, step);
+      for (const step of NAMES) await save('changed', step);
       await settings({
         questions: { reference: 'REQUIRED', summary: 'HIDDEN' },
         appliances: ['AC'],
       }).expect(200);
-      const { body } = await submit(token).expect(400);
+      const { body } = await submit('changed').expect(400);
       expect(body.problems).toEqual({
         experience: { referenceName: 'REQUIRED', referencePhone: 'REQUIRED' },
       });
-      await save(token, 'experience', {
+      await save('changed', 'experience', {
         ...STEPS.experience,
         referenceName: 'Amit',
         referencePhone: '9000000009',
       });
-      await submit(token).expect(200);
+      await submit('changed').expect(200);
       const doc = (await stored('changed'))!;
       expect(doc.skills.appliances).toEqual(['AC']);
       expect(doc.experience).not.toHaveProperty('summary');
@@ -390,7 +354,7 @@ describe('technician hiring', () => {
     it('refuses settings that would break the form', async () => {
       await settings({ appliances: [] }).expect(400);
       await settings({ appliances: ['AC', ' ac '] }).expect(400);
-      await settings({ questions: { consent: 'HIDDEN' } }).expect(400);
+      await settings({ questions: { tools: 'HIDDEN' } }).expect(400);
       await settings({ questions: { email: 'MAYBE' } }).expect(400);
       await settings({ questions: { certificates: 'REQUIRED' } }).expect(400);
     });
@@ -405,8 +369,8 @@ describe('technician hiring', () => {
 
   describe('hiring team', () => {
     it('is for admins only', async () => {
-      const { token, id } = await applied('outsider');
-      for (const who of ['', token]) {
+      const { id } = await applied('outsider');
+      for (const who of ['', customer]) {
         const status = who ? 403 : 401;
         await call(who, 'get', 'admin/hiring').expect(status);
         await call(who, 'get', `admin/hiring/${id}`).expect(status);
@@ -422,9 +386,7 @@ describe('technician hiring', () => {
         phone: '9123456780',
       });
       await move(asha.id, 'CALLED').expect(201);
-      await save(await google('draft'), 'about', {
-        fullName: 'Hidden Draft',
-      }).expect(200);
+      await save('draft', 'about', { fullName: 'Hidden Draft' }).expect(200);
 
       const list = async (query: string) =>
         (await asAdmin('get', query).expect(200)).body;
@@ -449,8 +411,8 @@ describe('technician hiring', () => {
       await asAdmin('get', '?q[$ne]=x').expect(400);
     });
 
-    it('does not open an unsent form', async () => {
-      await save(await google('peek'), 'about').expect(200);
+    it('does not open an unsent form, or leak its draft token', async () => {
+      await save('peek', 'about').expect(200);
       const id = String((await stored('peek'))!._id);
       await asAdmin('get', `/${id}`).expect(404);
       await asAdmin('delete', `/${id}`).expect(404);
@@ -476,13 +438,15 @@ describe('technician hiring', () => {
       }).expect(200);
       const { body } = await move(id, 'SELECTED').expect(201);
       expect(body.status).toBe('SELECTED');
+      // The admin view never carries the applicant's draft token.
+      expect(body).not.toHaveProperty('draftId');
 
       const technician = await db.collection('technicians').findOne();
       expect(String(technician!._id)).toBe(body.technicianId);
       expect(technician).toMatchObject({
         name: 'Ravi Kumar',
         phone: '9876543210',
-        email: 'hired@gmail.com',
+        email: 'ravi@fixxer.test',
         employmentType: 'FIXXER_STAFF',
         skills: ['AC', 'Refrigerator', 'Deep freezer'],
         serviceCategories: ['ac-repair', 'refrigerator'],
@@ -510,7 +474,7 @@ describe('technician hiring', () => {
     const ready = async (person: string, about?: object) => {
       const { id } = await applied(person, about);
       await db.collection('technician_applications').updateOne(
-        { accountEmail: `${person}@gmail.com` },
+        { draftId: idOf(person) },
         {
           $set: {
             status: 'DOCUMENTS',
@@ -594,10 +558,10 @@ describe('technician hiring', () => {
     });
 
     it('deletes a person on request, who may then apply again', async () => {
-      const { id, token } = await applied('forget');
+      const { id } = await applied('forget');
       await asAdmin('delete', `/${id}`).expect(200);
       expect(await stored('forget')).toBeNull();
-      await save(token, 'about').expect(200);
+      await save('forget', 'about').expect(200);
     });
   });
 });

@@ -5,8 +5,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
-import { User, UserDocument } from '../users/schemas/user.schema';
+import { Model } from 'mongoose';
 import {
   ApplicationDocument,
   HiringSettings,
@@ -42,7 +41,6 @@ export class HiringService {
     private readonly applications: Model<TechnicianApplication>,
     @InjectModel(HiringSettings.name)
     private readonly settingsModel: Model<HiringSettingsDocument>,
-    @InjectModel(User.name) private readonly users: Model<UserDocument>,
   ) {}
 
   async settings(): Promise<FormSettings> {
@@ -74,25 +72,16 @@ export class HiringService {
     };
   }
 
-  async mine(userId: string) {
+  async mine(draftId: string) {
     const [application, settings] = await Promise.all([
-      this.find(userId),
+      this.find(draftId),
       this.settings(),
     ]);
-    if (application) return this.view(application, settings);
-    const user = await this.users
-      .findById(userId, { fullName: 1, email: 1 })
-      .lean()
-      .exec();
-    const about = {
-      ...(user?.fullName && { fullName: user.fullName }),
-      ...(user?.email && { email: user.email }),
-    };
-    return this.view({ about: cleanStep('about', about, settings) }, settings);
+    return this.view(application ?? {}, settings);
   }
 
   /** Writes this step and nothing else into the person's one application. */
-  async saveStep(userId: string, step: Step, body: unknown) {
+  async saveStep(draftId: string, step: Step, body: unknown) {
     const settings = await this.openSettings();
     let answers: Answers;
     try {
@@ -102,15 +91,14 @@ export class HiringService {
         throw new BadRequestException(error.message);
       throw error;
     }
-    const owner = await this.users.findById(userId, { email: 1 }).lean().exec();
     const save = () =>
       this.applications
         .findOneAndUpdate(
-          { userId: new Types.ObjectId(userId), status: 'DRAFT' },
+          { draftId, status: 'DRAFT' },
           {
             $set: { [step]: answers },
             $inc: { revision: 1 },
-            $setOnInsert: { accountEmail: owner?.email },
+            $setOnInsert: { draftId },
           },
           { upsert: true, returnDocument: 'after' },
         )
@@ -131,8 +119,11 @@ export class HiringService {
   }
 
   /** Carries no answers: everything was saved step by step already. */
-  async submit(userId: string) {
-    const draft = await this.find(userId);
+  async submit(draftId: string, honeypot?: string) {
+    // A real applicant never sees this field; only a bot fills it.
+    if (typeof honeypot === 'string' && honeypot.trim())
+      throw new BadRequestException('Fill in the form before sending it');
+    const draft = await this.find(draftId);
     const settings = await this.settings();
     if (draft && draft.status !== 'DRAFT') return this.view(draft, settings);
     if (!settings.open) this.refuseClosed();
@@ -179,7 +170,7 @@ export class HiringService {
       .exec();
     if (sent) return this.view(sent, settings);
     // Sent twice at once, or changed in another tab while sending.
-    const latest = await this.find(userId);
+    const latest = await this.find(draftId);
     if (latest && latest.status !== 'DRAFT') return this.view(latest, settings);
     throw new ConflictException(
       'Your answers changed while sending. Check them and send again.',
@@ -187,18 +178,15 @@ export class HiringService {
   }
 
   /** Someone who stops half way can take their details back. */
-  async discard(userId: string) {
+  async discard(draftId: string) {
     const { deletedCount } = await this.applications
-      .deleteOne({ userId: new Types.ObjectId(userId), status: 'DRAFT' })
+      .deleteOne({ draftId, status: 'DRAFT' })
       .exec();
     return { deleted: deletedCount === 1 };
   }
 
-  private find(userId: string) {
-    return this.applications
-      .findOne({ userId: new Types.ObjectId(userId) })
-      .lean()
-      .exec();
+  private find(draftId: string) {
+    return this.applications.findOne({ draftId }).lean().exec();
   }
 
   private async openSettings() {

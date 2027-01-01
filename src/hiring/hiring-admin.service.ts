@@ -119,7 +119,7 @@ export class HiringAdminService {
 
   async detail(id: string) {
     const found = await this.applications
-      .findOne({ _id: this.id(id), ...SENT }, { userId: 0, revision: 0 })
+      .findOne({ _id: this.id(id), ...SENT }, { draftId: 0, revision: 0 })
       .lean()
       .exec();
     if (!found) throw new NotFoundException('Application not found');
@@ -235,7 +235,7 @@ export class HiringAdminService {
       _id: new Types.ObjectId(),
       name: about.fullName as string,
       phone: about.phone as string,
-      email: (about.email as string) || application.accountEmail,
+      email: about.email as string,
       employmentType: 'FIXXER_STAFF' as const,
       skills: appliances,
       serviceCategories: appliances.flatMap((name) => CATEGORIES[name] ?? []),

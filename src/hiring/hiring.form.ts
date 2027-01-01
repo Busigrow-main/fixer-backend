@@ -1,4 +1,3 @@
-import { isValidCalendarDate } from '../common/calendar-date';
 import { plainText } from '../common/sanitize';
 
 /** The technician application form: its steps, its questions and its rules. */
@@ -15,7 +14,6 @@ export type Application = Partial<Record<Step, Answers>>;
 
 /** Fixed lists. The web form shows these, so they live only here. */
 export const CHOICES = {
-  languages: ['Hindi', 'English', 'Bhojpuri', 'Maithili', 'Magahi', 'Urdu'],
   state: ['Bihar', 'Jharkhand', 'Uttar Pradesh', 'West Bengal', 'Other'],
   travel: [
     'Up to 5 km',
@@ -42,45 +40,15 @@ export const CHOICES = {
     '5 to 10 years',
     'More than 10 years',
   ],
-  education: [
-    'Below Class 8',
-    'Class 8 pass',
-    'Class 10 pass',
-    'Class 12 pass',
-    'ITI',
-    'Diploma',
-    'Degree',
-  ],
+  education: ['Below Matric', 'ITI', 'Diploma'],
   certificates: [
     'ITI: refrigeration and AC',
     'ITI: electrician',
     'Government skill certificate',
     'Brand training certificate',
   ],
-  joinAs: [
-    'Full-time with Fixxer',
-    'As an independent partner',
-    'Either is fine',
-  ],
-  startWhen: ['Right away', 'Within 15 days', 'Within 1 month', 'Later'],
-  tools: [
-    'Multimeter',
-    'Clamp meter',
-    'Gas gauge set',
-    'Vacuum pump',
-    'Brazing torch',
-    'Drill machine',
-  ],
   // Ticks only. The form never asks for ID or bank numbers.
   has: ['Smartphone', 'Aadhaar card', 'PAN card', 'Bank account'],
-  heardFrom: [
-    'Friend or relative',
-    'Fixxer technician',
-    'WhatsApp',
-    'Facebook or Instagram',
-    'Google',
-    'Other',
-  ],
 };
 
 export const LEVELS = ['REQUIRED', 'OPTIONAL', 'HIDDEN'] as const;
@@ -88,16 +56,12 @@ export type Level = (typeof LEVELS)[number];
 /** Questions the admin can turn on, off or (when true) make required. */
 export const QUESTIONS = {
   email: true,
-  languages: true,
   work: false,
   brands: false,
   lastWorkplace: true,
   certificates: false,
   summary: true,
   reference: true,
-  expectedPay: true,
-  tools: false,
-  heardFrom: true,
 } as const;
 export type Question = keyof typeof QUESTIONS;
 
@@ -163,9 +127,7 @@ const FIELDS: Record<Step, Record<string, Field>> = {
     fullName: { text: 80, always: true },
     phone: { text: 20, always: true, valid: (v) => PHONE.test(v) },
     whatsapp: { tick: true },
-    dob: { text: 10, always: true, valid: isValidCalendarDate },
     email: { text: 120, question: 'email', valid: (v) => EMAIL.test(v) },
-    languages: { many: 'languages', question: 'languages' },
   },
   address: {
     house: { text: 120, always: true },
@@ -199,17 +161,7 @@ const FIELDS: Record<Step, Record<string, Field>> = {
     },
   },
   work: {
-    joinAs: { one: 'joinAs', always: true },
-    startWhen: { one: 'startWhen', always: true },
-    expectedPay: {
-      text: 12,
-      question: 'expectedPay',
-      valid: (v) => /^[1-9]\d{2,6}$/.test(v),
-    },
-    tools: { many: 'tools', question: 'tools' },
     has: { many: 'has' },
-    heardFrom: { one: 'heardFrom', question: 'heardFrom' },
-    consent: { tick: true, always: true },
   },
 };
 
@@ -243,7 +195,6 @@ const FORMATS: Record<string, (value: string) => string> = {
   phone: (value) => digits(value).replace(/^(?:91|0)(?=\d{10}$)/, ''),
   referencePhone: (value) => FORMATS.phone(value),
   pincode: digits,
-  expectedPay: digits,
 };
 
 /**
@@ -310,17 +261,7 @@ export function cleanStep(
   return answers;
 }
 
-export type Problem = 'REQUIRED' | 'INVALID' | 'UNDER_18';
-
-/** Today in India, as YYYY-MM-DD. */
-const today = () =>
-  new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-
-/** Full years between two YYYY-MM-DD days. */
-export function ageOn(dob: string, day = today()): number {
-  const years = Number(day.slice(0, 4)) - Number(dob.slice(0, 4));
-  return day.slice(5) < dob.slice(5) ? years - 1 : years;
-}
+export type Problem = 'REQUIRED' | 'INVALID';
 
 /** What still has to be filled in or corrected in one step, by question. */
 export function problemsIn(
@@ -339,10 +280,6 @@ export function problemsIn(
         problems[name] = 'REQUIRED';
     } else if (field.valid && !field.valid(value as string)) {
       problems[name] = 'INVALID';
-    } else if (name === 'dob') {
-      const age = ageOn(value as string);
-      if (age > 100 || age < 0) problems[name] = 'INVALID';
-      else if (age < 18) problems[name] = 'UNDER_18';
     }
   }
   return problems;
